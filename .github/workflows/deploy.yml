@@ -1,0 +1,49 @@
+name: Deploy Manajer Garuda to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Unzip game package
+        run: |
+          mkdir -p _site
+          unzip -o manajer-garuda-repo.zip -d _site
+          rm -f _site/manajer-garuda-repo.zip
+          if [ ! -f _site/index.html ]; then
+            inner=$(find _site -mindepth 2 -maxdepth 2 -name index.html | head -n 1)
+            if [ -n "$inner" ]; then
+              dir=$(dirname "$inner")
+              cp -a "$dir"/. _site/
+              rm -rf "$dir"
+            fi
+          fi
+          test -f _site/index.html
+          ls -la _site
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
