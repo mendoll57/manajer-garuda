@@ -1,0 +1,261 @@
+// engine.js — jadwal round-robin (metode lingkaran/Berger), simulasi laga
+// berbasis xG Poisson + Elo, laporan momen menit-per-menit yang bisa dijelaskan.
+(function (root) {
+  'use strict';
+  var MG = root.MG = root.MG || {};
+  var clamp = MG.clamp;
+
+  // Double round-robin: putaran pertama metode lingkaran, putaran kedua kandang/tandang dibalik.
+  MG.roundRobin = function (ids) {
+    var teams = ids.slice();
+    if (teams.length % 2) teams.push(null);
+    var n = teams.length, rounds = [], arr = teams.slice();
+    for (var r = 0; r < n - 1; r++) {
+      var round = [];
+      for (var i = 0; i < n / 2; i++) {
+        var a = arr[i], b = arr[n - 1 - i];
+        if (a && b) round.push(r % 2 === 0 ? [a, b] : [b, a]);
+      }
+      rounds.push(round);
+      arr.splice(1, 0, arr.pop());
+    }
+    var second = rounds.map(function (round) {
+      return round.map(function (m) { return [m[1], m[0]]; });
+    });
+    return rounds.concat(second);
+  };
+
+  MG.POS_ORDER = { GK: 0, DF: 1, MF: 2, FW: 3 };
+  // Kecocokan posisi: pemain di luar posisi alaminya kena penalti rating efektif.
+  MG.posFit = function (playerPos, slotPos) {
+    if (playerPos === slotPos) return 0;
+    if (playerPos === 'GK' || slotPos === 'GK') return -18;
+    var d = Math.abs(MG.POS_ORDER[playerPos] - MG.POS_ORDER[slotPos]);
+    return d === 1 ? -3.5 : -7;
+  };
+  MG.effRating = function (p, slotPos) {
+    return p.rating + MG.posFit(p.pos, slotPos)
+      + (p.morale - 65) * 0.04 + (p.form - 65) * 0.05 - Math.max(0, 75 - p.fitness) * 0.12;
+  };
+
+  // Pilih XI terbaik untuk formasi dari pemain yang tersedia.
+  MG.pickXI = function (squad, formation) {
+    var slots = MG.FORMATIONS[formation] || MG.FORMATIONS['4-3-3'];
+    var avail = squad.filter(function (p) { return p.injury <= 0 && p.suspension <= 0; });
+    var used = {}, xi = [];
+    // GK dulu, lalu slot lain urut kelangkaan posisi
+    var order = slots.map(function (s, i) { return i; }).sort(function (a, b) {
+      return MG.POS_ORDER[slots[a]] - MG.POS_ORDER[slots[b]];
+    });
+    var result = new Array(slots.length);
+    order.forEach(function (idx) {
+      var best = null, bestScore = -1e9;
+      avail.forEach(function (p) {
+        if (used[p.id]) return;
+        var sc = MG.effRating(p, slots[idx]);
+        if (sc > bestScore) { bestScore = sc; best = p; }
+      });
+      if (best) { used[best.id] = 1; result[idx] = { player: best, slot: slots[idx] }; }
+    });
+    xi = result.filter(Boolean);
+    var bench = avail.filter(function (p) { return !used[p.id]; })
+      .sort(function (a, b) { return b.rating - a.rating; }).slice(0, 9);
+    return { xi: xi, bench: bench };
+  };
+
+  // Kekuatan tim dari XI + taktik. Mengembalikan attack/defense (skala rating).
+  MG.teamPower = function (xi, tactics) {
+    var att = 0, attN = 0, def = 0, defN = 0, all = 0;
+    xi.forEach(function (e) {
+      var r = MG.effRating(e.player, e.slot); all += r;
+      if (e.slot === 'FW' || e.slot === 'MF') { att += r; attN++; }
+      if (e.slot === 'DF' || e.slot === 'GK' || e.slot === 'MF') { def += r; defN++; }
+    });
+    att /= Math.max(attN, 1); def /= Math.max(defN, 1); all /= Math.max(xi.length, 1);
+    var t = tactics || {};
+    // Trade-off instruksi:
+    // pressing tinggi: peluang naik, tapi ruang di belakang & stamina terkuras.
+    // garis tinggi: serangan naik, rentan serangan balik. mentalitas menyerang: dua arah.
+    var press = { rendah: -0.7, sedang: 0, tinggi: 0.9 }[t.pressing || 'sedang'];
+    var line = { rendah: -0.6, sedang: 0, tinggi: 0.7 }[t.line || 'sedang'];
+    var tempo = { lambat: -0.4, sedang: 0, cepat: 0.6 }[t.tempo || 'sedang'];
+    var width = { sempit: -0.2, sedang: 0, lebar: 0.4 }[t.width || 'sedang'];
+    var mental = { bertahan: -1.1, seimbang: 0, menyerang: 1.1 }[t.mentality || 'seimbang'];
+    return {
+      attack: att + press * 0.7 + line * 0.5 + tempo * 0.6 + width + mental,
+      defense: def - press * 0.55 - line * 0.8 - tempo * 0.35 - mental * 0.85,
+      overall: all,
+      staminaCost: 9 + (t.pressing === 'tinggi' ? 4 : t.pressing === 'rendah' ? -2 : 0)
+        + (t.tempo === 'cepat' ? 3 : t.tempo === 'lambat' ? -1.5 : 0)
+    };
+  };
+
+  var CHANCE_TEXT = [
+    'peluang emas dari dalam kotak penalti', 'tembakan keras dari luar kotak',
+    'sundulan menyambut sepak pojok', 'serangan balik cepat tiga lawan dua',
+    'umpan silang datar yang disambut di tiang jauh', 'tendangan bebas melengkung',
+    'kemelut di depan gawang', 'tendangan voli menyambut bola muntah'
+  ];
+  var MISS_TEXT = [
+    'masih melebar tipis di sisi gawang', 'ditepis gemilang kiper',
+    'membentur tiang gawang', 'melambung di atas mistar', 'diblok bek di garis gawang'
+  ];
+
+  function pickScorer(rng, xi) {
+    var pool = [];
+    xi.forEach(function (e) {
+      var w = e.slot === 'FW' ? 10 : e.slot === 'MF' ? 4.5 : e.slot === 'DF' ? 1.2 : 0.02;
+      pool.push({ p: e.player, w: w * (0.7 + e.player.rating / 100) });
+    });
+    var total = pool.reduce(function (s, x) { return s + x.w; }, 0);
+    var r = rng.next() * total;
+    for (var i = 0; i < pool.length; i++) { r -= pool[i].w; if (r <= 0) return pool[i].p; }
+    return pool[pool.length - 1].p;
+  }
+
+  // Simulasi satu laga. home/away: {club, squad, tactics, xi, bench, bonus:{att,def}, travelFatigue, derby}
+  // detail=true menghasilkan laporan momen; false = simulasi cepat AI vs AI.
+  MG.simMatch = function (rng, home, away, opts) {
+    opts = opts || {};
+    var hp = MG.teamPower(home.xi, home.tactics);
+    var ap = MG.teamPower(away.xi, away.tactics);
+    var hAtt = hp.attack + (home.bonusAtt || 0), hDef = hp.defense + (home.bonusDef || 0);
+    var aAtt = ap.attack + (away.bonusAtt || 0), aDef = ap.defense + (away.bonusDef || 0);
+    // xG dasar Liga: ~1,35 gol/tim/laga; selisih kekuatan menggeser secara eksponensial.
+    var homeAdv = opts.neutral ? 0 : 2.6; // keunggulan kandang dalam poin rating
+    var lambdaH = clamp(1.32 * Math.exp((hAtt - aDef + homeAdv) / 16), 0.18, 3.6);
+    var lambdaA = clamp(1.12 * Math.exp((aAtt - hDef) / 16), 0.15, 3.4);
+    if (away.travelFatigue) lambdaA *= (1 - away.travelFatigue);
+    if (home.travelFatigue) lambdaH *= (1 - home.travelFatigue);
+
+    var res = {
+      homeId: home.club.id, awayId: away.club.id,
+      homeGoals: 0, awayGoals: 0, events: [], subs: [],
+      stats: { xgH: 0, xgA: 0, shotsH: 0, shotsA: 0, onH: 0, onA: 0, possH: 50, foulsH: 0, foulsA: 0 },
+      lambdaH: lambdaH, lambdaA: lambdaA, scorers: [], cards: [], injuries: []
+    };
+    res.stats.possH = Math.round(clamp(50 + (hp.overall - ap.overall) * 1.6 + (opts.neutral ? 0 : 3) + rng.gauss(0, 4), 28, 72));
+
+    var sides = [
+      { key: 'H', team: home, lambda: lambdaH, xi: home.xi.slice(), bench: (home.bench || []).slice(), subsUsed: 0, windows: 0 },
+      { key: 'A', team: away, lambda: lambdaA, xi: away.xi.slice(), bench: (away.bench || []).slice(), subsUsed: 0, windows: 0 }
+    ];
+    var subMinutes = [46, 60, 72, 82];
+
+    for (var minute = 1; minute <= 90; minute++) {
+      // Jendela pergantian: maks 5 pemain dalam maks 3 jendela (+ jeda babak).
+      if (subMinutes.indexOf(minute) >= 0) {
+        sides.forEach(function (side) {
+          if (side.subsUsed >= 5 || side.windows >= 3 || !side.bench.length) return;
+          var losing = side.key === 'H' ? res.homeGoals < res.awayGoals : res.awayGoals < res.homeGoals;
+          var winning = side.key === 'H' ? res.homeGoals > res.awayGoals : res.awayGoals > res.homeGoals;
+          var want = minute === 46 ? rng.chance(0.35) : minute === 60 ? rng.chance(0.8)
+            : minute === 72 ? rng.chance(0.75) : rng.chance(0.6);
+          if (!want) return;
+          var count = Math.min(5 - side.subsUsed, minute >= 72 ? rng.int(1, 2) : 1, side.bench.length);
+          var made = 0;
+          for (var s = 0; s < count; s++) {
+            // Keluar: pemain lapangan non-GK terlemah/kelelahan; masuk: sesuai kebutuhan skor.
+            var cands = side.xi.filter(function (e) { return e.slot !== 'GK'; })
+              .sort(function (a, b) { return MG.effRating(a.player, a.slot) - MG.effRating(b.player, b.slot); });
+            if (!cands.length) break;
+            var out = cands[0];
+            var wantPos = losing ? 'FW' : winning && minute >= 72 ? 'DF' : out.slot;
+            var benchSorted = side.bench.slice().sort(function (a, b) {
+              var pa = (a.pos === wantPos ? 100 : 0) + a.rating, pb = (b.pos === wantPos ? 100 : 0) + b.rating;
+              return pb - pa;
+            });
+            var inn = benchSorted[0];
+            if (!inn) break;
+            side.bench = side.bench.filter(function (p) { return p.id !== inn.id; });
+            side.xi = side.xi.map(function (e) { return e.player.id === out.player.id ? { player: inn, slot: e.slot } : e; });
+            side.subsUsed++; made++;
+            res.subs.push({ minute: minute, side: side.key, outId: out.player.id, outName: out.player.name, inId: inn.id, inName: inn.name, clubId: side.team.club.id });
+            if (opts.detail) res.events.push({ minute: minute, type: 'sub', side: side.key, text: side.team.club.name + ' melakukan pergantian: ' + inn.name + ' masuk menggantikan ' + out.player.name + '.' });
+          }
+          if (made) side.windows++;
+        });
+      }
+
+      sides.forEach(function (side) {
+        // Peluang per menit dari lambda xG: peluang besar ~ lambda/0,32 per laga.
+        var chanceP = (side.lambda / 0.32) / 90;
+        if (rng.chance(chanceP)) {
+          var xg = clamp(Math.abs(rng.gauss(0.32, 0.22)), 0.04, 0.92);
+          var scorer = pickScorer(rng, side.xi);
+          if (side.key === 'H') { res.stats.shotsH++; res.stats.xgH += xg; }
+          else { res.stats.shotsA++; res.stats.xgA += xg; }
+          if (rng.chance(xg)) {
+            if (side.key === 'H') { res.homeGoals++; res.stats.onH++; } else { res.awayGoals++; res.stats.onA++; }
+            res.scorers.push({ minute: minute, side: side.key, playerId: scorer.id, name: scorer.name, clubId: side.team.club.id });
+            if (opts.detail) res.events.push({ minute: minute, type: 'goal', side: side.key, text: 'GOL! ' + scorer.name + ' (' + side.team.club.name + ') menyelesaikan ' + rng.pick(CHANCE_TEXT) + '. Skor ' + res.homeGoals + '-' + res.awayGoals + '.' });
+          } else if (opts.detail && xg > 0.45) {
+            if (rng.chance(0.6)) { if (side.key === 'H') res.stats.onH++; else res.stats.onA++; }
+            res.events.push({ minute: minute, type: 'chance', side: side.key, text: 'Peluang besar ' + side.team.club.name + ' lewat ' + scorer.name + ', tapi ' + rng.pick(MISS_TEXT) + '.' });
+          }
+        }
+        // Kartu: pressing tinggi & derby menaikkan risiko.
+        var cardP = 0.016 * (side.team.tactics && side.team.tactics.pressing === 'tinggi' ? 1.5 : 1) * (opts.derby ? 1.6 : 1);
+        if (rng.chance(cardP)) {
+          var booked = rng.pick(side.xi.filter(function (e) { return e.slot !== 'GK'; }) || side.xi);
+          if (booked) {
+            var red = rng.chance(0.06);
+            res.cards.push({ minute: minute, side: side.key, playerId: booked.player.id, name: booked.player.name, clubId: side.team.club.id, red: red });
+            if (opts.detail) res.events.push({ minute: minute, type: red ? 'red' : 'yellow', side: side.key, text: (red ? 'KARTU MERAH! ' : 'Kartu kuning untuk ') + booked.player.name + ' (' + side.team.club.name + ').' });
+            if (red) side.xi = side.xi.filter(function (e) { return e.player.id !== booked.player.id; });
+          }
+        }
+        // Cedera di laga.
+        if (rng.chance(0.0035 * (side.team.injuryRisk || 1))) {
+          var hurt = rng.pick(side.xi);
+          if (hurt) {
+            var weeks = rng.int(1, 6);
+            res.injuries.push({ minute: minute, side: side.key, playerId: hurt.player.id, name: hurt.player.name, clubId: side.team.club.id, weeks: weeks });
+            if (opts.detail) res.events.push({ minute: minute, type: 'injury', side: side.key, text: hurt.player.name + ' (' + side.team.club.name + ') terkapar cedera dan harus ditarik keluar.' });
+          }
+        }
+      });
+    }
+    res.stats.xgH = MG.round1(res.stats.xgH); res.stats.xgA = MG.round1(res.stats.xgA);
+    res.stats.foulsH = rng.int(7, 17); res.stats.foulsA = rng.int(7, 17);
+    res.playedXi = { H: sides[0].xi.map(function (e) { return e.player.id; }), A: sides[1].xi.map(function (e) { return e.player.id; }) };
+    res.startXi = { H: home.xi.map(function (e) { return e.player.id; }), A: away.xi.map(function (e) { return e.player.id; }) };
+    res.staminaCost = { H: hp.staminaCost, A: ap.staminaCost };
+    // Penjelasan hasil: kenapa skornya begitu.
+    res.explanation = MG.explainResult(res, home, away);
+    return res;
+  };
+
+  MG.explainResult = function (res, home, away) {
+    var bits = [];
+    var xgDiff = res.stats.xgH - res.stats.xgA;
+    if (res.homeGoals > res.awayGoals && xgDiff < -0.4) bits.push(home.club.name + ' menang meski kalah xG — penyelesaian akhir dan kiper jadi pembeda.');
+    else if (res.awayGoals > res.homeGoals && xgDiff > 0.4) bits.push(away.club.name + ' mencuri kemenangan meski tuan rumah lebih banyak menciptakan peluang.');
+    else if (Math.abs(xgDiff) >= 0.8) bits.push('Tim yang lebih banyak menciptakan peluang besar memang layak unggul dari sisi xG.');
+    else bits.push('Laga berjalan seimbang, detail kecil di kotak penalti yang menentukan.');
+    if (res.stats.possH >= 60) bits.push(home.club.name + ' menguasai bola ' + res.stats.possH + '%.');
+    else if (res.stats.possH <= 40) bits.push(away.club.name + ' menguasai bola ' + (100 - res.stats.possH) + '% meski bermain tandang.');
+    var reds = res.cards.filter(function (c) { return c.red; });
+    if (reds.length) bits.push('Kartu merah mengubah jalannya pertandingan.');
+    return bits.join(' ');
+  };
+
+  // Tabel liga dari daftar hasil.
+  MG.computeTable = function (clubIds, results) {
+    var table = {};
+    clubIds.forEach(function (id) { table[id] = { id: id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] }; });
+    results.forEach(function (r) {
+      if (!table[r.homeId] || !table[r.awayId]) return;
+      var h = table[r.homeId], a = table[r.awayId];
+      h.p++; a.p++; h.gf += r.homeGoals; h.ga += r.awayGoals; a.gf += r.awayGoals; a.ga += r.homeGoals;
+      if (r.homeGoals > r.awayGoals) { h.w++; a.l++; h.pts += 3; h.form.push('M'); a.form.push('K'); }
+      else if (r.homeGoals < r.awayGoals) { a.w++; h.l++; a.pts += 3; a.form.push('M'); h.form.push('K'); }
+      else { h.d++; a.d++; h.pts++; a.pts++; h.form.push('S'); a.form.push('S'); }
+    });
+    return Object.values(table).sort(function (x, y) {
+      return y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.id.localeCompare(y.id);
+    });
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = MG;
+})(typeof window !== 'undefined' ? window : globalThis);

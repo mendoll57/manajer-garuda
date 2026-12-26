@@ -1,0 +1,802 @@
+// ui.js — seluruh tampilan Manajer Garuda (Bahasa Indonesia, mobile-first).
+(function () {
+  'use strict';
+  var MG = window.MG;
+  var app = document.getElementById('app');
+  var SAVE_KEY = 'manajer-garuda-save-v1';
+  var state = null;
+  var screen = 'beranda';
+  var draft = { manager: '', difficulty: 'normal', clubId: 'persija', sponsorIdx: 0, apparelIdx: 0, step: 1 };
+  var modal = null; // {title, html}
+  var transferFilter = 'semua';
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function club(id) { return MG.clubData(id); }
+  function ic(name, size) { return MG.icon ? MG.icon(name, size || 20) : ''; }
+  function badge(id, size) {
+    var c = club(id); var s = size || 38;
+    var src = (MG.LOGO_DATA && MG.LOGO_DATA[id]) || ('assets/logos/' + id + '.png');
+    return '<span class="club-badge" style="width:' + s + 'px;height:' + s + 'px" title="' + esc(c.name) + '">' +
+      '<img src="' + src + '" alt="Logo ' + esc(c.name) + '" width="' + s + '" height="' + s + '" loading="lazy" ' +
+      'onerror="this.parentNode.classList.add(\'fallback\');this.parentNode.textContent=\'' + esc(c.short) + '\'"></span>';
+  }
+  function formChips(clubId) {
+    var res = state.results.filter(function (r) { return r.homeId === clubId || r.awayId === clubId; }).slice(-5);
+    if (!res.length) return '<span class="small muted">belum main</span>';
+    return res.map(function (r) {
+      var gf = r.homeId === clubId ? r.homeGoals : r.awayGoals, ga = r.homeId === clubId ? r.awayGoals : r.homeGoals;
+      var k = gf > ga ? 'w' : gf === ga ? 'd' : 'l';
+      return '<span class="formchip ' + k + '">' + (k === 'w' ? 'M' : k === 'd' ? 'S' : 'K') + '</span>';
+    }).join(' ');
+  }
+  function toast(msg, err) {
+    var t = document.createElement('div');
+    t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 3400);
+  }
+  function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
+  function load() {
+    try { var raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function fmtDate(iso) {
+    if (!iso) return '-';
+    var d = new Date(iso + 'T00:00:00');
+    var days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+    var months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    return days[d.getDay()] + ', ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+  }
+  function ratingBadge(r) {
+    var cls = r >= 78 ? 'green' : r >= 70 ? 'gold' : '';
+    return '<span class="badge ' + cls + '">' + r + '</span>';
+  }
+  function nextFixture() { return state.fixtures[state.matchdayIndex] || null; }
+  function userMatchIn(md) {
+    if (!md) return null;
+    return md.matches.find(function (m) { return m.homeId === state.userClubId || m.awayId === state.userClubId; }) || null;
+  }
+  function leagueTable() {
+    return MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }));
+  }
+  function userPos() {
+    var t = leagueTable();
+    var i = t.findIndex(function (x) { return x.id === state.userClubId; });
+    return i >= 0 && t[i].p > 0 ? i + 1 : '-';
+  }
+
+  // ---------- Layar awal ----------
+  function renderStart() {
+    var saved = load();
+    var html = '<div class="wrap"><div class="hero"><div class="logo">' + ic('shield',44) + ic('ball',44) + '</div>' +
+      '<h1>Manajer Garuda</h1><p class="muted">Simulasi manajer klub Indonesia &amp; ASEAN.<br>Staff komersial, pelatih, ekonomi realistis, taktik berdampak.</p></div>';
+    if (saved && !saved.sacked) {
+      html += '<div class="card"><h2>Karier tersimpan</h2><p class="muted mb">' + esc(saved.manager) + ' — ' + esc(club(saved.userClubId).name) + ', musim ' + saved.season + '.</p>' +
+        '<button class="btn" data-act="continue">Lanjutkan Karier</button>' +
+        '<button class="btn secondary mt" data-act="delete-save">Hapus Save &amp; Mulai Baru</button></div>';
+    }
+    if (draft.step === 1) {
+      html += '<div class="card"><h2>Buat Karier Baru</h2>' +
+        '<label>Nama manajer</label><input id="in-manager" placeholder="mis. Bos Sarah" value="' + esc(draft.manager) + '">' +
+        '<label>Tingkat kesulitan</label><select id="in-diff">' +
+        Object.keys(MG.DIFFICULTY).map(function (k) { return '<option value="' + k + '"' + (draft.difficulty === k ? ' selected' : '') + '>' + MG.DIFFICULTY[k].label + '</option>'; }).join('') +
+        '</select><label>Pilih klub Super League</label><div class="clubgrid">' +
+        MG.CLUBS_L1.map(function (c) {
+          return '<button class="clubpick' + (draft.clubId === c.id ? ' selected' : '') + '" data-act="pick-club" data-id="' + c.id + '">' +
+            badge(c.id) + '<div style="font-weight:800;margin-top:8px">' + esc(c.name) + '</div>' +
+            '<div class="small muted">' + esc(c.stadium) + '<br>Kapasitas ' + MG.fmtNum(c.cap) + ' • Kekuatan ' + c.strength + '</div></button>';
+        }).join('') + '</div>' +
+        '<button class="btn mt" data-act="to-sponsor">Lanjut: Sponsor &amp; Apparel</button></div>';
+    } else {
+      var c = club(draft.clubId);
+      html += '<div class="card"><div class="flex">' + badge(c.id, 48) + '<div class="grow"><h2 style="margin:0">' + esc(c.name) + '</h2>' +
+        '<div class="small muted">' + esc(c.stadium) + ' • ' + MG.fmtNum(c.cap) + ' penonton • ' + esc(c.city) + '</div></div></div>' +
+        '<h3>Sponsor utama (dibayar per termin)</h3>' +
+        MG.SPONSORS.map(function (s, i) {
+          var val = Math.round(s.base * (0.45 + c.fan * 0.06));
+          return '<label style="display:flex;gap:10px;align-items:flex-start;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0">' +
+            '<input type="radio" name="sponsor" value="' + i + '"' + (draft.sponsorIdx === i ? ' checked' : '') + ' style="width:auto;margin-top:3px">' +
+            '<span><b>' + esc(s.name) + '</b> — ±' + MG.fmtRp(val) + '/musim, ' + s.years + ' musim<br><span class="small muted">' + esc(s.note) + '. Nilai final dipengaruhi Direktur Komersial.</span></span></label>';
+        }).join('') +
+        '<h3>Apparel</h3>' +
+        MG.APPAREL.map(function (s, i) {
+          return '<label style="display:flex;gap:10px;align-items:flex-start;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0">' +
+            '<input type="radio" name="apparel" value="' + i + '"' + (draft.apparelIdx === i ? ' checked' : '') + ' style="width:auto;margin-top:3px">' +
+            '<span><b>' + esc(s.name) + '</b> — ±' + MG.fmtRp(Math.round(s.base * (0.6 + c.fan * 0.08))) + '/musim<br><span class="small muted">' + esc(s.note) + '</span></span></label>';
+        }).join('') +
+        '<button class="btn mt" data-act="start-career">Mulai Karier</button>' +
+        '<button class="btn secondary mt" data-act="back-step">Ganti klub</button></div>';
+    }
+    html += '<p class="small muted" style="text-align:center">Gratis, tanpa akun, tersimpan otomatis di perangkat ini. Logo dan nama pemain asli dari Wikipedia (diambil 26 Des 2026); rating kalibrasi game. Staff fiktif.</p></div>';
+    app.innerHTML = html;
+  }
+
+  // ---------- Kerangka utama ----------
+  var NAV = [
+    ['beranda', 'home', 'Beranda'], ['skuat', 'users', 'Skuat'], ['taktik', 'tactics', 'Taktik'],
+    ['staff', 'briefcase', 'Staff'], ['transfer', 'transfer', 'Transfer'], ['keuangan', 'wallet', 'Keuangan'],
+    ['kompetisi', 'trophy', 'Kompetisi'], ['jadwal', 'calendar', 'Jadwal'], ['fasilitas', 'building', 'Fasilitas'],
+    ['berita', 'news', 'Berita']
+  ];
+  function renderShell(content) {
+    var c = club(state.userClubId);
+    var md = nextFixture();
+    var playLabel = state.sacked ? 'Karier Berakhir' : state.seasonOver ? 'Musim Selesai' : 'Main Laga';
+    var html = '<div class="topbar"><div class="topbar-in">' + badge(c.id) +
+      '<div class="grow"><div class="clubname">' + esc(c.name) + '</div>' +
+      '<div class="small muted">Musim ' + state.season + ' • ' + (state.division === 1 ? 'Super League' : 'Championship') +
+      ' • Posisi ' + userPos() + ' • ' + MG.fmtRp(state.balance) + '</div></div>' +
+      '<button class="btn playbtn" data-act="play" ' + (state.sacked ? 'disabled' : '') + '>' + ic('play', 18) + ' ' + playLabel + '</button></div></div>' +
+      '<nav class="nav">' + NAV.map(function (n) {
+        return '<button data-act="nav" data-id="' + n[0] + '" class="' + (screen === n[0] ? 'active' : '') + '"><span class="ico">' + ic(n[1], 22) + '</span>' + n[2] + '</button>';
+      }).join('') + '</nav>' +
+      '<div class="wrap">' + content + '</div>';
+    if (modal) {
+      html += '<div class="modal-bg" data-act="close-modal-bg"><div class="modal" onclick="event.stopPropagation()">' +
+        '<div class="flex"><h2 class="grow" style="margin:0">' + esc(modal.title) + '</h2>' +
+        '<button class="btn secondary small" data-act="close-modal" aria-label="Tutup">' + ic('close', 18) + '</button></div><div class="mt">' + modal.html + '</div></div></div>';
+    }
+    app.innerHTML = html;
+    window.scrollTo(0, 0);
+  }
+
+  function kpi(items) {
+    return '<div class="kpi">' + items.map(function (i) {
+      return '<div class="box"><div class="k">' + i[0] + '</div><div class="v">' + i[1] + '</div>' + (i[2] ? '<div class="small muted">' + i[2] + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+
+  // ---------- Beranda ----------
+  function viewBeranda() {
+    var c = club(state.userClubId);
+    var md = nextFixture();
+    var m = userMatchIn(md);
+    var fx = MG.staffEffects(state);
+    var html = '';
+    if (state.sacked) {
+      html += '<div class="card"><h2>' + ic('ban',20) + ' Anda Dipecat</h2><p class="muted mb">Dewan mengakhiri karier Anda di ' + esc(c.name) + '.</p>' +
+        '<button class="btn" data-act="new-game">Mulai Karier Baru</button></div>';
+    }
+    if (state.seasonOver && state.seasonSummary) html += seasonSummaryHtml();
+    html += '<div class="card"><div class="flex">' + badge(c.id, 52) + '<div class="grow"><h2 style="margin:0">' + esc(c.name) + '</h2>' +
+      '<div class="small muted">' + esc(c.stadium) + ' • ' + MG.fmtNum(c.cap) + ' • Manajer: ' + esc(state.manager) + '</div></div></div>' +
+      '<div class="mt">' + kpi([
+        ['Dana', MG.fmtRp(state.balance)],
+        ['Posisi Liga', userPos() + ' / ' + state.leagueIds.length, 'Target dewan: ' + state.board.targetPos],
+        ['Kepercayaan Dewan', Math.round(state.confidence) + '%', state.warnings ? 'Peringatan ke-' + state.warnings : 'Aman'],
+        ['Gaji / Bulan', MG.fmtRp(MG.monthlyWageBill(state, state.userClubId)), 'Anggaran ' + MG.fmtRp(state.board.wageBudget)]
+      ]) + '</div>' +
+      '<div class="meter"><i class="' + (state.confidence < 30 ? 'low' : state.confidence < 55 ? 'mid' : '') + '" style="width:' + state.confidence + '%"></i></div></div>';
+
+    if (md) {
+      html += '<div class="card"><h2>Laga Berikutnya</h2><p><b>' + esc(md.label) + '</b></p>';
+      if (m) {
+        var oppId = m.homeId === state.userClubId ? m.awayId : m.homeId;
+        var opp = club(oppId);
+        var derby = c.rival === oppId || opp.rival === state.userClubId;
+        html += '<div class="flex mt">' + badge(m.homeId, 44) + '<div class="grow" style="text-align:center"><b>' + esc(club(m.homeId).name) + '</b> vs <b>' + esc(club(m.awayId).name) + '</b>' +
+          '<div class="small muted">' + fmtDate(m.date || md.date) + ' • ' + esc(m.time || '19:00') + ' WIB • ' + esc(club(m.homeId).stadium) + (derby ? ' • ' + ic('flame',20) + ' DERBY' : '') + '</div></div>' + badge(m.awayId, 44) + '</div>' +
+          '<div class="formrow"><span>' + esc(club(m.homeId).short) + ' ' + formChips(m.homeId) + '</span><span>' + formChips(m.awayId) + ' ' + esc(club(m.awayId).short) + '</span></div>' +
+          h2hHtml(oppId) +
+          '<p class="small muted mt">Analis Data (rating ' + fx.analyst + '): lawan berkekuatan ' + opp.strength + ', Elo ' + Math.round(state.clubs[oppId].elo) +
+          (opp.island !== c.island ? ', perjalanan antarpulau akan menguras stamina tim tamu.' : '.') +
+          ' Jendela transfer ' + (MG.transferWindowOpen(state) ? '<b class="good">TERBUKA</b>' : '<b class="warn">tutup</b>') + '.</p>';
+      } else {
+        html += '<p class="muted mt">Tim Anda tidak bermain di babak ini (sudah gugur / belum lolos). Tekan Main Laga untuk melanjutkan kalender.</p>';
+      }
+      html += '</div>';
+    }
+
+    var injured = state.clubs[state.userClubId].squad.filter(function (p) { return p.injury > 0 || p.suspension > 0; });
+    html += '<div class="grid grid2"><div class="card"><h2>' + ic('medical',20) + ' Ruang Medis</h2>' +
+      (injured.length ? injured.map(function (p) {
+        return '<p class="small">• <b>' + esc(p.name) + '</b> (' + p.pos + ') — ' + (p.injury > 0 ? 'cedera ±' + p.injury + ' pekan' : 'skorsing ' + p.suspension + ' laga') + '</p>';
+      }).join('') : '<p class="muted small">Semua pemain fit. Kepala Medis rating ' + fx.physio + ' menjaga risiko cedera rendah.</p>') +
+      '</div><div class="card"><h2>' + ic('target',20) + ' Target Dewan</h2>' +
+      '<p class="small">• Finis peringkat <b>' + state.board.targetPos + '</b> atau lebih baik (sekarang ' + userPos() + ')<br>' +
+      '• Gaji ≤ ' + MG.fmtRp(state.board.wageBudget) + '/bulan (sekarang ' + MG.fmtRp(MG.monthlyWageBill(state, state.userClubId)) + ')<br>' +
+      '• Menit pemain U-21: <b>' + state.youthMinutes + ' / ' + state.board.youthTarget + '</b> menit</p></div></div>';
+
+    html += '<div class="card"><h2>' + ic('news',20) + ' Berita Terbaru</h2>' +
+      state.news.slice(0, 5).map(newsHtml).join('') +
+      '<button class="btn secondary small mt" data-act="nav" data-id="berita">Semua berita</button></div>';
+    html += '<div class="card"><h2>' + ic('save',20) + ' Save</h2><p class="small muted mb">Otomatis tersimpan di perangkat ini setiap aksi.</p>' +
+      '<div class="flex"><button class="btn secondary" data-act="export">Ekspor Save (JSON)</button>' +
+      '<button class="btn secondary" data-act="new-game">Karier Baru</button></div></div>';
+    return html;
+  }
+  function h2hHtml(oppId) {
+    var past = state.results.filter(function (r) {
+      return (r.homeId === state.userClubId && r.awayId === oppId) || (r.homeId === oppId && r.awayId === state.userClubId);
+    });
+    if (!past.length) return '<p class="small muted mt">Belum bertemu musim ini.</p>';
+    return '<p class="small muted mt">Head-to-head musim ini: ' + past.map(function (r) {
+      return esc(club(r.homeId).short) + ' ' + r.homeGoals + '-' + r.awayGoals + ' ' + esc(club(r.awayId).short);
+    }).join(' &middot; ') + '</p>';
+  }
+  function newsHtml(n) {
+    var icon = ic(n.kind === 'good' ? 'check' : n.kind === 'warn' ? 'alert' : n.kind === 'bad' ? 'ban' : n.kind === 'offer' ? 'briefcase' : 'info', 16);
+    return '<div class="newsitem">' + icon + ' ' + esc(n.text) + '</div>';
+  }
+  function seasonSummaryHtml() {
+    var s = state.seasonSummary;
+    return '<div class="card" style="border-color:var(--accent2)"><h2>' + ic('flag',20) + ' Musim ' + s.season + ' Selesai</h2>' +
+      '<p>Finis peringkat <b>' + s.position + '</b> (target ' + s.targetPos + ') — ' + (s.targetMet ? '<b class="good">target tercapai</b>' : '<b class="bad">target gagal</b>') + '<br>' +
+      'Juara liga: <b>' + esc(s.champion ? club(s.champion).name : '-') + '</b>' +
+      (s.cupWinner ? ' • Juara Piala: <b>' + esc(club(s.cupWinner).name) + '</b>' : '') +
+      (s.aseanWinner ? ' • Juara ASEAN Cup: <b>' + esc(club(s.aseanWinner).name) + '</b>' : '') + '<br>' +
+      (s.topScorer ? 'Top skor: <b>' + esc(s.topScorer.name) + '</b> (' + esc(s.topScorer.club) + ', ' + s.topScorer.goals + ' gol)<br>' : '') +
+      'Anggaran gaji: ' + (s.wageOk ? '<span class="good">terjaga</span>' : '<span class="bad">jebol</span>') +
+      ' • Menit U-21: ' + s.youthMinutes + ' (' + (s.youthOk ? '<span class="good">tercapai</span>' : '<span class="bad">kurang</span>') + ')</p>' +
+      (state.jobOffer ? '<p class="mt">' + ic('briefcase',20) + ' <b>' + esc(state.jobOffer.clubName) + '</b> menawarkan kursi manajer musim depan.</p>' +
+        '<div class="flex mt"><button class="btn gold" data-act="next-season-job">Terima Tawaran &amp; Pindah</button>' +
+        '<button class="btn secondary" data-act="next-season">Tetap di Sini</button></div>'
+        : '<button class="btn mt" data-act="next-season">Mulai Musim ' + (state.season + 1) + '</button>') + '</div>';
+  }
+
+  // ---------- Skuat ----------
+  function viewSkuat() {
+    var squad = state.clubs[state.userClubId].squad.slice().sort(function (a, b) {
+      return MG.POS_ORDER[a.pos] - MG.POS_ORDER[b.pos] || b.rating - a.rating;
+    });
+    var rows = squad.map(function (p) {
+      var status = p.injury > 0 ? '<span class="badge red">Cedera ' + p.injury + ' pkn</span>'
+        : p.suspension > 0 ? '<span class="badge red">Skorsing</span>'
+        : p.loanFrom ? '<span class="badge gold">Pinjaman</span>' : '';
+      return '<tr><td><b>' + esc(p.name) + '</b>' + (p.homegrown ? ' ' + ic('sprout',16) + '' : '') + '<br><span class="small muted">' + p.pos + (p.number ? ' #' + p.number : '') + ' • ' + p.age + ' th • ' + esc(p.nat || 'IDN') + ' • kontrak ' + p.contract + ' musim</span></td>' +
+        '<td>' + ratingBadge(p.rating) + '<br><span class="small muted">pot ' + p.potential + '</span></td>' +
+        '<td>' + p.apps + ' main<br>' + p.goals + ' gol</td>' +
+        '<td>Moral ' + Math.round(p.morale) + '<br>Bugar ' + Math.round(p.fitness) + '%</td>' +
+        '<td>' + MG.fmtRp(p.wage) + '/bln<br><span class="small muted">nilai ' + MG.fmtRp(p.value) + '</span></td>' +
+        '<td>' + status + '<br><button class="btn secondary small" data-act="player" data-id="' + p.id + '">Detail</button></td></tr>';
+    }).join('');
+    return '<div class="card"><h2>' + ic('users',20) + ' Skuat (' + squad.length + ' pemain)</h2>' +
+      '<p class="small muted mb">Binaan akademi ditandai ikon tunas.  Rating Super League realistis 62–82. Klik Detail untuk perpanjang kontrak, jual, atau lepas.</p>' +
+      '<div class="tablewrap"><table><tr><th>Pemain</th><th>Rating</th><th>Statistik</th><th>Kondisi</th><th>Gaji/Nilai</th><th></th></tr>' + rows + '</table></div></div>';
+  }
+  function playerModal(p) {
+    var html = '<p><b>' + esc(p.name) + '</b> • ' + p.pos + ' • ' + p.age + ' tahun' + (p.homegrown ? ' • binaan akademi ' + ic('sprout',16) + '' : '') + '</p>' +
+      '<div class="mt">' + kpi([
+        ['Rating', p.rating, 'Potensial ' + p.potential],
+        ['Moral / Bugar', Math.round(p.morale) + ' / ' + Math.round(p.fitness) + '%'],
+        ['Gaji', MG.fmtRp(p.wage) + '/bln', 'Kontrak ' + p.contract + ' musim'],
+        ['Nilai Pasar', MG.fmtRp(p.value), 'Klausul lepas ' + MG.fmtRp(p.releaseClause)]
+      ]) + '</div>' +
+      scoutReportHtml(p) +
+      '<p class="small muted mt">' + p.apps + ' penampilan, ' + p.goals + ' gol, ' + p.minutes + ' menit musim ini.' +
+      (p.injury > 0 ? ' Cedera ±' + p.injury + ' pekan.' : '') + (p.loanFrom ? ' Pinjaman dari ' + esc(club(p.loanFrom).name) + ', opsi beli ' + MG.fmtRp(p.loanOption) + '.' : '') + '</p>' +
+      '<div class="grid mt">' +
+      '<button class="btn" data-act="extend" data-id="' + p.id + '">Perpanjang Kontrak +2 Musim (gaji +15%)</button>' +
+      (p.loanFrom ? '<button class="btn gold" data-act="buy-loan" data-id="' + p.id + '">Tebus Opsi Beli ' + MG.fmtRp(p.loanOption) + '</button>' : '') +
+      '<button class="btn secondary" data-act="list-player" data-id="' + p.id + '">' + (p.listed ? 'Batalkan Daftar Jual' : 'Masukkan Daftar Jual') + '</button>' +
+      '<button class="btn danger" data-act="release" data-id="' + p.id + '">Lepas Gratis (pesangon 3 bulan gaji)</button></div>';
+    modal = { title: 'Detail Pemain', html: html };
+  }
+
+  function scoutReportHtml(p) {
+    var fx = MG.staffEffects(state);
+    var verdict = p.potential - p.rating >= 8 ? 'prospek jangka panjang, jaga menit bermainnya'
+      : p.rating >= 78 ? 'pemain kunci, pertahankan dengan kontrak aman'
+      : p.age >= 33 ? 'veteran, pikirkan regenerasi posisinya'
+      : p.morale < 45 ? 'moral rendah, beri menit atau peran lebih besar'
+      : 'kontributor skuat yang stabil';
+    return '<p class="small mt">' + ic('target', 16) + ' <b>Laporan pemandu bakat</b> (rating ' + fx.scout + '): ' + verdict +
+      '. Kewarganegaraan ' + esc(p.nat || 'IDN') + (p.number ? ', nomor punggung ' + p.number : '') + '.</p>' +
+      '<label>Bandingkan dengan rekan setim</label><div class="flex"><select id="compare-sel">' +
+      state.clubs[state.userClubId].squad.filter(function (x) { return x.id !== p.id; })
+        .sort(function (a, b) { return b.rating - a.rating; })
+        .map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + ' (' + x.pos + ' ' + x.rating + ')</option>'; }).join('') +
+      '</select><button class="btn secondary" style="width:auto" data-act="compare" data-id="' + p.id + '">Bandingkan</button></div>';
+  }
+  function compareModal(a, b) {
+    function row(label, va, vb) {
+      return '<tr><td class="muted">' + label + '</td><td><b>' + va + '</b></td><td><b>' + vb + '</b></td></tr>';
+    }
+    modal = { title: 'Perbandingan Pemain', html:
+      '<div class="tablewrap"><table><tr><th></th><th>' + esc(a.name) + '</th><th>' + esc(b.name) + '</th></tr>' +
+      row('Posisi / umur', a.pos + ' / ' + a.age, b.pos + ' / ' + b.age) +
+      row('Rating', a.rating, b.rating) + row('Potensial', a.potential, b.potential) +
+      row('Moral / bugar', Math.round(a.morale) + ' / ' + Math.round(a.fitness) + '%', Math.round(b.morale) + ' / ' + Math.round(b.fitness) + '%') +
+      row('Main / gol', a.apps + ' / ' + a.goals, b.apps + ' / ' + b.goals) +
+      row('Gaji / bulan', MG.fmtRp(a.wage), MG.fmtRp(b.wage)) +
+      row('Nilai pasar', MG.fmtRp(a.value), MG.fmtRp(b.value)) +
+      row('Kontrak', a.contract + ' musim', b.contract + ' musim') +
+      '</table></div><button class="btn secondary mt" data-act="player" data-id="' + a.id + '">Kembali ke detail</button>' };
+  }
+
+  // ---------- Taktik ----------
+  function viewTaktik() {
+    var t = state.tactics;
+    var picked = MG.applyLineupOverride(state, MG.pickXI(state.clubs[state.userClubId].squad, t.formation), t.formation);
+    var power = MG.teamPower(picked.xi, t);
+    var slots = MG.FORMATIONS[t.formation];
+    var rowsHtml = '';
+    ['FW', 'MF', 'DF', 'GK'].forEach(function (pos) {
+      var inRow = picked.xi.map(function (e, i) { return { e: e, i: i }; }).filter(function (x) { return x.e.slot === pos; });
+      if (!inRow.length) return;
+      rowsHtml += '<div class="row">' + inRow.map(function (x) {
+        return '<div class="slot">' + esc(x.e.player.name.split(' ').slice(-1)[0]) + ' ' + x.e.player.rating + '<small>' + x.e.slot + (x.e.player.pos !== x.e.slot ? ' (asli ' + x.e.player.pos + ')' : '') + '</small></div>';
+      }).join('') + '</div>';
+    });
+    function sel(id, label, options, val) {
+      return '<div><label>' + label + '</label><select id="' + id + '">' + options.map(function (o) {
+        return '<option value="' + o[0] + '"' + (val === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+      }).join('') + '</select></div>';
+    }
+    var xiRows = picked.xi.map(function (e, i) {
+      var benchOptions = state.clubs[state.userClubId].squad
+        .filter(function (p) { return p.injury <= 0 && p.suspension <= 0; })
+        .sort(function (a, b) { return b.rating - a.rating; })
+        .map(function (p) { return '<option value="' + p.id + '"' + (p.id === e.player.id ? ' selected' : '') + '>' + esc(p.name) + ' (' + p.pos + ' ' + p.rating + ')</option>'; }).join('');
+      return '<tr><td><b>' + e.slot + '</b></td><td><select data-lineup="' + i + '">' + benchOptions + '</select></td>' +
+        '<td>' + Math.round(MG.effRating(e.player, e.slot)) + '</td></tr>';
+    }).join('');
+    return '<div class="card"><h2>' + ic('tactics',20) + ' Taktik</h2>' +
+      '<div class="grid grid2">' +
+      sel('t-formation', 'Formasi', Object.keys(MG.FORMATIONS).map(function (f) { return [f, f]; }), t.formation) +
+      sel('t-mentality', 'Mentalitas', [['bertahan','Bertahan'],['seimbang','Seimbang'],['menyerang','Menyerang']], t.mentality) +
+      sel('t-pressing', 'Pressing (tinggi = peluang naik, stamina & kartu naik)', [['rendah','Rendah'],['sedang','Sedang'],['tinggi','Tinggi']], t.pressing) +
+      sel('t-tempo', 'Tempo', [['lambat','Lambat'],['sedang','Sedang'],['cepat','Cepat']], t.tempo) +
+      sel('t-line', 'Garis Pertahanan (tinggi = rentan serangan balik)', [['rendah','Rendah'],['sedang','Sedang'],['tinggi','Tinggi']], t.line) +
+      sel('t-width', 'Lebar Permainan', [['sempit','Sempit'],['sedang','Sedang'],['lebar','Lebar']], t.width) +
+      '</div>' +
+      '<div class="mt">' + kpi([
+        ['Kekuatan Serang', power.attack.toFixed(1)],
+        ['Kekuatan Bertahan', power.defense.toFixed(1)],
+        ['Biaya Stamina/Laga', Math.round(power.staminaCost) + ' poin']
+      ]) + '</div>' +
+      '<button class="btn mt" data-act="save-tactics">Simpan Taktik</button></div>' +
+      '<div class="card"><h2>Starting XI</h2><div class="pitch">' + rowsHtml + '</div>' +
+      '<p class="small muted mt">Ganti pemain per posisi lewat daftar di bawah. Pemain di luar posisi alaminya kena penalti rating efektif.</p>' +
+      '<div class="tablewrap"><table><tr><th>Posisi</th><th>Pemain</th><th>Rating Efektif</th></tr>' + xiRows + '</table></div>' +
+      '<button class="btn secondary mt" data-act="auto-xi">Reset XI Otomatis Terbaik</button></div>' +
+      '<div class="card"><h2>' + ic('dumbbell',20) + ' Fokus Latihan</h2><select id="training-focus">' +
+      [['seimbang','Seimbang'],['pemuda','Pengembangan Pemuda'],['fisik','Fisik & Pemulihan'],['taktik','Taktik Tim']].map(function (o) {
+        return '<option value="' + o[0] + '"' + (state.trainingFocus === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+      }).join('') + '</select><button class="btn mt" data-act="save-training">Simpan Fokus Latihan</button>' +
+      '<p class="small muted mt">Kepala Pelatih rating ' + state.staff.headcoach.rating + ' memimpin latihan. Fokus pemuda mempercepat perkembangan U-21.</p></div>';
+  }
+
+  // ---------- Staff ----------
+  function viewStaff() {
+    var fx = MG.staffEffects(state);
+    var effectText = {
+      commercial: 'Nilai sponsor ×' + fx.sponsorMult.toFixed(2) + ', merchandise ×' + fx.merchMult.toFixed(2) + ', bonus okupansi ' + (fx.occupancyBonus >= 0 ? '+' : '') + Math.round(fx.occupancyBonus * 100) + '%',
+      headcoach: 'Kecepatan perkembangan pemain ×' + fx.devMult.toFixed(2),
+      assistant: 'Membantu latihan & moral skuat',
+      gkcoach: 'Perkembangan kiper ×' + fx.gkDevMult.toFixed(2),
+      fitness: 'Pemulihan stamina +' + Math.round(fx.staminaRecovery) + '/pekan',
+      physio: 'Risiko cedera ×' + fx.injuryRisk.toFixed(2) + (fx.recoveryBonus ? ', pulih 1 pekan lebih cepat' : ''),
+      scout: fx.scoutError === 0 ? 'Penilaian pemain akurat' : 'Penilaian pemain meleset ±' + fx.scoutError + ' rating',
+      academy: 'Kualitas prospek akademi ±' + Math.round(fx.academyQuality),
+      analyst: 'Bonus analisis lawan ' + (fx.analystBonus >= 0 ? '+' : '') + fx.analystBonus.toFixed(2) + ' serangan',
+      ops: 'Biaya operasional ×' + fx.opsCostMult.toFixed(2) + ', kelelahan perjalanan ×' + fx.travelMult.toFixed(2)
+    };
+    var html = '<div class="card"><h2>' + ic('briefcase',20) + ' Staff Klub</h2><p class="small muted">Seperti klub asli: komersial diurus Direktur Komersial, latihan oleh Kepala Pelatih, cedera oleh tim medis, dan seterusnya. Efeknya nyata ke sistem game.</p></div>';
+    MG.STAFF_ROLES.forEach(function (role) {
+      var st = state.staff[role.key];
+      var candidates = state.staffMarket.filter(function (s) { return s.role === role.key; })
+        .sort(function (a, b) { return b.rating - a.rating; });
+      html += '<div class="card"><div class="flex"><div class="grow"><h3 style="margin:0">' + esc(role.name) + '</h3>' +
+        '<p class="small muted">' + esc(role.desc) + '</p></div>' + ratingBadge(st.rating) + '</div>' +
+        '<p class="mt"><b>' + esc(st.name) + '</b>, ' + st.age + ' tahun • gaji ' + MG.fmtRp(st.wage) + '/bulan • kontrak ' + st.contract + ' musim</p>' +
+        '<p class="small good">Efek saat ini: ' + esc(effectText[role.key]) + '</p>' +
+        '<details><summary>Ganti staff (pesangon 3 bulan gaji: ' + MG.fmtRp(st.wage * 3) + ')</summary>' +
+        candidates.map(function (cand) {
+          return '<div class="flex" style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="grow"><b>' + esc(cand.name) + '</b> ' + ratingBadge(cand.rating) +
+            '<div class="small muted">' + cand.age + ' tahun • gaji ' + MG.fmtRp(cand.wage) + '/bulan • kontrak ' + cand.contract + ' musim</div></div>' +
+            '<button class="btn small" data-act="hire-staff" data-id="' + cand.id + '">Rekrut</button></div>';
+        }).join('') + '</details></div>';
+    });
+    return html;
+  }
+
+  // ---------- Transfer ----------
+  function viewTransfer() {
+    var open = MG.transferWindowOpen(state);
+    var fx = MG.staffEffects(state);
+    var html = '<div class="card"><h2>' + ic('transfer',20) + ' Transfer</h2>' +
+      '<p>Jendela transfer: ' + (open ? '<b class="good">TERBUKA</b>' : '<b class="warn">TUTUP</b> (pemain bebas transfer tetap bisa direkrut)') +
+      '<br><span class="small muted">Dana: ' + MG.fmtRp(state.balance) + ' • Kepala Pemandu Bakat rating ' + fx.scout +
+      (fx.scoutError ? ' (penilaian meleset ±' + fx.scoutError + ')' : ' (penilaian akurat)') + '</span></p>';
+    if (state.pendingOffer) {
+      html += '<div class="card" style="border-color:var(--accent2)"><h3>' + ic('briefcase',20) + ' Tawaran Masuk</h3><p>' + esc(state.pendingOffer.buyerName) +
+        ' menawar <b>' + esc(state.pendingOffer.playerName) + '</b> sebesar <b>' + MG.fmtRp(state.pendingOffer.fee) + '</b>.</p>' +
+        '<div class="flex mt"><button class="btn" data-act="accept-offer">Terima</button>' +
+        '<button class="btn secondary" data-act="reject-offer">Tolak</button></div></div>';
+    }
+    html += '<label>Filter posisi</label><select id="transfer-filter">' +
+      ['semua','GK','DF','MF','FW'].map(function (f) { return '<option value="' + f + '"' + (transferFilter === f ? ' selected' : '') + '>' + (f === 'semua' ? 'Semua posisi' : f) + '</option>'; }).join('') +
+      '</select></div>';
+
+    var recs = MG.scoutRecommendations(state);
+    html += '<div class="card"><h2>' + ic('target',20) + ' Rekomendasi Pemandu Bakat</h2>' + recs.map(function (r) {
+      var p = state.clubs[r.clubId].squad.find(function (x) { return x.id === r.playerId; });
+      if (!p) return '';
+      return transferRow(p, r.clubId, r.shownRating);
+    }).join('') + '</div>';
+
+    html += '<div class="card"><h2>' + ic('tag',20) + ' Pemain Bebas Transfer</h2>' +
+      state.freeAgents.filter(function (p) { return transferFilter === 'semua' || p.pos === transferFilter; })
+        .sort(function (a, b) { return b.rating - a.rating; })
+        .map(function (p) { return transferRow(p, 'free', p.rating); }).join('') + '</div>';
+
+    var market = [];
+    state.leagueIds.forEach(function (clubId) {
+      if (clubId === state.userClubId) return;
+      state.clubs[clubId].squad.forEach(function (p) {
+        if (transferFilter === 'semua' || p.pos === transferFilter) market.push({ p: p, clubId: clubId });
+      });
+    });
+    market.sort(function (a, b) { return b.p.rating - a.p.rating; });
+    if (state.transferLog && state.transferLog.length) {
+      html += '<div class="card"><h2>' + ic('scroll',20) + ' Riwayat Transfer</h2>' + state.transferLog.slice(0, 15).map(function (t) {
+        return '<p class="small">' + ic(t.dir === 'in' ? 'check' : 'arrow', 14) + ' <b>' + esc(t.name) + '</b> ' + esc(t.note) + ' — ' + MG.fmtRp(t.fee) + ' <span class="muted">(musim ' + t.season + ')</span></p>';
+      }).join('') + '</div>';
+    }
+    html += '<div class="card"><h2>Pasar Pemain Liga</h2>' +
+      market.slice(0, 40).map(function (x) { return transferRow(x.p, x.clubId, x.p.rating); }).join('') + '</div>';
+    return html;
+  }
+  function transferRow(p, clubId, shownRating) {
+    return '<div class="flex" style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="grow">' +
+      '<b>' + esc(p.name) + '</b> ' + ratingBadge(shownRating) + ' <span class="small muted">pot ' + p.potential + '</span>' +
+      '<div class="small muted">' + p.pos + ' • ' + p.age + ' th • ' + (clubId === 'free' ? 'Bebas transfer' : esc(club(clubId).name)) +
+      ' • nilai ' + MG.fmtRp(p.value) + ' • gaji ' + MG.fmtRp(p.wage) + '/bln • kontrak ' + p.contract + ' musim</div></div>' +
+      '<div style="display:grid;gap:6px"><button class="btn small" data-act="buy" data-club="' + clubId + '" data-id="' + p.id + '">Beli</button>' +
+      (clubId !== 'free' ? '<button class="btn secondary small" data-act="loan" data-club="' + clubId + '" data-id="' + p.id + '">Pinjam</button>' : '') +
+      '</div></div>';
+  }
+  function buyModal(clubId, playerId) {
+    var p = clubId === 'free' ? state.freeAgents.find(function (x) { return x.id === playerId; })
+      : state.clubs[clubId].squad.find(function (x) { return x.id === playerId; });
+    if (!p) return;
+    var suggestedFee = clubId === 'free' ? 0 : p.value;
+    var suggestedWage = Math.round(p.wage * 1.15 / 1e6) * 1e6;
+    modal = {
+      title: 'Negosiasi: ' + p.name,
+      html: '<p class="small muted">' + p.pos + ' • ' + p.age + ' th • rating ' + p.rating + ' (potensial ' + p.potential + ') • ' +
+        (clubId === 'free' ? 'bebas transfer' : esc(club(clubId).name)) + '<br>Nilai pasar ' + MG.fmtRp(p.value) +
+        ' • klausul lepas ' + MG.fmtRp(p.releaseClause) + ' • gaji sekarang ' + MG.fmtRp(p.wage) + '/bulan</p>' +
+        '<label>Biaya transfer (Rp)</label><input id="buy-fee" type="number" value="' + suggestedFee + '" step="50000000" min="0">' +
+        '<label>Tawaran gaji per bulan (Rp)</label><input id="buy-wage" type="number" value="' + suggestedWage + '" step="5000000" min="0">' +
+        '<label>Durasi kontrak (musim)</label><select id="buy-years"><option>2</option><option selected>3</option><option>4</option><option>5</option></select>' +
+        '<p class="small muted mt">Tawaran di bawah nilai pasar bisa ditolak klub. Membayar klausul lepas = otomatis diterima klub, tinggal sepakat gaji dengan pemain.</p>' +
+        '<button class="btn mt" data-act="confirm-buy" data-club="' + clubId + '" data-id="' + p.id + '">Ajukan Tawaran</button>'
+    };
+  }
+
+  // ---------- Keuangan ----------
+  function viewKeuangan() {
+    var c = club(state.userClubId);
+    var wages = MG.monthlyWageBill(state, state.userClubId);
+    var fx = MG.staffEffects(state);
+    var html = '<div class="card"><h2>' + ic('wallet',20) + ' Keuangan</h2>' + kpi([
+      ['Saldo', MG.fmtRp(state.balance)],
+      ['Gaji Pemain+Staff', MG.fmtRp(wages) + '/bln', 'Beban terbesar klub'],
+      ['Sponsor', MG.fmtRp(state.sponsor.perSeason) + '/musim', state.sponsor.name + ', ' + state.sponsor.years + ' musim tersisa'],
+      ['Apparel', MG.fmtRp(state.apparel.perSeason) + '/musim', state.apparel.name]
+    ]) +
+      '<p class="small muted mt">Hak siar liga cair 4 termin semusim. Sponsor &amp; apparel juga per termin. Tiket = kapasitas × okupansi × harga; okupansi dipengaruhi performa, harga, derby, dan Direktur Komersial (rating ' + fx.commercial + ').</p>' +
+      '<label>Harga tiket kandang (Rp) — sekarang ' + MG.fmtRp(state.ticketPrice) + '</label>' +
+      '<div class="flex"><input id="ticket-price" type="number" value="' + state.ticketPrice + '" step="5000" min="10000">' +
+      '<button class="btn" style="width:auto" data-act="set-ticket">Simpan</button></div>' +
+      '<p class="small muted">Harga terlalu tinggi menurunkan okupansi. Stadion ' + esc(c.stadium) + ' kapasitas ' + MG.fmtNum(c.cap) + '.</p></div>';
+    html += '<div class="card"><h2>' + ic('shirt',20) + ' Jersey &amp; Sponsor</h2>' +
+      '<div class="jersey" style="--club:' + c.color + '"><span class="jersey-club">' + esc(c.short) + '</span>' +
+      '<span class="jersey-sponsor">' + esc(state.sponsor.name) + '</span>' +
+      '<span class="jersey-apparel">' + esc(state.apparel.name) + '</span></div>' +
+      '<p class="small muted mt">Pratinjau sederhana: warna klub, sponsor utama di dada, apparel di bawah. Direktur Komersial rating ' + fx.commercial + ' memengaruhi nilai berikutnya.</p></div>';
+    html += financeChartHtml();
+    html += '<div class="card"><h2>Arus Kas Terakhir</h2>' +
+      (state.financeLog.length ? state.financeLog.slice(0, 30).map(function (f) {
+        return '<div class="flex" style="padding:7px 0;border-bottom:1px solid var(--line)"><div class="grow small">' + esc(f.label) + '</div>' +
+          '<b class="' + (f.amount >= 0 ? 'good' : 'bad') + '">' + (f.amount >= 0 ? '+' : '') + MG.fmtRp(f.amount) + '</b></div>';
+      }).join('') : '<p class="muted">Belum ada transaksi.</p>') + '</div>';
+    return html;
+  }
+
+  function financeChartHtml() {
+    var log = state.financeLog.slice(0, 14).reverse();
+    if (log.length < 2) return '';
+    var max = Math.max.apply(null, log.map(function (f) { return Math.abs(f.amount); })) || 1;
+    var bars = log.map(function (f) {
+      var h = Math.max(4, Math.round(Math.abs(f.amount) / max * 72));
+      return '<div class="barwrap" title="' + esc(f.label) + ': ' + MG.fmtRp(f.amount) + '">' +
+        '<div class="bar ' + (f.amount >= 0 ? 'pos' : 'neg') + '" style="height:' + h + 'px"></div></div>';
+    }).join('');
+    var net = log.reduce(function (s, f) { return s + f.amount; }, 0);
+    return '<div class="card"><h2>' + ic('chart',20) + ' Grafik Arus Kas</h2>' +
+      '<div class="chart">' + bars + '</div>' +
+      '<p class="small muted mt">' + log.length + ' transaksi terakhir, bersih <b class="' + (net >= 0 ? 'good' : 'bad') + '">' + MG.fmtRp(net) + '</b>. Hijau masuk, merah keluar.</p></div>';
+  }
+
+  // ---------- Kompetisi ----------
+  function tableHtml(table) {
+    return '<div class="tablewrap"><table><tr><th>#</th><th>Klub</th><th>M</th><th>Mn</th><th>S</th><th>K</th><th>SG</th><th>Poin</th><th>Form</th></tr>' +
+      table.map(function (t, i) {
+        var zone = i === 0 ? '<span class="dot gold"></span>' : i < 4 ? '<span class="dot green"></span>' : i >= table.length - 3 ? '<span class="dot red"></span>' : '';
+        return '<tr class="' + (t.id === state.userClubId ? 'me' : '') + '"><td>' + (i + 1) + ' ' + zone + '</td>' +
+          '<td><div class="flex">' + badge(t.id, 26) + '<span>' + esc(club(t.id).name) + '</span></div></td>' +
+          '<td>' + t.p + '</td><td>' + t.w + '</td><td>' + t.d + '</td><td>' + t.l + '</td>' +
+          '<td>' + (t.gf - t.ga > 0 ? '+' : '') + (t.gf - t.ga) + '</td><td><b>' + t.pts + '</b></td>' +
+          '<td class="small">' + t.form.slice(-5).join(' ') + '</td></tr>';
+      }).join('') + '</table></div>' +
+      '<p class="small muted mt"><span class="dot green"></span> zona ASEAN Cup (4 besar) &nbsp; <span class="dot red"></span> zona degradasi (3 terbawah) &nbsp; <span class="dot gold"></span> juara</p>';
+  }
+  function viewKompetisi() {
+    var html = '<div class="card"><h2>' + ic('trophy',20) + ' Klasemen ' + (state.division === 1 ? 'Super League' : 'Championship') + ' ' + state.season + '</h2>' + tableHtml(leagueTable()) + '</div>';
+    html += '<div class="card"><h2>' + ic('medal',20) + ' Piala Indonesia</h2>' +
+      (state.cup.winner ? '<p>Juara: <b>' + esc(club(state.cup.winner).name) + '</b></p>'
+        : '<p class="muted">Masih berjalan. Tim tersisa: ' + state.cup.alive.map(function (id) { return esc(club(id).name); }).join(', ') + '</p>') +
+      cupResultsHtml(state.cup.results) + '</div>';
+    html += '<div class="card"><h2>' + ic('globe',20) + ' ASEAN Cup</h2>' +
+      (!state.asean.qualified ? '<p class="muted">Tim Anda tidak lolos musim ini. Finis 4 besar liga untuk lolos musim depan.</p>'
+        : state.asean.winner ? '<p>Juara: <b>' + esc(club(state.asean.winner).name) + '</b></p>'
+        : '<p class="muted">Anda lolos! Lawan dari Thailand, Malaysia, Singapura, Vietnam, Filipina. Knockout 8 tim.</p>') +
+      cupResultsHtml(state.asean.results) + '</div>';
+    var scorers = [];
+    Object.keys(state.clubs).forEach(function (id) {
+      state.clubs[id].squad.forEach(function (p) { if (p.goals > 0) scorers.push({ name: p.name, clubId: id, goals: p.goals }); });
+    });
+    scorers.sort(function (a, b) { return b.goals - a.goals; });
+    html += '<div class="card"><h2>' + ic('ball',20) + ' Top Skor</h2>' +
+      (scorers.length ? scorers.slice(0, 10).map(function (s, i) {
+        return '<p class="small">' + (i + 1) + '. <b>' + esc(s.name) + '</b> (' + esc(club(s.clubId).name) + ') — ' + s.goals + ' gol</p>';
+      }).join('') : '<p class="muted">Belum ada gol.</p>') + '</div>';
+    html += achievementsHtml();
+    if (state.history.length) {
+      html += '<div class="card"><h2>' + ic('scroll',20) + ' Sejarah</h2>' + state.history.map(function (h) {
+        return '<p class="small">Musim ' + h.season + ': finis peringkat ' + h.position + ', juara ' + esc(h.champion ? club(h.champion).name : '-') + '.</p>';
+      }).join('') + '</div>';
+    }
+    return html;
+  }
+  function achievementsHtml() {
+    var hist = state.history || [];
+    var list = [
+      ['Juara liga', hist.some(function (h) { return h.position === 1; })],
+      ['Finis 4 besar', hist.some(function (h) { return h.position <= 4; }) || userPos() <= 4],
+      ['Juara piala / ASEAN', hist.some(function (h) { return h.cupWinner === state.userClubId || h.aseanWinner === state.userClubId; })],
+      ['Keuangan sehat', state.balance > 30e9],
+      ['Dewan percaya penuh', state.confidence >= 90],
+      ['Target pemuda tercapai', state.youthMinutes >= state.board.youthTarget]
+    ];
+    return '<div class="card"><h2>' + ic('medal',20) + ' Pencapaian Manajer</h2>' + list.map(function (a) {
+      return '<p class="small">' + ic(a[1] ? 'check' : 'clock', 16) + ' <span class="' + (a[1] ? '' : 'muted') + '">' + a[0] + (a[1] ? '' : ' — belum') + '</span></p>';
+    }).join('') + '</div>';
+  }
+  function cupResultsHtml(results) {
+    if (!results || !results.length) return '';
+    return '<div class="mt">' + results.map(function (r) {
+      return '<p class="small">' + esc(club(r.homeId).name) + ' <b>' + r.homeGoals + '-' + r.awayGoals + '</b> ' + esc(club(r.awayId).name) +
+        (r.penalties ? ' (pen. ' + r.penalties + ')' : '') + '</p>';
+    }).join('') + '</div>';
+  }
+
+  // ---------- Jadwal ----------
+  function viewJadwal() {
+    var html = '<div class="card"><h2>' + ic('calendar',20) + ' Jadwal &amp; Hasil</h2><p class="small muted mb">Hari dan jam kick-off bervariasi, ada jeda internasional dan akhir tahun. Perjalanan tandang antarpulau menguras stamina.</p>';
+    state.fixtures.forEach(function (md, idx) {
+      var isNext = idx === state.matchdayIndex;
+      html += '<h3>' + (isNext ? ic('play',14) + ' ' : '') + esc(md.label) + ' <span class="small muted">' + fmtDate(md.date) + '</span></h3>';
+      if (!md.matches.length) { html += '<p class="small muted">Pasangan belum diundi.</p>'; return; }
+      md.matches.forEach(function (m) {
+        var mine = m.homeId === state.userClubId || m.awayId === state.userClubId;
+        html += '<p class="small" style="' + (mine ? 'font-weight:700' : '') + '">' +
+          esc(club(m.homeId).name) + ' ' + (m.played ? '<b>' + m.result.homeGoals + '-' + m.result.awayGoals + '</b>' : 'vs') + ' ' + esc(club(m.awayId).name) +
+          ' <span class="muted">' + fmtDate(m.date || md.date) + ' ' + esc(m.time || '') + '</span></p>';
+      });
+    });
+    return html + '</div>';
+  }
+
+  // ---------- Fasilitas ----------
+  function viewFasilitas() {
+    var names = {
+      training: ['' + ic('dumbbell',20) + ' Fasilitas Latihan', 'Mempercepat perkembangan pemain.'],
+      academy: ['' + ic('sprout',20) + ' Akademi', 'Prospek muda lebih bagus tiap musim, bersama Direktur Akademi.'],
+      medical: ['' + ic('medical',20) + ' Fasilitas Medis', 'Menurunkan risiko cedera, bersama Kepala Medis.'],
+      stadium: ['' + ic('building',20) + ' Stadion', 'Menaikkan okupansi dan kenyamanan suporter.'],
+      commercial: ['' + ic('bag',20) + ' Area Komersial', 'Menaikkan penjualan merchandise, bersama Direktur Komersial.']
+    };
+    var html = '<div class="card"><h2>' + ic('building',20) + ' Fasilitas Klub</h2><p class="small muted">Level 1–5. Peningkatan butuh biaya dan 6 pekan pembangunan.</p></div>';
+    Object.keys(names).forEach(function (key) {
+      var level = state.facilities[key];
+      var queued = state.facilityQueue.find(function (q) { return q.key === key; });
+      html += '<div class="card"><div class="flex"><div class="grow"><h3 style="margin:0">' + names[key][0] + ' — Level ' + level + '/5</h3>' +
+        '<p class="small muted">' + names[key][1] + '</p>' +
+        '<div class="meter"><i style="width:' + level * 20 + '%"></i></div></div>' +
+        (queued ? '<span class="badge gold">Dibangun, ' + queued.weeks + ' pekan lagi</span>'
+          : level >= 5 ? '<span class="badge green">Maksimum</span>'
+          : '<button class="btn small" data-act="upgrade" data-id="' + key + '">Upgrade ' + MG.fmtRp(level * 4e9) + '</button>') +
+        '</div></div>';
+    });
+    return html;
+  }
+
+  function viewBerita() {
+    return '<div class="card"><h2>' + ic('news',20) + ' Berita &amp; Notifikasi</h2>' +
+      (state.news.length ? state.news.map(newsHtml).join('') : '<p class="muted">Belum ada berita.</p>') + '</div>';
+  }
+
+  // ---------- Laporan laga ----------
+  function showReport(report) {
+    if (!report) { toast('Matchday selesai. Tim Anda tidak bermain di babak ini.'); return; }
+    var res = report.res, m = report.match;
+    var events = res.events.slice().sort(function (a, b) { return a.minute - b.minute; });
+    var html = '<p class="small muted" style="text-align:center">' + esc(report.label) + ' • ' + fmtDate(report.date) + '</p>' +
+      '<div class="flex mt">' + badge(m.homeId, 48) + '<div class="grow"><div class="scorebig">' + res.homeGoals + ' - ' + res.awayGoals + '</div>' +
+      '<p style="text-align:center"><b>' + esc(club(m.homeId).name) + '</b> vs <b>' + esc(club(m.awayId).name) + '</b>' +
+      (res.penalties ? '<br><span class="small muted">Adu penalti ' + res.penalties + '</span>' : '') + '</p></div>' + badge(m.awayId, 48) + '</div>' +
+      '<div class="mt">' + kpi([
+        ['xG', res.stats.xgH.toFixed(1) + ' - ' + res.stats.xgA.toFixed(1)],
+        ['Tembakan', res.stats.shotsH + ' - ' + res.stats.shotsA, 'Tepat sasaran ' + res.stats.onH + ' - ' + res.stats.onA],
+        ['Penguasaan Bola', res.stats.possH + '% - ' + (100 - res.stats.possH) + '%'],
+        ['Pergantian', res.subs.filter(function (s) { return s.clubId === state.userClubId; }).length + ' pemain', 'Maks 5 dalam 3 jendela']
+      ]) + '</div>' +
+      '<p class="mt"><b>Kenapa hasilnya begitu?</b><br>' + esc(res.explanation) + '</p>';
+    if (report.finance) {
+      var f = report.finance;
+      html += '<p class="small mt">' + ic('ticket',20) + ' ' + MG.fmtNum(f.attendance) + ' penonton (okupansi ' + Math.round(f.occupancy * 100) + '%)' +
+        (f.derby ? ' — derby penuh!' : '') + '<br>Tiket ' + MG.fmtRp(f.ticketIncome) + ' + merchandise ' + MG.fmtRp(f.merch) +
+        ' − operasional ' + MG.fmtRp(f.opsCost) + ' = <b class="' + (f.net >= 0 ? 'good' : 'bad') + '">' + MG.fmtRp(f.net) + '</b></p>';
+    }
+    if (report.travelCost) html += '<p class="small mt">' + ic('plane',20) + ' Biaya perjalanan tandang: ' + MG.fmtRp(report.travelCost) + '</p>';
+    html += '<h3>Momen Penting</h3>' + (events.length ? events.map(function (e) {
+      return '<div class="event ' + e.type + '"><span class="min">' + e.minute + '’</span><span>' + esc(e.text) + '</span></div>';
+    }).join('') : '<p class="muted small">Laga berjalan tanpa momen besar.</p>');
+    html += '<button class="btn mt" data-act="close-modal">Lanjut</button>';
+    modal = { title: 'Laporan Pertandingan', html: html };
+  }
+
+  // ---------- Render & aksi ----------
+  function render() {
+    if (!state) { renderStart(); return; }
+    var views = {
+      beranda: viewBeranda, skuat: viewSkuat, taktik: viewTaktik, staff: viewStaff,
+      transfer: viewTransfer, keuangan: viewKeuangan, kompetisi: viewKompetisi,
+      jadwal: viewJadwal, fasilitas: viewFasilitas, berita: viewBerita
+    };
+    renderShell((views[screen] || viewBeranda)());
+    var tf = document.getElementById('transfer-filter');
+    if (tf) tf.addEventListener('change', function () { transferFilter = tf.value; render(); });
+  }
+
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act'), id = el.getAttribute('data-id');
+    if (act === 'pick-club') {
+      draft.manager = (document.getElementById('in-manager') || {}).value || draft.manager;
+      draft.difficulty = (document.getElementById('in-diff') || {}).value || draft.difficulty;
+      draft.clubId = id; render();
+    } else if (act === 'to-sponsor') {
+      draft.manager = (document.getElementById('in-manager') || {}).value.trim();
+      draft.difficulty = (document.getElementById('in-diff') || {}).value;
+      if (!draft.manager) { toast('Isi nama manajer dulu, bos.', true); return; }
+      draft.step = 2; render();
+    } else if (act === 'back-step') { draft.step = 1; render(); }
+    else if (act === 'start-career') {
+      var sp = document.querySelector('input[name=sponsor]:checked');
+      var ap = document.querySelector('input[name=apparel]:checked');
+      state = MG.newCareer({
+        manager: draft.manager, difficulty: draft.difficulty, clubId: draft.clubId,
+        sponsor: MG.SPONSORS[sp ? parseInt(sp.value, 10) : 0],
+        apparel: MG.APPAREL[ap ? parseInt(ap.value, 10) : 0]
+      });
+      screen = 'beranda'; save(); render();
+      toast('Karier dimulai di ' + club(state.userClubId).name + '. Semangat, bos!');
+    } else if (act === 'continue') { state = load(); screen = 'beranda'; render(); }
+    else if (act === 'delete-save') { localStorage.removeItem(SAVE_KEY); state = null; draft.step = 1; render(); }
+    else if (act === 'new-game') {
+      if (confirm('Mulai karier baru? Save sekarang akan dihapus.')) { localStorage.removeItem(SAVE_KEY); state = null; draft.step = 1; modal = null; render(); }
+    } else if (act === 'nav') { screen = id; modal = null; render(); }
+    else if (act === 'close-modal') { modal = null; render(); }
+    else if (act === 'close-modal-bg') { if (ev.target === el) { modal = null; render(); } }
+    else if (act === 'play') {
+      if (state.seasonOver) { screen = 'beranda'; render(); return; }
+      var report = MG.playNextMatchday(state);
+      save(); render(); showReport(report); render();
+    } else if (act === 'next-season' || act === 'next-season-job') {
+      MG.nextSeason(state, act === 'next-season-job');
+      screen = 'beranda'; save(); render();
+      toast('Musim ' + state.season + ' dimulai!');
+    } else if (act === 'player') {
+      var p = state.clubs[state.userClubId].squad.find(function (x) { return x.id === id; });
+      if (p) { playerModal(p); render(); }
+    } else if (act === 'compare') {
+      var pa = state.clubs[state.userClubId].squad.find(function (x) { return x.id === id; });
+      var pb = state.clubs[state.userClubId].squad.find(function (x) { return x.id === document.getElementById('compare-sel').value; });
+      if (pa && pb) { compareModal(pa, pb); render(); }
+    } else if (act === 'extend') {
+      var p2 = state.clubs[state.userClubId].squad.find(function (x) { return x.id === id; });
+      if (p2) { p2.contract += 2; p2.wage = Math.round(p2.wage * 1.15 / 1e6) * 1e6; p2.morale = Math.min(99, p2.morale + 6); save(); playerModal(p2); render(); toast('Kontrak ' + p2.name + ' diperpanjang.'); }
+    } else if (act === 'list-player') {
+      var p3 = state.clubs[state.userClubId].squad.find(function (x) { return x.id === id; });
+      if (p3) { p3.listed = !p3.listed; save(); playerModal(p3); render(); }
+    } else if (act === 'release') {
+      var p4 = state.clubs[state.userClubId].squad.find(function (x) { return x.id === id; });
+      if (p4 && confirm('Lepas ' + p4.name + ' gratis? Pesangon ' + MG.fmtRp(p4.wage * 3) + '.')) {
+        state.balance -= p4.wage * 3;
+        MG.logFinance(state, 'Pesangon pelepasan ' + p4.name, -p4.wage * 3);
+        state.clubs[state.userClubId].squad = state.clubs[state.userClubId].squad.filter(function (x) { return x.id !== id; });
+        p4.listed = false; state.freeAgents.push(p4);
+        modal = null; save(); render(); toast(p4.name + ' dilepas.');
+      }
+    } else if (act === 'buy-loan') {
+      var p5 = state.clubs[state.userClubId].squad.find(function (x) { return x.id === id; });
+      if (p5 && p5.loanOption <= state.balance) {
+        state.balance -= p5.loanOption;
+        MG.logFinance(state, 'Tebus opsi beli ' + p5.name, -p5.loanOption);
+        p5.loanFrom = null; p5.loanOption = 0; p5.contract = 3;
+        save(); playerModal(p5); render(); toast(p5.name + ' resmi permanen!');
+      } else toast('Dana tidak cukup untuk menebus opsi beli.', true);
+    } else if (act === 'save-tactics') {
+      state.tactics = {
+        formation: document.getElementById('t-formation').value,
+        mentality: document.getElementById('t-mentality').value,
+        pressing: document.getElementById('t-pressing').value,
+        tempo: document.getElementById('t-tempo').value,
+        line: document.getElementById('t-line').value,
+        width: document.getElementById('t-width').value
+      };
+      state.lineupOverride = {};
+      save(); render(); toast('Taktik disimpan. XI disusun ulang otomatis, bisa diganti manual di bawah.');
+    } else if (act === 'auto-xi') { state.lineupOverride = {}; save(); render(); }
+    else if (act === 'save-training') {
+      state.trainingFocus = document.getElementById('training-focus').value;
+      save(); render(); toast('Fokus latihan disimpan.');
+    } else if (act === 'hire-staff') {
+      var r = MG.hireStaff(state, id);
+      if (r.ok) save();
+      render(); toast(r.msg, !r.ok);
+    } else if (act === 'buy') { buyModal(el.getAttribute('data-club'), id); render(); }
+    else if (act === 'confirm-buy') {
+      var fee = parseFloat(document.getElementById('buy-fee').value) || 0;
+      var wage = parseFloat(document.getElementById('buy-wage').value) || 0;
+      var years = parseInt(document.getElementById('buy-years').value, 10);
+      var res = MG.buyPlayer(state, el.getAttribute('data-club'), id, fee, wage, years);
+      if (res.ok) { modal = null; save(); }
+      render(); toast(res.msg, !res.ok);
+    } else if (act === 'loan') {
+      var lr = MG.loanPlayer(state, el.getAttribute('data-club'), id);
+      if (lr.ok) save();
+      render(); toast(lr.msg, !lr.ok);
+    } else if (act === 'accept-offer') {
+      var ar = MG.acceptOffer(state);
+      if (ar.ok) save();
+      render(); toast(ar.msg, !ar.ok);
+    } else if (act === 'reject-offer') {
+      state.pendingOffer = null; save(); render(); toast('Tawaran ditolak.');
+    } else if (act === 'set-ticket') {
+      var price = parseFloat(document.getElementById('ticket-price').value) || state.ticketPrice;
+      state.ticketPrice = Math.max(10000, price);
+      save(); render(); toast('Harga tiket kandang: ' + MG.fmtRp(state.ticketPrice) + '.');
+    } else if (act === 'upgrade') {
+      var ur = MG.upgradeFacility(state, id);
+      if (ur.ok) save();
+      render(); toast(ur.msg, !ur.ok);
+    } else if (act === 'export') {
+      var blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'manajer-garuda-save-musim' + state.season + '.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+  });
+
+  document.addEventListener('change', function (ev) {
+    var sel = ev.target.closest('[data-lineup]');
+    if (!sel || !state) return;
+    state.lineupOverride[sel.getAttribute('data-lineup')] = sel.value;
+    save(); render();
+  });
+
+  // Mode demo untuk pratinjau/uji: ?demo=1 langsung membuat karier contoh.
+  if (/[?&]demo=1/.test(location.search) && !load()) {
+    state = MG.newCareer({ manager: 'Bos', difficulty: 'normal', clubId: 'persija', seed: 20261226, sponsor: MG.SPONSORS[0], apparel: MG.APPAREL[0] });
+    save();
+  }
+  render();
+})();
