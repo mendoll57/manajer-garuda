@@ -33,6 +33,8 @@ Mode pratinjau: `index.html?demo=1` langsung membuat karier contoh Persija.
 
 ## Sistem yang jalan
 
+- **Piramida karier Indonesia (branch ekspansi)**: karier dapat dimulai dari 18 klub Super League, 18 Championship, atau 24 peserta Liga Nusantara 2026/27. Tiap tier punya kalender dan skuad AI. Tiga klub promosi/degradasi saat musim berganti; untuk divisi tetangga yang tidak sedang dimainkan, slot pergerakan ditentukan dari kekuatan klub. Liga 4 masih berupa snapshot historis Jatim/Jateng 2025/26 dan belum playable.
+
 - **Super League (18 klub, komposisi 2026-27) / Championship**: 34 pekan double round-robin (metode
   lingkaran/Berger), promosi-degradasi 3 tim, kalender Agustus–Mei dengan
   jeda internasional & akhir tahun, hari/jam kick-off bervariasi.
