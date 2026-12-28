@@ -967,6 +967,37 @@ auto zoom".
   baru `tests/v281.js` + audit UI Kompetisi/Kompetisi Lain/Jadwal
   portrait/landscape/desktop.
 
+## Manajer Garuda V2.8.4 (Jelajahi Negara > Klub > Pemain + Marketplace Pemain)
+
+- Menu Transfer kini tiga tab: **Jelajahi Negara**, **Marketplace Pemain**,
+  dan **Negosiasi & Scout** (isi lama: negosiasi berjalan, klausul, penugasan
+  scout cakupan klub/liga/negara/region/dunia, shortlist, rekomendasi, bebas
+  transfer, pasar liga, riwayat).
+- Jelajahi Negara: 23 negara berkartu bendera asli (jumlah liga/klub) →
+  klub dikelompokkan per liga/divisi dengan logo asli dan kekuatan → klik
+  klub untuk melihat skuadnya (nama, posisi, umur, kebangsaan, rating/
+  potensi fog-of-war scout, nilai, gaji, kontrak, badge Dijual/Minta
+  Dijual/Pinjaman/Pemain Muda) dan langsung **Bid** (dialog negosiasi
+  counter-offer/klausul V2.5.1), **Pinjam**, atau **Shortlist**. Breadcrumb
+  Negara › negara › klub dan pencarian negara/klub/pemain tersedia.
+- Instansiasi tertunda: skuad klub yang belum aktif di save hanya pratinjau
+  deterministik di memori (data pemain asli per liga di-lazy-load; klub tanpa
+  data asli berlabel generated), jadi save tidak menggelembung hanya karena
+  membuka-buka klub. Klub baru masuk save saat user Bid/Pinjam/Shortlist
+  pemainnya, dan skuad hasil instansiasi identik dengan pratinjau.
+- Marketplace Pemain: filter pencarian nama/klub, posisi, status
+  (Dijual/Minta Dijual, Pinjaman = muda ≤23 atau daftar jual, Bebas
+  Transfer, Kontrak ≤1 musim), negara asal klub, liga asal, rentang usia,
+  rating/potensi minimum, nilai maksimum; sortir rating/potensi/termuda/
+  termurah/termahal; paginasi 30 pemain per halaman. Pool-nya pemain klub
+  yang sudah aktif di save (liga/piramida/ASEAN/kontinental/klub yang pernah
+  diaktifkan lewat Jelajahi Negara) + bebas transfer — 705 klub katalog
+  tidak digenerate massal. Pemain klub sendiri tidak pernah jadi target.
+- Klub AI aktif melepas sebagian pemain pelapis ke daftar jual secara
+  deterministik sekali per musim, sehingga filter Dijual hidup sejak awal.
+  Fog-of-war, jendela transfer, klausul, dan counter-offer tetap berlaku;
+  save lama aman tanpa migrasi paksa.
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -1026,6 +1057,7 @@ pekerjaan bertahap:
 | V2.8.1 | Klasemen detail GF/GA/GD + marker zona berwarna per negara, tab Kompetisi Lain berkartu, Jadwal berkartu + filter | selesai |
 | V2.8.2 | Preview taktik ringkas berkoordinat formasi asli (chip kecil, dropdown per posisi di bawah pitch), ikon Penghargaan/Karier, tawaran pelatih timnas hanya selama karier berbasis rating (tidak di awal), badge Dijual/Minta Dijual/Pinjaman, spacing Berita & semua halaman dirapikan | selesai |
 | V2.8.3 | Staff redesign total (kartu peran berikon, efek transparan, fokus tugas trade-off nyata) + marketplace staff sendiri (filter peran/cari/sortir, kandidat berkonteks level klub, pesangon+kompensasi, penolakan elite ke klub kecil) | selesai |
+| V2.8.4 | Transfer scout Jelajahi Negara > Klub > Pemain dengan Bid/Pinjam/Shortlist langsung (instansiasi tertunda, pratinjau skuad tanpa menggelembungkan save) + Marketplace Pemain berfilter usia/posisi/status/negara/liga/nilai dengan paginasi | selesai |
 | V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
