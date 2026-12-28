@@ -70,14 +70,16 @@
   MG.STAFF_LAST = ['Pamungkas','Nurkholis','Sutrisno','Wibowo','Hidayat','Prasetyo','Kusnadi','Rahman','Santoso','Widodo','Hartawan','Salim','Gunarto','Mahmud','Rasyid','Fauzan','Ilyas','Zarkasih','Mulyana','Taufiq'];
 
   MG.FORMATIONS = {
-    '4-3-3':  ['GK','DF','DF','DF','DF','MF','MF','MF','FW','FW','FW'],
-    '4-2-3-1':['GK','DF','DF','DF','DF','MF','MF','MF','MF','MF','FW'],
-    '4-4-2':  ['GK','DF','DF','DF','DF','MF','MF','MF','MF','FW','FW'],
-    '3-5-2':  ['GK','DF','DF','DF','MF','MF','MF','MF','MF','FW','FW'],
-    '3-4-3':  ['GK','DF','DF','DF','MF','MF','MF','MF','FW','FW','FW'],
-    '5-3-2':  ['GK','DF','DF','DF','DF','DF','MF','MF','MF','FW','FW'],
-    '4-1-4-1':['GK','DF','DF','DF','DF','MF','MF','MF','MF','MF','FW'],
-    '4-3-2-1':['GK','DF','DF','DF','DF','MF','MF','MF','MF','MF','FW']
+    '4-3-3':  ['GK','LB','LCB','RCB','RB','DMF','CMF','AMF','LW','ST','RW'],
+    '4-2-3-1':['GK','LB','LCB','RCB','RB','DMF','CMF','LW','AMF','RW','ST'],
+    '4-4-2':  ['GK','LB','LCB','RCB','RB','LMF','CMF','CMF','RMF','ST','ST'],
+    '3-5-2':  ['GK','LCB','CB','RCB','LWB','DMF','CMF','AMF','RWB','ST','ST'],
+    '3-4-3':  ['GK','LCB','CB','RCB','LWB','CMF','CMF','RWB','LW','ST','RW'],
+    '5-3-2':  ['GK','LWB','LCB','CB','RCB','RWB','DMF','CMF','AMF','ST','ST'],
+    '4-1-4-1':['GK','LB','LCB','RCB','RB','DMF','LMF','CMF','AMF','RMF','ST'],
+    '4-3-2-1':['GK','LB','LCB','RCB','RB','DMF','CMF','CMF','AMF','SS','ST'],
+    '4-4-1-1':['GK','LB','LCB','RCB','RB','LMF','CMF','CMF','RMF','SS','ST'],
+    '4-1-2-1-2':['GK','LB','LCB','RCB','RB','DMF','CMF','CMF','AMF','ST','ST']
   };
 
   MG.STAFF_ROLES = [
