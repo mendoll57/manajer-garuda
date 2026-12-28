@@ -538,3 +538,29 @@ tr.user-row td{background:var(--surface2);font-weight:700}
 .env-card h3{margin-top:0}
 .env-card .flex{flex-wrap:wrap}
 .env-card .flex .btn{flex:1 1 160px}
+
+/* V2.5.5: drag-and-drop / tap-to-swap pitch, bangku cadangan, suara.
+   Semua teks >=16px; handle sentuh tidak menggeser halaman saat diseret. */
+.pitch-handle{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-width:0;
+  background:transparent;border:0;padding:2px;color:#fff;cursor:grab;touch-action:none;
+  font:inherit;text-align:center;border-radius:8px}
+.pitch-handle:active{cursor:grabbing}
+.pitch-handle:focus-visible,.bench-chip:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+.pitch-player.tap-selected{outline:3px solid var(--accent2);outline-offset:1px;background:rgba(20,60,35,.95)}
+.pitch-player.drop-target{outline:3px dashed #ffe3a3;outline-offset:1px;background:rgba(70,80,20,.92)}
+.bench-strip{display:flex;flex-wrap:wrap;gap:8px}
+.bench-chip{flex:1 1 150px;min-width:0;min-height:44px;padding:10px 12px;border-radius:10px;
+  border:1px solid var(--line);background:var(--card2,transparent);color:inherit;cursor:grab;
+  touch-action:none;font-size:16px;line-height:1.35;text-align:left;overflow-wrap:anywhere}
+.bench-chip span{opacity:.75}
+.bench-chip.tap-selected{outline:3px solid var(--accent2);outline-offset:1px}
+.tap-hint{border:1px solid var(--accent2);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere}
+.drag-ghost{position:fixed;z-index:999;pointer-events:none;transform:translate(-50%,-130%);
+  background:rgba(9,25,17,.94);color:#fff;border:2px solid var(--accent2);border-radius:10px;
+  padding:8px 14px;font-size:16px;font-weight:800;max-width:70vw;overflow-wrap:anywhere;
+  box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.feedback-card .flex{flex-wrap:wrap}
+.feedback-card .flex .btn{flex:1 1 160px}
+@media(prefers-reduced-motion:reduce){
+  .pitch-handle,.bench-chip,.drag-ghost{transition:none!important;animation:none!important}
+}
