@@ -194,6 +194,8 @@
     if (data.sponsor && !data.sponsor.status) data.sponsor.status = 'active';
     if (!data.sponsor) data.sponsor = null;
     MG.initWorld(data);
+    // V2.1: mode live + eksekutor bola mati untuk save lama.
+    if (MG.ensureMatchSettings) MG.ensureMatchSettings(data);
     Object.keys(data.clubs || {}).forEach(function (clubId) {
       (data.clubs[clubId].squad || []).forEach(function (p) {
         if (p.naturalFitness == null) p.naturalFitness = 65;

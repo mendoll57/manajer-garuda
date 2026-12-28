@@ -16,6 +16,9 @@
   var editorId = null;
   var editorQ = '';
   var modal = null; // {title, html}
+  var live = null; // {report, mode, minute, playing, speed, timer, finished}
+  var reducedMotion = false;
+  try { reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var transferFilter = 'semua';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -186,7 +189,7 @@
       '<div class="grow"><div class="clubname">' + esc(c.name) + '</div>' +
       '<div class="small muted">Musim ' + state.season + ' • ' + MG.divisionName(state.division) +
       ' • Posisi ' + userPos() + ' • ' + MG.fmtRp(state.balance) + '</div></div>' +
-      '<button class="btn playbtn" data-act="play" ' + (state.sacked ? 'disabled' : '') + '>' + ic('play', 18) + ' ' + playLabel + '</button></div></div>' +
+      '<button class="btn playbtn" data-act="play" ' + (state.sacked || screen === 'live' ? 'disabled' : '') + '>' + ic('play', 18) + ' ' + playLabel + '</button></div></div>' +
       '<nav class="nav">' + NAV.map(function (n) {
         return '<button data-act="nav" data-id="' + n[0] + '" class="' + (screen === n[0] ? 'active' : '') + '"><span class="ico">' + ic(n[1], 22) + '</span>' + n[2] + '</button>';
       }).join('') + '</nav>' +
@@ -229,7 +232,7 @@
       '<div class="meter"><i class="' + (state.confidence < 30 ? 'low' : state.confidence < 55 ? 'mid' : '') + '" style="width:' + state.confidence + '%"></i></div></div>';
 
     if (md) {
-      html += '<div class="card"><h2>Laga Berikutnya</h2><p><b>' + esc(md.label) + '</b></p>';
+      html += '<div class="card"><h2>Laga Berikutnya</h2><p><b>' + esc(md.label) + '</b></p>' + matchModeHtml();
       if (m) {
         var oppId = m.homeId === state.userClubId ? m.awayId : m.homeId;
         var opp = club(oppId);
@@ -433,6 +436,7 @@
       '<div class="pitch-box pitch-box-top"></div><div class="pitch-box pitch-box-bottom"></div>' + rowsHtml + '</div>' +
       '<p class="small muted mt">Pemain cedera atau terkena skorsing tidak dapat dipilih. Pemain di luar posisi alaminya menerima penalti rating.</p>' +
       '<button class="btn secondary mt" data-act="auto-xi">Reset XI Otomatis Terbaik</button></div>' +
+      setPieceHtml() +
       '<div class="card"><h2>' + ic('dumbbell',20) + ' Fokus Latihan</h2><select id="training-focus">' +
       [['seimbang','Seimbang'],['pemuda','Pengembangan Pemuda'],['fisik','Fisik & Pemulihan'],['taktik','Taktik Tim']].map(function (o) {
         return '<option value="' + o[0] + '"' + (state.trainingFocus === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
@@ -817,6 +821,175 @@
       (state.news.length ? state.news.map(newsHtml).join('') : '<p class="muted">Belum ada berita.</p>') + '</div>' + world;
   }
 
+
+  // ---------- V2.1: mode pertandingan, bola mati, live match ----------
+  function matchModeHtml() {
+    if (MG.ensureMatchSettings) MG.ensureMatchSettings(state);
+    var mode = state.matchMode || 'key';
+    return '<div class="mt"><label>Mode pertandingan (tombol Main Laga)</label>' +
+      '<div class="modegrid" role="group" aria-label="Mode pertandingan">' +
+      Object.keys(MG.MATCH_MODES).map(function (key) {
+        return '<button class="btn small ' + (mode === key ? '' : 'secondary') + '" data-act="match-mode" data-id="' + key + '" aria-pressed="' + (mode === key) + '">' +
+          esc(MG.MATCH_MODES[key].label) + '</button>';
+      }).join('') + '</div>' +
+      '<p class="small muted mt">' + esc(MG.MATCH_MODES[mode].desc) +
+      ' Pilihan tersimpan di save. Hasil live sama dengan Instant Result untuk seed yang sama.</p></div>';
+  }
+
+  function setPieceHtml() {
+    if (MG.ensureSetPieceTakers) MG.ensureSetPieceTakers(state);
+    var takers = state.setPieceTakers || {};
+    var pool = state.clubs[state.userClubId].squad
+      .filter(function (pl) { return pl.pos !== 'GK'; })
+      .sort(function (a, b) { return b.rating - a.rating; });
+    function takerSel(id, label, kind) {
+      return '<div><label>' + label + '</label><select id="' + id + '">' + pool.map(function (pl) {
+        return '<option value="' + esc(pl.id) + '"' + (takers[kind] === pl.id ? ' selected' : '') + '>' +
+          esc(pl.name) + ' · ' + pl.pos + ' · skill ' + MG.setPieceSkill(pl, kind) + '</option>';
+      }).join('') + '</select></div>';
+    }
+    return '<div class="card"><h2>' + ic('target', 20) + ' Eksekutor Bola Mati</h2>' +
+      '<p class="small muted mb">Eksekutor terpilih benar-benar mengambil penalti/tendangan bebas dan mengirim sepak pojok di simulasi; skill-nya menggeser peluang gol (xG). Default: skill terbaik di skuat.</p>' +
+      '<div class="grid grid2">' +
+      takerSel('sp-penalty', 'Penalti', 'penalty') +
+      takerSel('sp-freekick', 'Tendangan Bebas', 'freekick') +
+      takerSel('sp-corner', 'Sepak Pojok', 'corner') +
+      '</div><button class="btn mt" data-act="save-setpiece">Simpan Eksekutor</button></div>';
+  }
+
+  function heatmapHtml(heat, title) {
+    if (!heat) return '';
+    var cells = heat.grid.map(function (row) {
+      return row.map(function (v) {
+        return '<span class="heatcell" style="--heat:' + v + '" title="Intensitas ' + v + '/100">' + v + '</span>';
+      }).join('');
+    }).join('');
+    return '<div class="heatmap-wrap"><h3>' + esc(title) + '</h3>' +
+      '<div class="heatmap" role="img" aria-label="' + esc(heat.summary) + '">' + cells + '</div>' +
+      '<p class="small muted mt">' + esc(heat.summary) + ' Baris atas = kotak penalti lawan, baris bawah = area pertahanan sendiri.</p></div>';
+  }
+
+  function ratingsHtml(res, minuteCutoff) {
+    if (!MG.matchRatings) return '';
+    var homeSquad = state.clubs[res.homeId] ? state.clubs[res.homeId].squad : [];
+    var awaySquad = state.clubs[res.awayId] ? state.clubs[res.awayId].squad : [];
+    var ratings = MG.matchRatings(res, homeSquad, awaySquad, minuteCutoff);
+    function sideTable(side, clubId) {
+      var rows = ratings.filter(function (r) { return r.side === side; })
+        .sort(function (a, b) { return b.rating - a.rating; })
+        .map(function (r) {
+          return '<tr' + (r.motm ? ' class="me"' : '') + '><td><b>' + esc(r.name) + '</b>' +
+            (r.motm ? ' <span class="badge gold">MOTM</span>' : '') +
+            '<br><span class="small muted">' + esc(r.slot || r.pos) + (r.starter ? '' : ' · pengganti') + '</span></td>' +
+            '<td>' + (r.goals ? r.goals + ' gol' : '') + (r.assists ? (r.goals ? '<br>' : '') + r.assists + ' assist' : '') + '</td>' +
+            '<td><span class="badge ' + (r.rating >= 7.5 ? 'green' : r.rating < 6 ? 'red' : 'gold') + '">' + r.rating.toFixed(1) + '</span></td></tr>';
+        }).join('');
+      return '<div class="tablewrap"><table><tr><th>' + esc(club(clubId).name) + '</th><th></th><th>Rating</th></tr>' + rows + '</table></div>';
+    }
+    return '<h3>Rating Pemain' + (minuteCutoff != null && minuteCutoff < 90 ? ' (sementara, menit ' + minuteCutoff + ')' : '') + '</h3>' +
+      '<div class="grid grid2">' + sideTable('H', res.homeId) + sideTable('A', res.awayId) + '</div>';
+  }
+
+  function stopLiveTimer() {
+    if (live && live.timer) { clearInterval(live.timer); live.timer = null; }
+    if (live) live.playing = false;
+  }
+  function startLiveTimer() {
+    stopLiveTimer();
+    if (!live || live.finished) return;
+    live.playing = true;
+    var interval = Math.round(650 / live.speed);
+    live.timer = setInterval(function () {
+      if (!live || screen !== 'live') { stopLiveTimer(); return; }
+      live.minute = Math.min(90, live.minute + 1);
+      if (live.minute >= 90) { live.finished = true; stopLiveTimer(); }
+      var body = document.getElementById('live-body');
+      if (body) body.innerHTML = liveBodyHtml();
+      else stopLiveTimer();
+    }, interval);
+  }
+  function startLive(report, mode) {
+    stopLiveTimer();
+    live = {
+      report: report, mode: mode, minute: 0, playing: false,
+      speed: state.liveSpeed || 1, timer: null, finished: false,
+      timeline: MG.buildLiveTimeline(report.res, mode)
+    };
+    screen = 'live'; modal = null; render();
+    // Hormati prefers-reduced-motion: mulai dalam keadaan pause.
+    if (!reducedMotion) startLiveTimer();
+    var body = document.getElementById('live-body');
+    if (body) body.innerHTML = liveBodyHtml();
+  }
+  function liveBodyHtml() {
+    var report = live.report, res = report.res, m = report.match;
+    var minute = live.minute;
+    var stats = MG.liveStatsAt(res, minute);
+    var series = MG.momentumSeries(res);
+    var bucket = Math.min(17, Math.floor(Math.max(minute - 1, 0) / 5));
+    var momentum = minute === 0 ? 0 : series[bucket];
+    var shown = live.timeline.filter(function (e) { return e.minute <= minute; }).slice().reverse();
+    var userSide = m.homeId === state.userClubId ? 'H' : 'A';
+    var heat = live.finished && MG.teamHeatmap
+      ? MG.teamHeatmap(res, userSide, state.clubs[state.userClubId].squad) : null;
+    function statRow(label, h, a) {
+      return '<tr><td><b>' + h + '</b></td><td class="muted" style="text-align:center">' + label + '</td><td style="text-align:right"><b>' + a + '</b></td></tr>';
+    }
+    return '<p class="small muted" style="text-align:center">' + esc(report.label) + ' • ' +
+      esc(MG.MATCH_MODES[live.mode].label) + ' • ' + fmtDate(report.date) + '</p>' +
+      '<div class="flex mt">' + badge(m.homeId, 48) + '<div class="grow"><div class="scorebig">' +
+      stats.homeGoals + ' - ' + stats.awayGoals + '</div>' +
+      '<p style="text-align:center"><b>' + esc(club(m.homeId).name) + '</b> vs <b>' + esc(club(m.awayId).name) + '</b><br>' +
+      '<span class="liveclock" aria-live="polite">' + (live.finished ? 'Selesai' : 'Menit ' + minute + '’') + '</span>' +
+      (live.finished && res.penalties ? '<br><span class="small muted">Adu penalti ' + res.penalties + '</span>' : '') +
+      '</p></div>' + badge(m.awayId, 48) + '</div>' +
+      '<div class="live-controls" role="group" aria-label="Kontrol live match">' +
+      (live.finished
+        ? '<button class="btn" data-act="live-report">Lihat Laporan Lengkap</button>' +
+          '<button class="btn secondary" data-act="live-done">Kembali ke Beranda</button>'
+        : '<button class="btn" data-act="live-toggle" aria-pressed="' + live.playing + '">' +
+            (live.playing ? 'Pause' : 'Play') + '</button>' +
+          [1, 2, 4].map(function (sp) {
+            return '<button class="btn small ' + (live.speed === sp ? '' : 'secondary') + '" data-act="live-speed" data-id="' + sp + '" aria-pressed="' + (live.speed === sp) + '">' + sp + 'x</button>';
+          }).join('') +
+          '<button class="btn secondary" data-act="live-skip">Lewati ke Akhir</button>') +
+      '</div>' +
+      (reducedMotion && !live.finished && minute === 0
+        ? '<p class="small muted mt">Mode gerak dikurangi aktif: tayangan dimulai dalam keadaan pause. Tekan Play untuk menjalankan.</p>' : '') +
+      '<h3>Momentum</h3><div class="momentum-live" role="img" aria-label="Momentum ' + momentum + ' (positif tuan rumah, negatif tim tamu)">' +
+      '<span class="momentum-center"></span><i class="' + (momentum >= 0 ? 'home' : 'away') + '" style="width:' + Math.abs(momentum) / 2 + '%"></i></div>' +
+      '<div class="flex small muted"><span>' + esc(club(m.homeId).short) + '</span><span class="grow" style="text-align:center">' +
+      (momentum > 18 ? 'Tuan rumah menekan' : momentum < -18 ? 'Tim tamu menekan' : 'Seimbang') +
+      '</span><span>' + esc(club(m.awayId).short) + '</span></div>' +
+      '<div class="tablewrap mt"><table>' +
+      statRow('Penguasaan bola', stats.possH + '%', (100 - stats.possH) + '%') +
+      statRow('Tembakan', stats.shotsH, stats.shotsA) +
+      statRow('Tepat sasaran', stats.onH, stats.onA) +
+      statRow('xG', stats.xgH.toFixed(2), stats.xgA.toFixed(2)) +
+      statRow('Pelanggaran', stats.foulsH, stats.foulsA) +
+      statRow('Kartu kuning / merah', stats.yellowH + ' / ' + stats.redH, stats.yellowA + ' / ' + stats.redA) +
+      '</table></div>' +
+      (!live.finished
+        ? '<div class="card mt"><h3>Penyesuaian Taktik</h3>' +
+          '<label>Mentalitas (berlaku mulai laga berikutnya; hasil laga ini sudah ditentukan seed)</label>' +
+          '<div class="flex"><select id="live-mentality">' +
+          [['bertahan', 'Bertahan'], ['seimbang', 'Seimbang'], ['menyerang', 'Menyerang']].map(function (o) {
+            return '<option value="' + o[0] + '"' + (state.tactics.mentality === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+          }).join('') + '</select>' +
+          '<button class="btn secondary" style="width:auto" data-act="live-mentality">Terapkan</button></div></div>'
+        : '') +
+      '<h3>Komentar Pertandingan</h3><div class="live-feed" aria-live="polite">' +
+      (shown.length ? shown.map(function (e) {
+        return '<div class="event ' + e.type + '"><span class="min">' + e.minute + '’</span><span>' + esc(e.text) + '</span></div>';
+      }).join('') : '<p class="muted small">Menunggu kick-off…</p>') + '</div>' +
+      (minute >= 15 || live.finished ? ratingsHtml(res, minute) : '') +
+      (heat ? heatmapHtml(heat, 'Heatmap Tim Anda') : '');
+  }
+  function viewLive() {
+    if (!live) return viewBeranda();
+    return '<div class="card"><h2>' + ic('play', 20) + ' Live Match</h2><div id="live-body">' + liveBodyHtml() + '</div></div>';
+  }
+
   // ---------- Laporan laga ----------
   function showReport(report) {
     if (!report) { toast('Matchday selesai. Tim Anda tidak bermain di babak ini.'); return; }
@@ -853,6 +1026,17 @@
     html += '<h3>Momen Penting</h3>' + (events.length ? events.map(function (e) {
       return '<div class="event ' + e.type + '"><span class="min">' + e.minute + '’</span><span>' + esc(e.text) + '</span></div>';
     }).join('') : '<p class="muted small">Laga berjalan tanpa momen besar.</p>');
+    html += ratingsHtml(res);
+    if (MG.teamHeatmap) {
+      var userSide = m.homeId === state.userClubId ? 'H' : 'A';
+      html += heatmapHtml(MG.teamHeatmap(res, userSide, state.clubs[state.userClubId].squad), 'Heatmap Tim Anda');
+      var motm = MG.matchRatings(res, state.clubs[res.homeId].squad, state.clubs[res.awayId].squad)[0];
+      if (motm) {
+        var motmPlayer = state.clubs[motm.clubId].squad.find(function (pl) { return pl.id === motm.playerId; });
+        if (motmPlayer) html += heatmapHtml(MG.playerHeatmap(motmPlayer, motm.slot, res, motm.side),
+          'Heatmap MOTM: ' + motm.name + ' (' + motm.rating.toFixed(1) + ')');
+      }
+    }
     html += '<button class="btn mt" data-act="close-modal">Lanjut</button>';
     modal = { title: 'Laporan Pertandingan', html: html };
   }
@@ -863,7 +1047,7 @@
     var views = {
       beranda: viewBeranda, skuat: viewSkuat, taktik: viewTaktik, staff: viewStaff,
       transfer: viewTransfer, keuangan: viewKeuangan, kompetisi: viewKompetisi, penghargaan: viewPenghargaan,
-      jadwal: viewJadwal, fasilitas: viewFasilitas, berita: viewBerita, editor: viewEditor
+      jadwal: viewJadwal, fasilitas: viewFasilitas, berita: viewBerita, editor: viewEditor, live: viewLive
     };
     renderShell((views[screen] || viewBeranda)());
     var tf = document.getElementById('transfer-filter');
@@ -913,7 +1097,7 @@
     }
     else if (act === 'new-game') {
       if (confirm('Kembali ke menu utama? Karier tetap tersimpan di slot ' + activeSlot + '.')) {
-        save(); state = null; modal = null; render();
+        stopLiveTimer(); live = null; save(); state = null; modal = null; render();
       }
     }
     else if (act === 'scout-assign') {
@@ -952,13 +1136,70 @@
       if (result.ok) save();
       render();
       toast(result.ok ? 'Data tersimpan.' : 'Validasi gagal: ' + result.errors.join('; '), !result.ok);
-    } else if (act === 'nav') { screen = id; modal = null; render(); }
+    } else if (act === 'nav') { stopLiveTimer(); live = null; screen = id; modal = null; render(); }
     else if (act === 'close-modal') { modal = null; render(); }
     else if (act === 'close-modal-bg') { if (ev.target === el) { modal = null; render(); } }
+    else if (act === 'match-mode') {
+      state.matchMode = MG.MATCH_MODES[id] ? id : 'key';
+      save(); render();
+      toast('Mode pertandingan: ' + MG.MATCH_MODES[state.matchMode].label + '.');
+    }
+    else if (act === 'live-toggle') {
+      if (!live || live.finished) return;
+      if (live.playing) { stopLiveTimer(); } else { startLiveTimer(); }
+      var lb = document.getElementById('live-body');
+      if (lb) lb.innerHTML = liveBodyHtml();
+    }
+    else if (act === 'live-speed') {
+      if (!live) return;
+      live.speed = [1, 2, 4].indexOf(Number(id)) >= 0 ? Number(id) : 1;
+      state.liveSpeed = live.speed; save();
+      if (live.playing) startLiveTimer();
+      var lb2 = document.getElementById('live-body');
+      if (lb2) lb2.innerHTML = liveBodyHtml();
+    }
+    else if (act === 'live-skip') {
+      if (!live) return;
+      stopLiveTimer(); live.minute = 90; live.finished = true;
+      var lb3 = document.getElementById('live-body');
+      if (lb3) lb3.innerHTML = liveBodyHtml();
+    }
+    else if (act === 'live-mentality') {
+      var ment = (document.getElementById('live-mentality') || {}).value;
+      if (['bertahan', 'seimbang', 'menyerang'].indexOf(ment) >= 0) {
+        state.tactics.mentality = ment; save();
+        toast('Mentalitas ' + ment + ' disimpan untuk laga berikutnya, bos.');
+      }
+    }
+    else if (act === 'live-report') {
+      var rep = live && live.report;
+      stopLiveTimer(); live = null; screen = 'beranda';
+      render(); if (rep) { showReport(rep); render(); }
+    }
+    else if (act === 'live-done') {
+      stopLiveTimer(); live = null; screen = 'beranda'; render();
+    }
+    else if (act === 'save-setpiece') {
+      var results = ['penalty', 'freekick', 'corner'].map(function (kind) {
+        var el = document.getElementById('sp-' + kind);
+        return MG.setSetPieceTaker(state, kind, el ? el.value : null);
+      });
+      var failed = results.find(function (r) { return !r.ok; });
+      if (!failed) save();
+      render();
+      toast(failed ? failed.msg : 'Eksekutor bola mati disimpan, bos.', !!failed);
+    }
     else if (act === 'play') {
       if (state.seasonOver) { screen = 'beranda'; render(); return; }
+      if (screen === 'live') return; // cegah proses ganda saat live berjalan
+      if (MG.ensureMatchSettings) MG.ensureMatchSettings(state);
+      var mode = state.matchMode || 'key';
+      // Matchday diproses tepat sekali di sini; layar live hanya mengungkap
+      // hasil yang sama seperti Instant Result.
       var report = MG.playNextMatchday(state);
-      save(); render(); showReport(report); render();
+      save();
+      if (mode !== 'instant' && report) { startLive(report, mode); }
+      else { render(); showReport(report); render(); }
     } else if (act === 'next-season' || act === 'next-season-job') {
       MG.nextSeason(state, act === 'next-season-job');
       screen = 'beranda'; save(); render();

@@ -150,7 +150,7 @@
       homeId: home.club.id, awayId: away.club.id,
       homeGoals: 0, awayGoals: 0, events: [], subs: [],
       stats: { xgH: 0, xgA: 0, shotsH: 0, shotsA: 0, onH: 0, onA: 0, possH: 50, foulsH: 0, foulsA: 0 },
-      lambdaH: lambdaH, lambdaA: lambdaA, scorers: [], cards: [], injuries: []
+      lambdaH: lambdaH, lambdaA: lambdaA, scorers: [], assists: [], cards: [], injuries: []
     };
     res.stats.possH = Math.round(clamp(50 + (hp.overall - ap.overall) * 1.6 + (opts.neutral ? 0 : 3) + rng.gauss(0, 4), 28, 72));
 
@@ -189,7 +189,7 @@
             side.xi = side.xi.map(function (e) { return e.player.id === out.player.id ? { player: inn, slot: e.slot } : e; });
             side.subsUsed++; made++;
             res.subs.push({ minute: minute, side: side.key, outId: out.player.id, outName: out.player.name, inId: inn.id, inName: inn.name, clubId: side.team.club.id });
-            if (opts.detail) res.events.push({ minute: minute, type: 'sub', side: side.key, text: side.team.club.name + ' melakukan pergantian: ' + inn.name + ' masuk menggantikan ' + out.player.name + '.' });
+            if (opts.detail) res.events.push({ minute: minute, type: 'sub', side: side.key, playerId: inn.id, text: side.team.club.name + ' melakukan pergantian: ' + inn.name + ' masuk menggantikan ' + out.player.name + '.' });
           }
           if (made) side.windows++;
         });
@@ -199,18 +199,75 @@
         // Peluang per menit dari lambda xG: peluang besar ~ lambda/0,32 per laga.
         var chanceP = (side.lambda / 0.32) / 90;
         if (rng.chance(chanceP)) {
-          var xg = clamp(Math.abs(rng.gauss(0.32, 0.22)), 0.04, 0.92);
-          var scorer = pickScorer(rng, side.xi);
+          // Sumber peluang: sebagian dari bola mati. Eksekutor yang dipilih
+          // manajer (state.setPieceTakers) benar-benar mengambil penalti/
+          // tendangan bebas dan mengirim sepak pojok; skill-nya menggeser xG.
+          var sourceRoll = rng.next();
+          var source = sourceRoll < 0.025 ? 'penalty' : sourceRoll < 0.205 ? 'corner'
+            : sourceRoll < 0.345 ? 'freekick' : 'open';
+          var takers = side.team.setPiece || {};
+          function takerOnPitch(kind) {
+            var t = takers[kind];
+            if (!t) return null;
+            var found = side.xi.find(function (e) { return e.player.id === t.id; });
+            return found ? found.player : null;
+          }
+          var taker = source === 'open' ? null : takerOnPitch(source);
+          var skill = taker && MG.setPieceSkill ? MG.setPieceSkill(taker, source) : 65;
+          var xg = source === 'open'
+            ? clamp(Math.abs(rng.gauss(0.32, 0.22)), 0.04, 0.92)
+            : clamp((MG.setPieceXg ? MG.setPieceXg(source, skill) : 0.3) * rng.range(0.85, 1.15), 0.04, 0.92);
+          var scorer = (source === 'penalty' || source === 'freekick') && taker
+            ? taker : pickScorer(rng, side.xi);
           if (side.key === 'H') { res.stats.shotsH++; res.stats.xgH += xg; }
           else { res.stats.shotsA++; res.stats.xgA += xg; }
           if (rng.chance(xg)) {
             if (side.key === 'H') { res.homeGoals++; res.stats.onH++; } else { res.awayGoals++; res.stats.onA++; }
-            res.scorers.push({ minute: minute, side: side.key, playerId: scorer.id, name: scorer.name, clubId: side.team.club.id });
-            if (opts.detail) res.events.push({ minute: minute, type: 'goal', side: side.key, text: 'GOL! ' + scorer.name + ' (' + side.team.club.name + ') menyelesaikan ' + rng.pick(CHANCE_TEXT) + '. Skor ' + res.homeGoals + '-' + res.awayGoals + '.' });
-          } else if (opts.detail && xg > 0.45) {
-            if (rng.chance(0.6)) { if (side.key === 'H') res.stats.onH++; else res.stats.onA++; }
-            res.events.push({ minute: minute, type: 'chance', side: side.key, text: 'Peluang besar ' + side.team.club.name + ' lewat ' + scorer.name + ', tapi ' + rng.pick(MISS_TEXT) + '.' });
+            res.scorers.push({ minute: minute, side: side.key, playerId: scorer.id, name: scorer.name, clubId: side.team.club.id, source: source });
+            // Assist: pengirim sepak pojok, atau rekan MF/FW untuk open play.
+            var assister = null;
+            if (source === 'corner' && taker && taker.id !== scorer.id) assister = taker;
+            else if (source === 'open' && rng.chance(0.65)) {
+              var mates = side.xi.filter(function (e) {
+                return e.player.id !== scorer.id && MG.positionGroup(e.slot) !== 'GK';
+              });
+              if (mates.length) assister = rng.pick(mates).player;
+            }
+            if (assister) res.assists.push({ minute: minute, side: side.key, playerId: assister.id, name: assister.name, clubId: side.team.club.id });
+            if (opts.detail) {
+              var how = source === 'penalty' ? 'mengeksekusi penalti dengan dingin'
+                : source === 'corner' ? 'menyundul sepak pojok ' + (taker ? taker.name : 'rekannya')
+                : source === 'freekick' ? 'melepaskan tendangan bebas mematikan'
+                : 'menyelesaikan ' + rng.pick(CHANCE_TEXT);
+              res.events.push({ minute: minute, type: 'goal', side: side.key, playerId: scorer.id,
+                takerId: taker ? taker.id : null, source: source, xg: Math.round(xg * 100) / 100, onTarget: true,
+                text: 'GOL! ' + scorer.name + ' (' + side.team.club.name + ') ' + how + '.' +
+                  (assister && source === 'open' ? ' Assist ' + assister.name + '.' : '') +
+                  ' Skor ' + res.homeGoals + '-' + res.awayGoals + '.' });
+            }
+          } else {
+            var onTarget = source === 'penalty' ? rng.chance(0.75) : rng.chance(0.45);
+            if (onTarget) { if (side.key === 'H') res.stats.onH++; else res.stats.onA++; }
+            if (opts.detail) {
+              var evType = source === 'penalty' ? 'penalty' : xg > 0.45 ? 'chance' : 'shot';
+              var missText = source === 'penalty'
+                ? 'PENALTI GAGAL! Eksekusi ' + scorer.name + ' (' + side.team.club.name + ') ' + (onTarget ? 'ditepis kiper' : 'melebar dari gawang') + '.'
+                : (xg > 0.45 ? 'Peluang besar ' : 'Tembakan ') + side.team.club.name + ' lewat ' + scorer.name +
+                  (source === 'corner' ? ' menyambut sepak pojok ' + (taker ? taker.name : '') : source === 'freekick' ? ' dari tendangan bebas' : '') +
+                  ', tapi ' + (onTarget ? 'ditepis kiper' : rng.pick(MISS_TEXT)) + '.';
+              res.events.push({ minute: minute, type: evType, side: side.key, playerId: scorer.id,
+                takerId: taker ? taker.id : null, source: source, xg: Math.round(xg * 100) / 100,
+                onTarget: onTarget, text: missText });
+            }
           }
+        }
+        // Pelanggaran per menit (hanya laga detail/live agar statistik live
+        // bisa dihitung dari event; simulasi AI tetap memakai agregat akhir).
+        if (opts.detail && rng.chance(0.13 * (side.team.tactics && side.team.tactics.pressing === 'tinggi' ? 1.35 : 1))) {
+          var fouler = rng.pick(side.xi.filter(function (e) { return e.slot !== 'GK'; }) || side.xi);
+          if (side.key === 'H') res.stats.foulsH++; else res.stats.foulsA++;
+          if (fouler) res.events.push({ minute: minute, type: 'foul', side: side.key, playerId: fouler.player.id,
+            text: 'Pelanggaran ' + fouler.player.name + ' (' + side.team.club.name + '), tendangan bebas untuk lawan.' });
         }
         // Kartu: pressing tinggi & derby menaikkan risiko.
         var cardP = 0.016 * (side.team.tactics && side.team.tactics.pressing === 'tinggi' ? 1.5 : 1) * (opts.derby ? 1.6 : 1);
@@ -219,7 +276,7 @@
           if (booked) {
             var red = rng.chance(0.06);
             res.cards.push({ minute: minute, side: side.key, playerId: booked.player.id, name: booked.player.name, clubId: side.team.club.id, red: red });
-            if (opts.detail) res.events.push({ minute: minute, type: red ? 'red' : 'yellow', side: side.key, text: (red ? 'KARTU MERAH! ' : 'Kartu kuning untuk ') + booked.player.name + ' (' + side.team.club.name + ').' });
+            if (opts.detail) res.events.push({ minute: minute, type: red ? 'red' : 'yellow', side: side.key, playerId: booked.player.id, text: (red ? 'KARTU MERAH! ' : 'Kartu kuning untuk ') + booked.player.name + ' (' + side.team.club.name + ').' });
             if (red) side.xi = side.xi.filter(function (e) { return e.player.id !== booked.player.id; });
           }
         }
@@ -229,15 +286,19 @@
           if (hurt) {
             var weeks = rng.int(1, 6);
             res.injuries.push({ minute: minute, side: side.key, playerId: hurt.player.id, name: hurt.player.name, clubId: side.team.club.id, weeks: weeks });
-            if (opts.detail) res.events.push({ minute: minute, type: 'injury', side: side.key, text: hurt.player.name + ' (' + side.team.club.name + ') terkapar cedera dan harus ditarik keluar.' });
+            if (opts.detail) res.events.push({ minute: minute, type: 'injury', side: side.key, playerId: hurt.player.id, text: hurt.player.name + ' (' + side.team.club.name + ') terkapar cedera dan harus ditarik keluar.' });
           }
         }
       });
     }
     res.stats.xgH = MG.round1(res.stats.xgH); res.stats.xgA = MG.round1(res.stats.xgA);
-    res.stats.foulsH = rng.int(7, 17); res.stats.foulsA = rng.int(7, 17);
+    if (!opts.detail) { res.stats.foulsH = rng.int(7, 17); res.stats.foulsA = rng.int(7, 17); }
     res.playedXi = { H: sides[0].xi.map(function (e) { return e.player.id; }), A: sides[1].xi.map(function (e) { return e.player.id; }) };
     res.startXi = { H: home.xi.map(function (e) { return e.player.id; }), A: away.xi.map(function (e) { return e.player.id; }) };
+    res.startLineup = {
+      H: home.xi.map(function (e) { return { playerId: e.player.id, slot: e.slot }; }),
+      A: away.xi.map(function (e) { return { playerId: e.player.id, slot: e.slot }; })
+    };
     res.staminaCost = { H: hp.staminaCost, A: ap.staminaCost };
     // Penjelasan hasil: kenapa skornya begitu.
     res.explanation = MG.explainResult(res, home, away);

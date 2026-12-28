@@ -62,6 +62,7 @@
       facilityQueue: [], sponsor: null, sponsorOffers: [], apparel: null, board: null,
       financeLog: [], transferLog: [], seasonOver: false, sacked: false, jobOffer: null,
       youthMinutes: 0, lastReport: null, transferWindowNote: '',
+      matchMode: 'key', liveSpeed: 1, setPieceTakers: null,
       worldLeagues: [], scouting: [], aiManagers: {}, clubOverrides: {}
     };
     var nextId = nextIdFactory(state);
@@ -111,6 +112,7 @@
     };
 
     if (MG.initWorld) MG.initWorld(state);
+    if (MG.ensureMatchSettings) MG.ensureMatchSettings(state);
     Object.keys(state.clubs).forEach(function (cid) {
       state.clubs[cid].squad.forEach(function (p) { if (p.scouted == null) p.scouted = cid === state.userClubId ? 100 : 30; });
     });
@@ -250,7 +252,15 @@
       if (opp.island !== club.island) travel = 0.035 * (isUser ? MG.staffEffects(state).travelMult : 1);
       if (club.island === 'Papua' || opp.island === 'Papua') travel += 0.02;
     }
-    return { club: club, squad: squad, tactics: tactics, xi: picked.xi, bench: picked.bench, bonusAtt: bonusAtt, bonusDef: bonusDef, injuryRisk: injuryRisk, travelFatigue: travel };
+    var setPiece = null;
+    if (MG.defaultSetPieceTakers) {
+      var takerIds = isUser && MG.ensureSetPieceTakers ? MG.ensureSetPieceTakers(state) : MG.defaultSetPieceTakers(squad);
+      setPiece = {};
+      ['penalty', 'freekick', 'corner'].forEach(function (kind) {
+        setPiece[kind] = squad.find(function (pl) { return pl.id === takerIds[kind]; }) || null;
+      });
+    }
+    return { club: club, squad: squad, tactics: tactics, xi: picked.xi, bench: picked.bench, bonusAtt: bonusAtt, bonusDef: bonusDef, injuryRisk: injuryRisk, travelFatigue: travel, setPiece: setPiece };
   }
 
   MG.applyLineupOverride = function (state, picked, formation) {
@@ -302,6 +312,10 @@
       res.scorers.filter(function (s) { return s.clubId === clubId; }).forEach(function (s) {
         var p = state.clubs[clubId].squad.find(function (x) { return x.id === s.playerId; });
         if (p) { p.goals++; p.morale = clamp(p.morale + 3, 5, 99); p.form = clamp(p.form + 3, 5, 99); }
+      });
+      (res.assists || []).filter(function (a) { return a.clubId === clubId; }).forEach(function (a) {
+        var ap = state.clubs[clubId].squad.find(function (x) { return x.id === a.playerId; });
+        if (ap) ap.assists = (ap.assists || 0) + 1;
       });
       res.cards.filter(function (c) { return c.clubId === clubId; }).forEach(function (c) {
         var p = state.clubs[clubId].squad.find(function (x) { return x.id === c.playerId; });
@@ -481,6 +495,19 @@
   // Mainkan matchday berikutnya. Mengembalikan laporan laga user (atau null).
   MG.playNextMatchday = function (state) {
     if (state.seasonOver || state.sacked) return null;
+    // Guard V2.1: layar live mengungkap hasil yang sudah diproses; matchday
+    // tidak boleh terproses dua kali walau tombol ditekan berulang.
+    if (state._matchdayProcessing) return null;
+    state._matchdayProcessing = true;
+    try {
+      return MG._playNextMatchdayOnce(state);
+    } finally {
+      delete state._matchdayProcessing;
+    }
+  };
+
+  MG._playNextMatchdayOnce = function (state) {
+    if (MG.ensureMatchSettings) MG.ensureMatchSettings(state);
     var rng = MG.rng(state);
     var md = state.fixtures[state.matchdayIndex];
     if (!md) { MG.endSeason(state, rng); MG.saveRng(state, rng); return null; }
