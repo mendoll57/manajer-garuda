@@ -21,7 +21,7 @@
     return map;
   };
 
-  // Buat karier baru. sponsor/apparel dipilih di layar awal lalu diteruskan ke sini.
+  // Buat karier baru. Sponsor dinegosiasikan setelah karier berjalan.
   MG.newCareer = function (opts) {
     var rng = new MG.RNG(opts.seed || Math.floor(Math.random() * 1e9));
     var state = {
@@ -34,7 +34,7 @@
       tactics: { formation: '4-3-3', pressing: 'sedang', tempo: 'sedang', line: 'sedang', width: 'sedang', mentality: 'seimbang' },
       lineupOverride: {}, trainingFocus: 'seimbang', ticketPrice: 0,
       facilities: { training: 2, academy: 2, medical: 2, stadium: 2, commercial: 2 },
-      facilityQueue: [], sponsor: null, apparel: null, board: null,
+      facilityQueue: [], sponsor: null, sponsorOffers: [], apparel: null, board: null,
       financeLog: [], transferLog: [], seasonOver: false, sacked: false, jobOffer: null,
       youthMinutes: 0, lastReport: null, transferWindowNote: ''
     };
@@ -62,13 +62,11 @@
     // Dana awal mengikuti ukuran klub: klub besar 35-50 Miliar, kecil 12-20 Miliar.
     state.balance = Math.round((8 + club.fan * 2.2 + (club.strength - 66) * 0.8) * 1e9 * diff.money);
 
-    // Sponsor & apparel: nilai diskalakan fanbase + rating Direktur Komersial.
-    var commercial = state.staff.commercial.rating;
-    var sp = opts.sponsor || MG.SPONSORS[0];
-    var sponsorValue = sp.base * (0.45 + club.fan * 0.06) * (0.8 + commercial / 250);
-    state.sponsor = { name: sp.name, years: sp.years, perSeason: Math.round(sponsorValue), paidThisSeason: 0 };
-    var ap = opts.apparel || MG.APPAREL[0];
-    state.apparel = { name: ap.name, perSeason: Math.round(ap.base * (0.6 + club.fan * 0.08) * (0.85 + commercial / 300)), paidThisSeason: 0 };
+    // Tidak ada sponsor otomatis saat membuat karier. Manajer akan menerima dan
+    // menegosiasikan penawaran melalui menu Komersial di dalam game.
+    state.sponsor = null;
+    state.sponsorOffers = [];
+    state.apparel = null;
 
     // Target dewan dari kekuatan klub relatif liga.
     var sorted = MG.CLUBS_L1.slice().sort(function (a, b) { return b.strength - a.strength; });
@@ -82,7 +80,7 @@
 
     MG.buildSeason(state, rng);
     MG.addNews(state, 'Selamat datang di ' + club.name + ', ' + state.manager + '! Target dewan musim ini: finis peringkat ' + state.board.targetPos + ' atau lebih baik, jaga gaji di bawah ' + MG.fmtRp(state.board.wageBudget) + '/bulan, dan beri ' + state.board.youthTarget + ' menit untuk pemain U-21.');
-    MG.addNews(state, 'Sponsor utama ' + state.sponsor.name + ' senilai ' + MG.fmtRp(state.sponsor.perSeason) + '/musim dibayar bertahap per termin. Hak siar liga juga cair per termin, bukan sekaligus.');
+    MG.addNews(state, 'Belum ada sponsor utama. Direktur Komersial akan mencari penawaran; manajer dapat menegosiasikan kontrak melalui menu Komersial. Hak siar liga cair bertahap.');
     state.rngState = rng.s;
     return state;
   };
@@ -369,12 +367,11 @@
     }
     // Termin sponsor/apparel/hak siar tiap 8 matchday (4 termin semusim).
     if (md > 0 && md % 8 === 0 && md <= 32) {
-      var spPay = Math.round(state.sponsor.perSeason / 4);
-      state.balance += spPay; state.sponsor.paidThisSeason += spPay;
-      MG.logFinance(state, 'Termin sponsor ' + state.sponsor.name, spPay);
-      var apPay = Math.round(state.apparel.perSeason / 4);
-      state.balance += apPay; state.apparel.paidThisSeason += apPay;
-      MG.logFinance(state, 'Termin apparel ' + state.apparel.name, apPay);
+      if (state.sponsor && state.sponsor.status === 'active') {
+        var spPay = Math.round(state.sponsor.perSeason / 4);
+        state.balance += spPay; state.sponsor.paidThisSeason += spPay;
+        MG.logFinance(state, 'Termin sponsor ' + state.sponsor.name, spPay);
+      }
       var tvTotal = state.division === 1 ? (10 + MG.clubData(state.userClubId).fan * 0.6) * 1e9 : 3.5e9;
       var tvPay = Math.round(tvTotal / 4);
       state.balance += tvPay;
@@ -629,14 +626,16 @@
       }
     });
     state.staffMarket = MG.makeStaffMarket(rng, nextId);
-    // Sponsor: tahun berkurang, perpanjang otomatis dengan nilai baru bila habis.
-    state.sponsor.years--; state.sponsor.paidThisSeason = 0; state.apparel.paidThisSeason = 0;
-    if (state.sponsor.years <= 0) {
-      var sp = rng.pick(MG.SPONSORS);
-      var club2 = MG.clubData(state.userClubId);
-      state.sponsor = { name: sp.name, years: sp.years, perSeason: Math.round(sp.base * (0.45 + club2.fan * 0.06) * MG.staffEffects(state).sponsorMult), paidThisSeason: 0 };
-      MG.addNews(state, 'Sponsor baru: ' + sp.name + ' senilai ' + MG.fmtRp(state.sponsor.perSeason) + '/musim.', 'good');
+    // Sponsor hanya diperpanjang melalui negosiasi manajer; tidak ada auto-renew.
+    if (state.sponsor && state.sponsor.status === 'active') {
+      state.sponsor.years--;
+      state.sponsor.paidThisSeason = 0;
+      if (state.sponsor.years <= 0) {
+        MG.addNews(state, 'Kontrak sponsor ' + state.sponsor.name + ' berakhir. Cari atau negosiasikan kontrak baru di menu Komersial.', 'warn');
+        state.sponsor.status = 'expired';
+      }
     }
+    state.sponsorOffers = MG.createSponsorOffers(state, rng);
     // Target dewan baru.
     var sorted = state.leagueIds.map(function (id) { return MG.clubData(id); }).sort(function (a, b) { return b.strength - a.strength; });
     var expected = sorted.findIndex(function (c) { return c.id === state.userClubId; }) + 1;
@@ -649,6 +648,38 @@
     MG.buildSeason(state, rng);
     MG.addNews(state, 'Musim ' + state.season + ' dimulai. Target dewan: peringkat ' + state.board.targetPos + (state.division === 2 ? ' (zona promosi)' : '') + '.', 'info');
     MG.saveRng(state, rng);
+  };
+
+
+  // Penawaran sponsor in-game; nilai dibatasi oleh reputasi, fanbase dan staf komersial.
+  MG.createSponsorOffers = function (state, rng) {
+    var club = MG.clubData(state.userClubId), commercial = MG.staffEffects(state).commercial;
+    return MG.SPONSORS.map(function (sp, i) {
+      var base = sp.base * (0.45 + club.fan * 0.06) * (0.8 + commercial / 250);
+      return {
+        id: 'offer-' + state.season + '-' + state.matchdayIndex + '-' + i,
+        name: sp.name, years: sp.years,
+        baseValue: Math.round(base),
+        bonus: Math.round(base * (0.08 + (i % 3) * 0.04)),
+        target: ['Finis 10 besar','Lolos ke kompetisi kontinental','Rata-rata kehadiran stadion meningkat'][i % 3],
+        difficulty: i % 3 === 0 ? 'mudah' : i % 3 === 1 ? 'sedang' : 'tinggi',
+        status: 'offered'
+      };
+    }).filter(function (offer) { return !state.sponsor || state.sponsor.status !== 'active'; });
+  };
+
+  MG.signSponsorOffer = function (state, offerId, negotiatedValue) {
+    if (state.sponsor && state.sponsor.status === 'active') return { ok:false, msg:'Kontrak sponsor aktif masih berjalan.' };
+    var offer = (state.sponsorOffers || []).find(function (x) { return x.id === offerId && x.status === 'offered'; });
+    if (!offer) return { ok:false, msg:'Penawaran tidak ditemukan atau sudah kedaluwarsa.' };
+    var min = Math.round(offer.baseValue * 0.75), max = Math.round(offer.baseValue * 1.3);
+    var value = Math.round(Number(negotiatedValue) || offer.baseValue);
+    if (value < min || value > max) return { ok:false, msg:'Nilai negosiasi di luar batas yang dapat diterima sponsor.' };
+    offer.status = 'accepted';
+    state.sponsor = { name:offer.name, years:offer.years, perSeason:value, bonus:offer.bonus, target:offer.target, paidThisSeason:0, status:'active' };
+    state.sponsorOffers.forEach(function (x) { if (x.id !== offerId) x.status = 'declined'; });
+    MG.addNews(state, 'Kontrak sponsor ' + offer.name + ' disepakati senilai ' + MG.fmtRp(value) + '/musim. Target: ' + offer.target + '.', 'good');
+    return { ok:true, msg:'Kontrak sponsor berhasil ditandatangani.' };
   };
 
   // ---- Transfer ----
