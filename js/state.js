@@ -896,13 +896,13 @@
       if (p.pos === 'GK') devChance *= fx.gkDevMult / Math.max(fx.devMult, 0.1);
       if (MG.trainingTick) devChance *= 0.5; // sisanya lewat latihan per atribut
       if (rng.chance(devChance)) {
-        if (p.rating < p.potential) p.rating++; p.value = MG.valueFor(p);
+        if (p.rating < p.potential) p.rating++; p.value = MG.marketValueFor ? MG.marketValueFor(p, MG.clubData(state.userClubId)) : MG.valueFor(p);
         var attrKeys = MG.trainingTick ? [] : Object.keys(p.attributes || {});
         for (var ai = 0; ai < Math.min(2, attrKeys.length); ai++) { var ak = rng.pick(attrKeys); p.attributes[ak] = clamp((p.attributes[ak] || p.rating) + 1, 1, 99); }
         if (p.age <= 21) MG.addNews(state, p.name + ' berkembang di latihan, rating naik jadi ' + p.rating + '.', 'good');
       }
       if (p.age >= 32 && rng.chance(0.05)) {
-        p.rating = Math.max(50, p.rating - 1); p.value = MG.valueFor(p);
+        p.rating = Math.max(50, p.rating - 1); p.value = MG.marketValueFor ? MG.marketValueFor(p, MG.clubData(state.userClubId)) : MG.valueFor(p);
         var declining = Object.keys(p.attributes || {});
         if (declining.length) { var dk = rng.pick(declining); p.attributes[dk] = Math.max(1, p.attributes[dk] - 1); }
       }

@@ -88,7 +88,7 @@
     var c = MG.clubData ? MG.clubData(clubId) : null;
     if (!c) return 0;
     var scale = c.financeScale || state.financeScale || 1;
-    var valueScale = MG.valueScaleFor ? MG.valueScaleFor(scale) : Math.pow(scale, 0.65);
+    var valueScale = MG.valueScaleFor ? MG.valueScaleFor(scale) : Math.pow(scale, 0.35);
     return Math.round((4 + (c.fan || 5) * 1.6 + Math.max(0, c.strength - 62) * 0.55) *
       1e9 * valueScale / 50e6) * 50e6;
   }

@@ -456,6 +456,27 @@
       data.confidenceLog = data.confidenceLog || [];
       data.economyV242 = true;
     }
+    // V2.7 kalibrasi nilai pasar: nilai lama yang eksponensial dihitung
+    // ulang dari formula baru × skala liga klubnya (sekali, ditandai
+    // valueV27). Tidak menyentuh saldo/gaji, jadi tidak ada klub yang
+    // bangkrut mendadak; klausul rilis mengikuti rasio lama yang wajar.
+    if (!data.valueV27 && MG.marketValueFor) {
+      var revalue = function (pl, clubId) {
+        var cd = clubId && MG.clubData ? MG.clubData(clubId) : null;
+        var oldRatio = pl.value > 0 && pl.releaseClause > 0 ? pl.releaseClause / pl.value : 2;
+        pl.value = MG.marketValueFor(pl, cd || { financeScale: data.financeScale || 1 });
+        pl.releaseClause = Math.round(pl.value * (oldRatio >= 1.2 && oldRatio <= 3 ? oldRatio : 2) / 25e6) * 25e6;
+      };
+      Object.keys(data.clubs || {}).forEach(function (clubId) {
+        ((data.clubs[clubId] || {}).squad || []).forEach(function (pl) { revalue(pl, clubId); });
+      });
+      (data.freeAgents || []).forEach(function (pl) { revalue(pl, data.userClubId); });
+      if (data.academy) ['u19', 'u23'].forEach(function (level) {
+        ((data.academy[level]) || []).forEach(function (pl) { revalue(pl, data.userClubId); });
+      });
+      data.valueV27 = true;
+      if (MG.addNews) MG.addNews(data, 'Nilai pasar pemain dikalibrasi ulang (V2.7): bintang top kini mahal tapi masuk akal, pemain liga kecil tetap terjangkau. Cek nilai skuadmu di menu Skuat/Transfer.', 'info');
+    }
     if (MG.ensureCommercial) MG.ensureCommercial(data);
     // V2.5.1: agen/loyalitas + thread negosiasi/klausul/kewajiban.
     // Save lama pendingOffer dikonversi jadi thread tawaran masuk.

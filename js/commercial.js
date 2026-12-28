@@ -25,7 +25,9 @@
   // jadi gaji/nilai tidak boleh dikali financeScale penuh (Arsenal dulu
   // gaji Rp520 M/bln). Liga kecil justru naik relatif agar realistis.
   MG.wageScaleFor = function (scale) { return Math.pow(Math.max(0.02, scale || 1), 0.55); };
-  MG.valueScaleFor = function (scale) { return Math.pow(Math.max(0.02, scale || 1), 0.65); };
+  // V2.7: eksponen nilai dilandaikan 0,65 → 0,35 agar nilai bintang
+  // liga elite tidak meledak dan pemain liga kecil tidak jadi receh.
+  MG.valueScaleFor = function (scale) { return Math.pow(Math.max(0.02, scale || 1), 0.35); };
   MG.incomeScaleFor = function (scale) { return Math.pow(Math.max(0.02, scale || 1), 0.9); };
   MG.opsScaleFor = function (scale) { return Math.pow(Math.max(0.02, scale || 1), 0.85); };
 

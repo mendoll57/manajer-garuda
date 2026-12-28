@@ -24,12 +24,29 @@
     if (age <= 20) base *= 0.45; else if (age >= 33) base *= 0.8;
     return Math.round(base / 1e6) * 1e6;
   };
-  // Nilai pasar: rating, umur, potensial.
+  // Nilai pasar V2.7 (kalibrasi ulang): kurva lama 1,5^(rating-60)
+  // meledak eksponensial (rating 90 ≈ Rp48 triliun, bintang top praktis
+  // tidak terjangkau). Kurva baru jauh lebih landai dan dikaitkan ke
+  // ekonomi game: pada skala liga 1, umur 25, potensial = rating —
+  // 60→Rp0,5M, 65→Rp1,2M, 70→Rp2,6M, 75→Rp5,8M, 80→Rp12,9M,
+  // 85→Rp28,6M, 88→Rp46M, 90→Rp64M (sebelum faktor umur dan
+  // valueScale liga; bintang 90 umur 25 di klub elite (financeScale 26)
+  // ≈ Rp260M, terjangkau saldo klub elite user (~Rp1,2 triliun)
+  // transfer AI klub elite dan terjangkau saldo klub elite user).
+  // Pemain liga kecil tetap murah lewat valueScaleFor yang juga
+  // dilandaikan di commercial.js (eksponen 0,65 → 0,35).
   MG.valueFor = function (p) {
-    var base = 250e6 * Math.pow(1.5, p.rating - 60);
-    var ageF = p.age <= 21 ? 1.5 : p.age <= 25 ? 1.35 : p.age <= 28 ? 1.1 : p.age <= 31 ? 0.75 : p.age <= 34 ? 0.4 : 0.18;
-    var potF = 1 + Math.max(0, p.potential - p.rating) * 0.06;
-    return Math.round(base * ageF * potF / 50e6) * 50e6;
+    var base = 2.6e9 * Math.exp(0.16 * ((p.rating || 60) - 70));
+    var ageF = p.age <= 21 ? 1.45 : p.age <= 25 ? 1.3 : p.age <= 28 ? 1.1 : p.age <= 31 ? 0.78 : p.age <= 34 ? 0.45 : 0.22;
+    var potF = 1 + Math.max(0, (p.potential || p.rating) - p.rating) * 0.05;
+    var contractF = p.contract == null ? 1 : p.contract <= 1 ? 0.82 : p.contract >= 4 ? 1.1 : 1;
+    return Math.max(25e6, Math.round(base * ageF * potF * contractF / 25e6) * 25e6);
+  };
+  // Nilai pasar final pemain di klub tertentu (formula × skala liga).
+  MG.marketValueFor = function (p, club) {
+    var scale = club && club.financeScale ? club.financeScale : 1;
+    var vs = MG.valueScaleFor ? MG.valueScaleFor(scale) : Math.pow(scale, 0.35);
+    return Math.max(25e6, Math.round(MG.valueFor(p) * vs / 25e6) * 25e6);
   };
 
   MG.makePlayer = function (rng, opts) {
@@ -77,10 +94,10 @@
   // dimodelkan deterministik dari kekuatan klub + umur (lihat CREDITS-DATA).
   MG.realSquadFor = function (club) {
     var direct = (MG.REAL_SQUADS || {})[club.id];
-    if (direct && direct.length >= 15) return direct;
+    if (direct && direct.length >= 12) return direct;
     var byLeague = (MG.REAL_SQUADS_BY_LEAGUE || {})[club.leagueId];
     var tuples = byLeague && byLeague[club.id];
-    if (tuples && tuples.length >= 15) {
+    if (tuples && tuples.length >= 12) {
       return tuples.map(function (t) {
         return { name: t[0], pos: t[1], nat: t[2] || null, age: t[3] || null, number: t[4] || null };
       });
@@ -177,7 +194,7 @@
   MG.scaleSquadFinance = function (squad, club) {
     var scale = club.financeScale || 1;
     var wageScale = MG.wageScaleFor ? MG.wageScaleFor(scale) : Math.pow(scale, 0.55);
-    var valueScale = MG.valueScaleFor ? MG.valueScaleFor(scale) : Math.pow(scale, 0.65);
+    var valueScale = MG.valueScaleFor ? MG.valueScaleFor(scale) : Math.pow(scale, 0.35);
     squad.forEach(function (p) {
       p.wage = Math.max(1e6, Math.round(p.wage * wageScale / 1e6) * 1e6);
       p.value = Math.round(p.value * valueScale / 50e6) * 50e6;
