@@ -292,3 +292,15 @@ atau PSSI.
   bukan jatah CONMEBOL asli untuk 10 negara; hadiah uang, undian, dan
   kalender tengah pekan adalah kalibrasi game, bukan data resmi
   CONMEBOL. Nama turnamen dipakai sebagai label kompetisi.
+
+## V2.6.2 — Piala Dunia & Apertura/Clausura (28 Des 2026)
+
+- Timnas dunia Piala Dunia (UEFA/CONMEBOL/CAF/CONCACAF/OFC) adalah
+  kalibrasi kekuatan/ranking game dengan skuad pemain generated
+  berlabel; tidak ada nama pemain timnas asli yang dikarang dan tidak
+  ada data resmi FIFA yang disalin. Format 32 tim dan jatah
+  konfederasi adalah adaptasi game, bukan format resmi Piala Dunia
+  2026 (48 tim).
+- Format Apertura/Clausura Argentina/Uruguay/Kolombia adalah adaptasi
+  paruh musim game; data klub/logo/skuad tetap dari sumber V2.5.2 di
+  atas, tidak ada aset atau data eksternal baru di fase ini.

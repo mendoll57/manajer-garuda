@@ -767,19 +767,69 @@ dimainkan bergeser menjadi V2.6.2 setelah fase ini.
   perilaku zoom Safari asli tidak bisa diuji headless; yang
   terverifikasi adalah meta/CSS/computed style penyebabnya.
 
+## Manajer Garuda V2.6.2 (Piala Dunia Dimainkan + Apertura/Clausura)
+
+Pilihan user "Lanjut V2.6: Libertadores + Piala Dunia dimainkan"
+diselesaikan di fase ini (setelah V2.6.1 UX mobile).
+
+- **Piala Dunia benar-benar dimainkan**: bila Indonesia lolos (2 besar
+  grup Putaran 3 atau menang playoff antarkonfederasi — lawan playoff
+  kini dari CONCACAF/OFC/CONMEBOL, bukan sesama Asia), turnamen
+  berjalan di jendela khusus akhir musim penentuan: undian grup,
+  3 laga grup, lalu 16 besar/perempat final/semifinal/final satu laga
+  tempat netral, semua memakai mesin live match yang sama dan bisa
+  dimainkan manual dari menu Timnas (atau otomatis saat matchday klub
+  melewatinya, dan selalu selesai sebelum ringkasan akhir musim).
+  Caps/gol/ranking/federasi/rating manajer berlanjut; bonus federasi
+  per tahap masuk kas klub; juara tercatat di riwayat, ringkasan
+  musim, dan pencapaian manajer.
+- **Adaptasi format berlabel jujur**: 32 tim (bukan 48 seperti Piala
+  Dunia 2026 asli) dengan jatah UEFA 13, CONMEBOL 6, CAF 5, AFC 5,
+  CONCACAF 3; 8 grup isi 4, 2 besar lolos. Lawan dunia terkalibrasi
+  (Argentina/Spanyol/Prancis/Inggris/Brasil elite; Asia/Afrika/
+  CONCACAF berjenjang) dengan skuad generated berlabel — bukan nama
+  pemain asli di timnas yang salah.
+- **Tidak lolos / tidak melatih Garuda**: Piala Dunia tetap berjalan
+  sebagai dunia latar sampai juara, dengan berita ringkasan dan
+  grup/bracket yang bisa dilihat di menu Timnas (tab Turnamen) dan
+  Kompetisi. Save lama di tengah siklus bermigrasi aman tanpa
+  mengulang kualifikasi yang sudah lewat.
+- **Apertura/Clausura Argentina, Uruguay, Kolombia** (adaptasi
+  berlabel): musim tier-1 dibagi dua turnamen — Apertura paruh
+  pertama pekan liga, Clausura paruh kedua — juara tiap turnamen
+  bertemu di Final Liga satu laga (kandang juara Apertura); klub yang
+  sama menjuarai keduanya menjadi juara musim langsung. Hadiah juara
+  turnamen, berita, dan kepercayaan dewan nyata. Klasemen Kompetisi
+  menampilkan Tabel Tahunan + tabel Apertura + tabel Clausura.
+- **Koherensi format**: tabel tahunan menentukan target dewan dan
+  degradasi Argentina (2 terbawah); antrean kualifikasi
+  Libertadores/Sudamericana = juara Apertura, juara Clausura, lalu
+  tabel tahunan (zona di klasemen mengikuti antrean ini). Brasil dan
+  Chile tetap format liga biasa. Save lama: musim berjalan tidak
+  dirombak retroaktif, format baru mulai musim berikutnya.
+- Cache-bust `20261228-21`, cache SW `manajer-garuda-v3-18`, test baru
+  `tests/v262.js` 8/8 (jatah konfederasi + undian, turnamen playable
+  sampai juara, dunia latar, playoff antarkonfederasi, migrasi save
+  lama, semusim penuh Argentina/Uruguay/Kolombia + ekonomi slot
+  terisi tetap positif, Brasil/Chile tidak berubah, guard UI/font).
+  Gap jujur: format 32 tim dan pembagian paruh musim adalah adaptasi
+  game (bukan format zona/playoff asli Argentina, bukan 48 tim Piala
+  Dunia 2026), skuad timnas dunia generated, hadiah federasi adalah
+  model game.
+
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
   (hanya inisial + warna).
 - ~~Klub AI tidak transfer antar-mereka~~ — selesai di V2 (lihat di atas).
 - Save `localStorage` sekitar 2 MB; ekspor JSON disarankan untuk cadangan.
-- Sisa gap jujur setelah V2.6.0: turnamen Piala Dunia belum
-  dimainkan (baru kualifikasi bertahap + playoff + label lolos),
-  Liga 4 masih 20 logo dummy dan 46 skuad generated berlabel, nilai
-  pasar pemain rating sangat tinggi masih eksponensial sehingga
-  bintang top praktis tidak terjangkau, dan format
-  Apertura/Clausura + playoff Argentina/Uruguay/Kolombia belum
-  dimodelkan. Belum ada mode multiplayer.
+- Sisa gap jujur setelah V2.6.2: Piala Dunia format adaptasi 32 tim
+  (bukan 48) dan Apertura/Clausura adaptasi paruh musim (bukan format
+  zona/playoff asli), Liga 4 masih 20 logo dummy dan 46 skuad
+  generated berlabel, nilai pasar pemain rating sangat tinggi masih
+  eksponensial sehingga bintang top praktis tidak terjangkau. Belum
+  ada mode multiplayer.
 
 
 ## Ekspansi real-world (branch pengembangan)
@@ -821,7 +871,7 @@ pekerjaan bertahap:
 | V2.5.5 (Fase G) | Drag-and-drop + tap-to-swap pitch, bangku cadangan seret masuk, suara WebAudio + getaran dengan toggle mute, audit UI menyeluruh 7 lebar, polish penutup 2.5 | selesai |
 | V2.6.0 | Copa Libertadores + Sudamericana playable (grup, playoff peringkat 3, knockout dua leg, final netral, kualifikasi posisi liga) | selesai |
 | V2.6.1 | UX mobile & anti-zoom Safari: viewport dikunci, touch-action manipulation, kolom form 16px, nav bawah ramping 136px→~102px | selesai |
-| V2.6.2 (usulan) | Turnamen Piala Dunia dimainkan (bukan hanya kualifikasi), format Apertura/Clausura Argentina/Uruguay/Kolombia | 6–10 jam |
+| V2.6.2 | Piala Dunia dimainkan (32 tim adaptasi, grup + knockout, dunia latar bila tidak lolos), Apertura/Clausura Argentina/Uruguay/Kolombia + Final Liga | selesai |
 | V2.7 (usulan) | Lengkapi data Liga 4 (20 logo dummy + 46 skuad generated), kalibrasi ulang nilai pasar bintang top yang masih eksponensial, update skuad musim berjalan | 8–14 jam + kurasi data |
 | V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
