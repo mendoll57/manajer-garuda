@@ -3,13 +3,13 @@
 // index.html/navigasi (cache hanya fallback offline), cache-first untuk aset
 // lain (logo/bendera/data pemain di-runtime-cache, tidak di-precache semua).
 // Naikkan versi CACHE setiap rilis.
-var CACHE = 'manajer-garuda-v3-13';
+var CACHE = 'manajer-garuda-v3-14';
 var ASSETS = [
   '.', 'index.html', 'manifest.webmanifest', 'icon.svg', 'css/style.css',
   'js/utils.js', 'js/data-clubs.js', 'js/data-expansion.js',
   'js/data-indonesia-tiers.js', 'js/data-real.js', 'js/icons.js',
   'js/data-world.js', 'js/data-lower.js', 'js/data-southamerica.js', 'js/data-liga4.js', 'js/generate.js', 'js/engine.js', 'js/state.js', 'js/crud.js',
-  'js/world.js', 'js/live.js', 'js/manager.js', 'js/commercial.js', 'js/academy.js', 'js/transfer.js', 'js/national.js', 'js/storage.js', 'js/ui.js', 'js/pwa.js',
+  'js/world.js', 'js/live.js', 'js/manager.js', 'js/commercial.js', 'js/academy.js', 'js/transfer.js', 'js/national.js', 'js/media.js', 'js/storage.js', 'js/ui.js', 'js/pwa.js',
   'assets/flags/id.png', 'assets/flags/my.png', 'assets/flags/th.png', 'assets/flags/vn.png', 'assets/flags/sg.png', 'assets/flags/ph.png', 'assets/flags/jp.png', 'assets/flags/kr.png', 'assets/flags/sa.png', 'assets/flags/au.png', 'assets/flags/en.png', 'assets/flags/es.png', 'assets/flags/it.png', 'assets/flags/de.png', 'assets/flags/fr.png', 'assets/flags/nl.png', 'assets/flags/pt.png', 'assets/flags/be.png', 'assets/flags/br.png', 'assets/flags/ar.png', 'assets/flags/uy.png', 'assets/flags/cl.png', 'assets/flags/co.png'
 ];
 

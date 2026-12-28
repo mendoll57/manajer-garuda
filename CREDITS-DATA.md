@@ -264,3 +264,13 @@ atau PSSI.
   dan skuad lawan (nama kombinasi acak berlabel generated, bukan
   pemain asli) adalah model/kalibrasi game, bukan data resmi
   FIFA/AFC/AFF/PSSI.
+
+## V2.5.4 — Media & lingkungan (28 Des 2026)
+
+- Tidak ada sumber data eksternal baru. Cuaca per laga adalah model
+  game deterministik berbasis iklim kota/negara tuan rumah dan fase
+  musim (bukan data cuaca resmi), jarak perjalanan adalah model
+  antar kota/pulau/negara (bukan data geografis resmi), kondisi
+  lapangan diturunkan dari fasilitas/statur klub dan keausan jadwal,
+  dan pertanyaan/jawaban konferensi pers adalah template fiktif.
+  Semua besaran efek adalah kalibrasi game dan ditampilkan ke pemain.

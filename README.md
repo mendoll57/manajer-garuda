@@ -498,6 +498,57 @@ tersalin). Service worker butuh HTTPS atau localhost.
   format disederhanakan (Piala Asia tanpa 16 besar, Putaran 3 satu
   putaran), skuad lawan generated, ranking/poin kalibrasi game.
 
+## Manajer Garuda V2.5.4 (Fase F: Media & Lingkungan)
+
+- **Konferensi pers** sebelum laga penting (derby, lawan papan
+  atas/peringkat 4 besar, knockout piala/ASEAN, laga penentu target,
+  FIFA matchday Garuda bila melatih timnas) dan sesudah laga besar
+  (menang/kalah 3+ gol, derby, hattrick, kontroversi kartu
+  merah/penalti yang menentukan). Maks 8 pra-laga + 6 pasca-laga per
+  musim dengan jeda antar konferensi, jadi tidak membanjiri.
+- **2-3 pertanyaan, pilihan jawaban bergaya** (tenang, percaya diri,
+  provokatif/psywar, membela pemain, kritik wasit) dengan efek yang
+  ditampilkan sebelum memilih: moral skuad/bintang, hubungan media
+  (meter 0-100), kepercayaan dewan/federasi, motivasi lawan
+  (psywar membuat lawan terpacu +serangan, transparan), dan risiko
+  denda federasi ±35% bila mengkritik wasit. Bisa dilewati dengan
+  konsekuensi jelas (hubungan media −3, atau −1 bila sebagian sudah
+  dijawab). Hasilnya masuk Berita kategori **Media** dan strip
+  perhatian Beranda.
+- **Cuaca per laga** deterministik dari seed/musim/matchday/klub dan
+  iklim kota tuan rumah + fase musim (hujan tropis Indonesia/ASEAN
+  Nov-Mar, dingin Eropa Nov-Feb, panas Arab Saudi, musim dingin
+  belahan selatan, dll): cerah, berawan, hujan, hujan deras, panas,
+  dingin, berangin — lengkap suhu. Efek transparan dan terukur:
+  hujan deras peluang kedua tim −13%, risiko cedera +35%, kartu
+  +30%, penonton −18% (pendapatan tiket ikut turun); panas
+  menguras fitness +4 poin; angin mengganggu kiper/bola jauh
+  (peluang +3%). Cuaca yang sama tampil di pratinjau Beranda/Taktik,
+  live match, dan laporan pertandingan.
+- **Kondisi lapangan** stadion tuan rumah (kualitas 25-97/100 dari
+  fasilitas Stadion/statur klub, dikurangi keausan jadwal dan hujan):
+  pitch buruk menghukum tim teknik/possession (sampai −9% peluang)
+  dan menguntungkan tim fisik/direct, pitch mulus membantu tim
+  teknik (+3%). Lapangan aus tiap laga kandang (lebih parah saat
+  hujan), pulih perlahan tiap pekan, bisa dirawat berbayar di menu
+  Fasilitas (maks sekali/pekan) atau ditingkatkan permanen lewat
+  fasilitas Stadion.
+- **Travel fatigue** dari jarak model antar kota/pulau/negara:
+  tandang jauh (mis. Jawa-Papua ±3.300 km) mengurangi peluang tim
+  tamu sampai −4,5% dan fitness ekstra, ditampilkan di pratinjau.
+  Persiapan perjalanan bisa dipilih: berangkat lebih awal
+  (kelelahan −55%, biaya +60%), normal, atau hemat (biaya −30%,
+  kelelahan +30%); biaya perjalanan diskalakan jarak dan tercatat
+  di log keuangan. Berlaku juga untuk laga timnas tandang.
+- Cache-bust `20261228-17`, cache SW `manajer-garuda-v3-14`, modul
+  baru `js/media.js`, test baru `tests/v254.js` 11/11 (konferensi +
+  skip + risiko wasit, cuaca deterministik/iklim, efek mesin,
+  lapangan/perawatan, travel, attendance, semusim tidak banjir,
+  migrasi save lama, guard UI). Gap jujur: cuaca/jarak adalah model
+  game deterministik (bukan data cuaca/geografis resmi), konferensi
+  pers berbasis template pertanyaan, dan efek lingkungan sengaja
+  dibatasi agar tidak mengubah hasil secara absurd.
+
 ## Sistem yang jalan
 
 - **Piramida karier Indonesia (branch ekspansi)**: karier dapat dimulai dari 18 klub Super League, 18 Championship, atau 24 peserta Liga Nusantara 2026/27. Tiap tier punya kalender dan skuad AI. Tiga klub promosi/degradasi saat musim berganti; untuk divisi tetangga yang tidak sedang dimainkan, slot pergerakan ditentukan dari kekuatan klub. Sejak V2.4.1 Liga 4 playable pool penuh (59 klub, 4 grup regional); snapshot historis Jatim/Jateng 2025/26 tetap disimpan sebagai arsip.
@@ -641,7 +692,7 @@ pekerjaan bertahap:
 | V2.5.1 (Fase C) | Transfer lanjutan: counter-offer, sell-on/buy-back, cicilan, agen, deadline day | selesai |
 | V2.5.2 (Fase D) | Liga Amerika Selatan playable: Brasil A/B, Argentina Primera/Nacional, Uruguay, Chile, Kolombia; region scout terisi | selesai |
 | V2.5.3 (Fase E) | Timnas Indonesia playable: pemanggilan, kualifikasi Piala Dunia bertahap, Piala Asia, Piala AFF, ranking/federasi | selesai |
-| V2.5.4 (Fase F) | Konferensi pers/media, cuaca/lapangan/travel fatigue transparan | bertahap |
+| V2.5.4 (Fase F) | Konferensi pers/media, cuaca/lapangan/travel fatigue transparan | selesai |
 | V2.5 (Fase G) | Drag-and-drop pitch, suara/haptic, audit UI ulang, polish penutup | bertahap |
 | V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
