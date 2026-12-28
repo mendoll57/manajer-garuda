@@ -38,24 +38,44 @@
       + (p.morale - 65) * 0.04 + (p.form - 65) * 0.05 - Math.max(0, 75 - p.fitness) * 0.12;
   };
 
-  // Pilih XI terbaik untuk formasi dari pemain yang tersedia.
-  MG.pickXI = function (squad, formation) {
+  // Pilih XI terbaik untuk formasi. opts: {maxForeign, homeNat, u23Min}
+  // menegakkan slot asing di lapangan + kewajiban pemain U-23 (Super League).
+  MG.pickXI = function (squad, formation, opts) {
+    opts = opts || {};
     var slots = MG.FORMATIONS[formation] || MG.FORMATIONS['4-3-3'];
     var avail = squad.filter(function (p) { return p.injury <= 0 && p.suspension <= 0; });
+    var isForeign = function (p) { return opts.homeNat && p.nat && p.nat !== opts.homeNat; };
     var used = {}, xi = [];
     // GK dulu, lalu slot lain urut kelangkaan posisi
     var order = slots.map(function (s, i) { return i; }).sort(function (a, b) {
       return MG.POS_ORDER[slots[a]] - MG.POS_ORDER[slots[b]];
     });
     var result = new Array(slots.length);
-    order.forEach(function (idx) {
+    var foreignUsed = 0;
+    order.forEach(function (idx, orderPos) {
       var best = null, bestScore = -1e9;
+      var slotsLeft = order.length - orderPos;
+      var u23In = result.filter(function (e) { return e && e.player.age <= 23; }).length;
+      var needU23 = opts.u23Min && u23In < opts.u23Min && slotsLeft <= (opts.u23Min - u23In) + 1;
       avail.forEach(function (p) {
         if (used[p.id]) return;
+        if (opts.maxForeign != null && isForeign(p) && foreignUsed >= opts.maxForeign) return;
+        if (needU23 && p.age > 23 && slots[idx] !== 'GK') return;
         var sc = MG.effRating(p, slots[idx]);
+        if (opts.u23Min && p.age <= 23) sc += 1.2; // dorong U-23 masuk XI
         if (sc > bestScore) { bestScore = sc; best = p; }
       });
-      if (best) { used[best.id] = 1; result[idx] = { player: best, slot: slots[idx] }; }
+      if (!best) { // fallback tanpa batasan agar XI tetap 11
+        avail.forEach(function (p) {
+          if (used[p.id]) return;
+          var sc = MG.effRating(p, slots[idx]);
+          if (sc > bestScore) { bestScore = sc; best = p; }
+        });
+      }
+      if (best) {
+        used[best.id] = 1; result[idx] = { player: best, slot: slots[idx] };
+        if (isForeign(best)) foreignUsed++;
+      }
     });
     xi = result.filter(Boolean);
     var bench = avail.filter(function (p) { return !used[p.id]; })
@@ -240,8 +260,9 @@
     return bits.join(' ');
   };
 
-  // Tabel liga dari daftar hasil.
-  MG.computeTable = function (clubIds, results) {
+  // Tabel liga. tiebreak: 'gd' selisih gol dulu (Inggris/Jerman/Prancis/Indonesia),
+  // 'h2h' head-to-head dulu (Spanyol/Italia). Urutan lengkap di halaman Regulasi.
+  MG.computeTable = function (clubIds, results, tiebreak) {
     var table = {};
     clubIds.forEach(function (id) { table[id] = { id: id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] }; });
     results.forEach(function (r) {
@@ -252,8 +273,27 @@
       else if (r.homeGoals < r.awayGoals) { a.w++; h.l++; a.pts += 3; a.form.push('M'); h.form.push('K'); }
       else { h.d++; a.d++; h.pts++; a.pts++; h.form.push('S'); a.form.push('S'); }
     });
-    return Object.values(table).sort(function (x, y) {
-      return y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.id.localeCompare(y.id);
+    var rows = Object.values(table);
+    function h2h(a, b) {
+      var pa = 0, pb = 0, gfa = 0, gfb = 0, gaa = 0, gab = 0;
+      results.forEach(function (r) {
+        if (r.homeId === a.id && r.awayId === b.id) {
+          gfa += r.homeGoals; gaa += r.awayGoals; gfb += r.awayGoals; gab += r.homeGoals;
+          if (r.homeGoals > r.awayGoals) pa += 3; else if (r.homeGoals < r.awayGoals) pb += 3; else { pa++; pb++; }
+        } else if (r.homeId === b.id && r.awayId === a.id) {
+          gfb += r.homeGoals; gab += r.awayGoals; gfa += r.awayGoals; gaa += r.homeGoals;
+          if (r.homeGoals > r.awayGoals) pb += 3; else if (r.homeGoals < r.awayGoals) pa += 3; else { pa++; pb++; }
+        }
+      });
+      return pb - pa || (gfb - gab) - (gfa - gaa) || gfb - gfa;
+    }
+    return rows.sort(function (x, y) {
+      if (y.pts !== x.pts) return y.pts - x.pts;
+      if (tiebreak === 'h2h') {
+        var h = h2h(x, y);
+        if (h) return h;
+      }
+      return (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || y.w - x.w || x.id.localeCompare(y.id);
     });
   };
 

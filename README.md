@@ -1,132 +1,120 @@
-# Manajer Garuda — Simulasi Manajer Klub Indonesia/ASEAN
+# Manajer Garuda — Simulasi Manajer Klub Indonesia, ASEAN & Top Eropa
 
-Game simulasi manajemen klub sepak bola berbasis web (HTML/CSS/JS statis),
-dibangun dari analisis Soccer Manager 2027 (itch.io) + masukan perbaikan:
-kalibrasi realistis, staff seperti klub asli, ekonomi masuk akal, taktik berdampak.
+Game simulasi manajemen klub sepak bola berbasis web (HTML/CSS/JS statis).
+Live: https://mendoll57.github.io/manajer-garuda/
 
 ## Cara main
 
-Buka `index.html` langsung di browser (HP portrait nyaman, desktop juga).
-Tidak perlu internet, akun, atau instalasi. Save otomatis di `localStorage`
-perangkat; ada tombol ekspor save JSON di Beranda.
+Buka link di atas (HP portrait nyaman, desktop juga). Tanpa akun/instalasi.
+Save otomatis di `localStorage` perangkat (save v2; save versi lama tidak bisa
+dimigrasi karena struktur dunia berubah, game akan menawarkannya dihapus).
 
-Alur: buat karier (nama manajer, kesulitan, pilih klub Super League) → pilih sponsor
-& apparel → kelola skuat, taktik, staff, transfer, keuangan → tekan
-**Main Laga** untuk simulasi matchday berikutnya → baca laporan pertandingan
-(momen menit-per-menit, xG, penjelasan hasil, keuangan laga) → kejar target
-dewan sampai akhir musim → musim berikutnya (promosi/degradasi, akademi,
-kontrak, sponsor baru, tawaran klub lain).
+Alur awal 3 langkah: **pilih negara → liga/jenjang → klub → sponsor**.
+Di dalam game 7 menu: Beranda, Skuat, Taktik, Kompetisi (Klasemen / Piala &
+Kontinental / Jadwal / Regulasi / Trofi), Transfer, Klub (Staff / Keuangan /
+Fasilitas), Berita. Tekan **Main Laga** untuk matchday berikutnya.
 
-Mode pratinjau: `index.html?demo=1` langsung membuat karier contoh Persija.
+## Dunia game (upgrade 26 Des 2026 malam)
 
-## Revisi 26 Des 2026 (arahan bos)
+- **11 negara, 14 liga, 250 klub nyata, 6.284 pemain nyata, 238 logo asli**
+  dari Wikipedia (diambil 26 Des 2026; 12 klub Liga 3/4 tanpa logo Wikipedia
+  memakai monogram singkatan).
+- **Indonesia 4 jenjang**: Super League (18), Championship (18),
+  Liga Nusantara (24), Liga 4 (32 peserta nyata pilihan).
+  Promosi-degradasi antar jenjang bekerja tiap musim.
+- **ASEAN**: Malaysia Super League, Thai League 1, V.League 1,
+  Singapore Premier League, Philippines Football League.
+- **Top Eropa**: Premier League, La Liga, Serie A, Bundesliga, Ligue 1.
+- Semua liga dunia disimulasikan tiap pekan (liga user simulasi penuh,
+  liga lain simulasi cepat Poisson dari kekuatan klub), jadi klasemen,
+  juara, dan slot kontinental musim depan selalu dinamis.
 
-- UI redesign anti-slop: tanpa emoji, ikon SVG satu bobot stroke, satu aksen
-  hijau lapangan, tokens konkret di `DESIGN-SYSTEM.md`.
-- Logo 45/45 klub asli dari Wikipedia; skuat asli 1.288 pemain (Super League
-  18/18 klub); nama liga/klub musim 2026-27 (Super League, Championship,
-  Java United, Garudayaksa, Isenmulang Kalteng, Bhayangkara Lampung, dst).
-- Eksplorasi baru: form 5 laga + head-to-head, laporan pemandu bakat per
-  pemain, bandingkan pemain, grafik arus kas, pratinjau jersey sponsor,
-  riwayat transfer, pencapaian manajer.
+## Kompetisi & regulasi
 
-## Sistem yang jalan
+- **Asia**: AFC Champions League Elite (16 tim Timur: Thailand 3, Malaysia 1,
+  Jepang 4, Korea 3, China 3, Australia 1, Vietnam 1), AFC Champions League
+  Two (Indonesia 1 = juara Super League, Singapura 2, Thailand/Vietnam/
+  Malaysia/Filipina + juara piala), ASEAN Club Championship/Shopee Cup
+  (Indonesia 2 = juara + runner-up). Format grup + knockout, hadiah juara
+  USD 10 jt / 2,5 jt / ±500 rb.
+- **Eropa**: UEFA Champions League 32 tim (Inggris/Spanyol 5, Italia/Jerman/
+  Prancis 4 + juara piala + berikutnya), Europa League 16, Conference
+  League 16. Format grup + knockout.
+- **Piala domestik** tiap negara: I.League Cup (Piala Indonesia tidak digelar
+  sejak 2018-19), Piala FA Malaysia, Thai FA Cup, Piala Vietnam,
+  Singapore Cup, Copa Paulino Alcantara, FA Cup, Copa del Rey,
+  Coppa Italia, DFB-Pokal, Coupe de France.
+- **Regulasi per liga ditegakkan engine** dan ditampilkan di menu
+  Kompetisi → Regulasi: jumlah tim, tiebreaker klasemen (head-to-head untuk
+  Indonesia/Spanyol/Italia, selisih gol untuk Inggris/Jerman/Prancis/dll),
+  slot asing terdaftar & di lapangan (Super League 11-9-7, Championship 3,
+  Liga 3/4 tanpa asing, Spanyol 3 non-EU, dst), aturan pemain muda U-23/U-21,
+  batas skuad, jendela transfer per liga, promosi/degradasi/playoff,
+  pool hadiah & hak siar, slot kontinental.
+- **Kalender dinamis**: liga mingguan Agu–Mei, piala & kontinental tengah
+  pekan, jeda internasional Sep/Okt/Nov/Mar, tanpa bentrok tanggal.
+- **Trofi & penghargaan**: kabinet trofi manajer, riwayat juara semua
+  kompetisi, top skor, Pemain Terbaik, Manajer Terbaik, pencapaian.
 
-- **Super League (18 klub, komposisi 2026-27) / Championship**: 34 pekan double round-robin (metode
-  lingkaran/Berger), promosi-degradasi 3 tim, kalender Agustus–Mei dengan
-  jeda internasional & akhir tahun, hari/jam kick-off bervariasi.
-- **Piala Indonesia**: knockout 16 besar → final, adu penalti bila imbang.
-- **ASEAN Cup**: knockout 8 tim vs klub Thailand/Malaysia/Singapura/Vietnam/
-  Filipina; lolos bila finis 4 besar (musim pertama klub kuat langsung lolos).
-- **Staff 10 peran** (menu Staff): Direktur Komersial (sponsor/tiket/merch),
-  Kepala Pelatih & Asisten (latihan/moral), Pelatih Kiper, Pelatih Fisik
-  (stamina), Kepala Medis/Fisioterapis (risiko & pemulihan cedera), Kepala
-  Pemandu Bakat (rekomendasi + akurasi penilaian), Direktur Akademi (prospek),
-  Analis Data (laporan lawan + bonus), Manajer Operasional (biaya & perjalanan).
-  Semua punya nama, umur, rating, gaji, kontrak; bisa direkrut dari pasar
-  staff (pesangon 3 bulan gaji staff lama). Efeknya nyata dan ditampilkan.
-- **Taktik**: 8 formasi, mentalitas, pressing, tempo, garis pertahanan, lebar
-  — semuanya trade-off (pressing tinggi = peluang naik, stamina & kartu naik;
-  garis tinggi rentan serangan balik). Starting XI bisa diganti manual per
-  posisi; pemain di luar posisi alami kena penalti rating efektif.
-- **Simulasi laga**: xG Poisson dari kekuatan serang/bertahan XI + taktik +
-  keunggulan kandang + kelelahan perjalanan antarpulau + derby; Elo klub
-  diperbarui tiap laga. Laporan berisi momen penting, statistik, pergantian
-  maks 5 pemain dalam 3 jendela dengan logika skor, kartu, cedera, dan
-  penjelasan kenapa hasilnya begitu.
-- **Kondisi pemain hidup**: cedera + durasi pulih, kelelahan, moral dari
-  menit bermain & hasil, form, akumulasi 5 kartu kuning = skorsing, kartu merah.
-- **Latihan & perkembangan**: pemain muda naik lewat menit bermain + kualitas
-  pelatih/fasilitas; pemain tua menurun; akademi meluluskan 3 prospek/musim.
-- **Transfer**: jendela buka-tutup mengikuti kalender, negosiasi biaya
-  (klausul lepas = otomatis diterima klub) lalu gaji & durasi kontrak,
-  pinjaman dengan opsi beli, bebas transfer, daftar jual, tawaran masuk dari
-  klub AI, rekomendasi pemandu bakat.
-- **Ekonomi satu satuan rupiah** (format Rp x,xx Miliar/Juta konsisten):
-  hak siar & sponsor/apparel cair 4 termin semusim, tiket = kapasitas ×
-  okupansi × harga (okupansi dari performa, harga, derby, Direktur Komersial),
-  merchandise, gaji pemain+staff bulanan sebagai beban terbesar, operasional,
-  perjalanan tandang, hadiah posisi & piala, arus kas tercatat.
-- **Dewan & tekanan**: target posisi + anggaran gaji + menit U-21, meter
-  kepercayaan, peringatan bertahap sebelum pemecatan, gagal target 2 musim
-  beruntun = dipecat, tawaran klub lebih besar bila overperform.
-- **Fasilitas** level 1–5: latihan, akademi, medis, stadion, komersial;
-  upgrade berbiaya dan butuh 6 pekan pembangunan.
-- **Suporter**: okupansi ikut performa & harga tiket; derby berdampak ke
-  okupansi, moral, dan tekanan dewan.
+## Sistem klub (semua liga)
 
-## Kalibrasi
+Staff 10 peran (Direktur Komersial, Kepala Pelatih, Asisten, Pelatih Kiper,
+Pelatih Fisik, Kepala Medis, Kepala Pemandu Bakat, Direktur Akademi,
+Analis Data, Manajer Operasional) dengan efek nyata; taktik 8 formasi +
+instruksi trade-off; XI manual; transfer negosiasi/klausul lepas/pinjaman/
+bebas transfer/tawaran masuk dengan cek slot asing & batas skuad; kontrak;
+cedera/moral/form/kelelahan/skorsing; akademi 3 prospek/musim; fasilitas
+1–5; dewan dengan target posisi/gaji/menit U-21; ekonomi rupiah dengan
+faktor skala per liga (Premier League jauh di atas Super League, Liga 4
+jauh di bawah): hak siar & sponsor per termin, tiket kapasitas×okupansi×harga,
+gaji beban terbesar, arus kas tercatat + grafik.
+Simulasi laga xG Poisson + Elo, laporan momen, pergantian maks 5 dalam
+3 jendela, penjelasan hasil.
 
-- Rating pemain Super League: inti skuat 62–82, bintang ASEAN 80–86, 90+ praktis
-  tidak ada (uji: 1.100 pemain, maks 86, rata-rata 67,7).
-- Gaji: rating 65 ≈ Rp35 jt/bln, 72 ≈ Rp112 jt, 78 ≈ Rp300 jt, 82 ≈ Rp585 jt.
-- Data stadion klub utama memakai kapasitas umum yang dikenal
-  (mis. Persija–JIS 82.000, Persib–GBLA 38.000, Persebaya–GBT 46.000);
-  sebagian kapasitas klub kecil adalah perkiraan.
-- Uji simulasi 2 musim (seed tetap): gol/laga liga 2,4–2,8, semua klub main
-  34 laga, piala & ASEAN ada juara, saldo klub besar bergerak wajar
-  (Rp38 Miliar → Rp51 Miliar setelah finis peringkat 2), tanpa crash.
+## Kalibrasi & uji
 
-## Referensi GitHub (ide/algoritma, kode ditulis sendiri)
+- Rating: Eropa top maks 95, ASEAN 58–82, Super League inti 62–80,
+  Liga 3/4 lebih rendah. Gaji mengikuti rating × faktor ekonomi liga.
+- `node tests/sim-world.js`: simulasi Persija 3 musim (juara musim ke-3,
+  lolos ASEAN Cup lalu ACL Two+ASEAN), Liga Nusantara 2 musim, Thailand
+  2 musim, Arsenal 2 musim (UCL). Gol/laga 2,7–3,2, klasemen lengkap,
+  0 bentrok tanggal, tiebreaker gd vs h2h terbukti beda hasil,
+  save 1,0–1,8 MB, tanpa crash.
+- Render headless portrait: layar pilih negara/liga dan dashboard rapi,
+  console bersih, emoji UI 0 (ikon SVG saja).
 
-Tidak ada kode yang disalin; algoritma umum diimplementasikan ulang.
+## Penyederhanaan jujur
 
-- OpenFootManager — https://github.com/openfootmanager/openfootmanager
-  (GPLv3): inspirasi struktur game manajer open-source & simulasi teks
-  berbasis event. Karena GPLv3, tidak ada kode yang diambil.
-- The Open Model — https://github.com/Hicruben/theopenmodel (MIT):
-  pola Elo → expected goals → Poisson untuk model pertandingan.
-- World Cup 2026 Predictor — https://github.com/cnemri/world-cup-2026-predictor
-  (MIT): Elo + Poisson dan simulasi turnamen Monte Carlo (ide kalibrasi).
-- football-match-prediction — https://github.com/Reymes/football-match-prediction
-  (MIT): Dixon–Coles/Poisson/Elo sebagai pembanding pendekatan xG.
-- tournament-js/roundrobin — https://github.com/tournament-js/roundrobin
-  (MIT): penjadwalan round-robin metode lingkaran/Berger.
-- seanjohn85/football-manager — https://github.com/seanjohn85/football-manager:
-  contoh lama lambda Poisson untuk gol di game manajer web.
+- Championship nyata 20 tim 2 grup triple round-robin + playoff; di game
+  liga penuh 18 tim. Liga Nusantara nyata 24 tim 4 grup Nov–Feb; di game
+  liga penuh. Liga 4 nyata berjenjang provinsi; di game 32 peserta nyata
+  pilihan liga penuh.
+- ACL Elite nyata 2026-27: 32 tim Barat+Timur fase liga; di game 16 tim
+  Timur format grup. ACL Two nyata 32 tim; di game 16 Timur.
+  Shopee Cup nyata 16 tim; di game 12. UCL/UEL/UECL nyata fase liga 36 tim;
+  di game format grup 32/16/16.
+- Wakil Asia Timur (Jepang/Korea/China/Australia) klub nyata tanpa skuat
+  Wikipedia (pemain generate terkalibrasi, tanpa logo).
+- Pemain Liga 3/4 dan sebagian klub ASEAN tanpa data skuat Wikipedia
+  memakai pemain generate; yang nyata ditandai dari data.
+- Klub AI tidak transfer antar-mereka; mata uang tampil rupiah semua
+  (kurs tetap tercatat di data negara); staff fiktif.
+- Logo hampir semua non-free/fair use milik klub: aman preview pribadi,
+  berisiko merek bila dirilis publik/komersial. Lihat `CREDITS-DATA.md`.
+  Riset regulasi lengkap: `REGULASI-RISET.md`.
 
 ## Struktur file
 
-- `index.html` — pintu masuk
-- `css/style.css` — UI dashboard gelap, mobile-first
-- `js/data-clubs.js` — klub/stadion Super League & Championship 2026-27, formasi, peran staff, sponsor
-- `js/data-real.js` + `assets/logos/` — skuat & logo asli dari Wikipedia (26 Des 2026), sumber/lisensi di `CREDITS-DATA.md`
-- `js/icons.js` + `DESIGN-SYSTEM.md` — ikon SVG dan tokens UI anti-slop (skill GitHub: ui-ux-pro-max, taste-skill, anti-slop-design; semua MIT, prinsip saja)
-- `manajer-garuda.html` — bundle satu file self-contained untuk link playable (`tools/bundle.py`)
-- `js/generate.js` — generator pemain & staff terkalibrasi
-- `js/engine.js` — jadwal round-robin, simulasi laga xG/Elo, klasemen
-- `js/state.js` — karier, kalender, ekonomi, staff, transfer, dewan, musim
-- `js/ui.js` — seluruh tampilan Bahasa Indonesia
-- `js/utils.js` — RNG ber-seed, format rupiah, Poisson, Elo
-- `tests/sim-season.js` — uji logika 2 musim (`node tests/sim-season.js`)
-- `tests/shots/` — screenshot uji portrait & desktop
+- `index.html`, `css/style.css`
+- `js/data-clubs.js` + `js/data-real.js` — Indonesia Super League/Championship + skuat nyata
+- `js/data-asean.js` — ASEAN + Liga Nusantara/Liga 4
+- `js/data-europe.js` — 5 liga top Eropa
+- `js/world.js` — registri negara/liga/regulasi/kontinental/ekonomi
+- `js/generate.js`, `js/engine.js`, `js/state.js`, `js/ui.js`, `js/icons.js`, `js/utils.js`
+- `assets/logos/` — logo klub Wikipedia (maks 160px, terkompresi)
+- `tests/sim-world.js` — uji multi-negara; `tests/shots/` screenshot uji
+- `tools/bundle.py` — bundle satu file (tidak dipakai untuk Pages)
 
-## Keterbatasan jujur
-
-- Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
-  (hanya inisial + warna).
-- Klub AI tidak melakukan transfer antar-mereka secara aktif; pasar bergerak
-  lewat tawaran ke/dari pemain.
-- Save `localStorage` sekitar 2 MB; ekspor JSON disarankan untuk cadangan.
-- Belum ada: latihan per atribut detail, konferensi pers, timnas, mode
-  multiplayer, dan suara.
+Referensi algoritma (ide saja, kode ditulis sendiri): OpenFootManager
+(GPLv3, tanpa kode diambil), The Open Model & football-match-prediction
+(Elo→xG→Poisson, MIT), tournament-js/roundrobin (Berger, MIT).

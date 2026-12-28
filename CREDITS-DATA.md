@@ -105,3 +105,24 @@ Tanggal pengambilan 26 Desember 2026 berarti musim berjalan adalah **2026–27**
 - Logo: https://en.wikipedia.org/wiki/File:Bhayangkara_FC_logo.svg — Non-free / fair use (logo klub).
 - Skuat: https://en.wikipedia.org/wiki/Bhayangkara_Lampung_F.C.#Current_squad — 36 pemain, diambil 26 Des 2026, umur tidak diambil (age:null).
 - Total akhir: 45 logo asli Wikipedia, 1.288 pemain asli, 42/45 klub berskuat asli.
+
+## Upgrade dunia 26 Des 2026 malam
+
+- `js/data-europe.js`: Premier League, La Liga, Serie A, Bundesliga, Ligue 1
+  (96 klub) — klub, stadion, kapasitas, skuat, dan logo dari Wikipedia EN
+  musim 2025-26, diambil 26 Des 2026 lewat MediaWiki API.
+- `js/data-asean.js`: Malaysia, Thailand, Vietnam, Singapura, Filipina
+  (liga utama) + Liga Nusantara (24 klub) + Liga 4 (32 klub peserta nyata
+  pilihan) dari Wikipedia EN/ID, diambil 26 Des 2026.
+- Total dunia: 11 negara, 14 liga, 250 klub, 6.284 pemain nyata,
+  238 logo asli terpasang; 12 klub Liga 3/4 tanpa logo di Wikipedia
+  memakai monogram singkatan di UI (tidak dikarang).
+- Logo diperkecil maks 160px dan dikuantisasi agar ringan di HP
+  (total folder logo ±2,1 MB). Lisensi logo sama seperti di atas:
+  hampir semua non-free/fair use milik klub.
+- Wakil Asia Timur ACL (Vissel Kobe, Kawasaki Frontale, FC Machida Zelvia,
+  Gamba Osaka, Ulsan HD, Jeonbuk, FC Seoul, Pohang, Shanghai Port,
+  Chengdu Rongcheng, Beijing Guoan, Melbourne City): nama/stadion/kapasitas
+  fakta umum, tanpa logo dan tanpa skuat Wikipedia di game ini.
+- Regulasi: riset `REGULASI-RISET.md` (Wikipedia/AFC/PSSI/I.League/UEFA,
+  26 Des 2026), termasuk catatan konflik sumber yang tidak di-hardcode.
