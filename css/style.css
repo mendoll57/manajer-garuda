@@ -612,3 +612,168 @@ textarea{color:var(--text);background:var(--bg2);border:1px solid var(--line);
   .attention-item{padding:10px 12px;min-height:44px}
   .sheet-item{min-height:48px;padding:10px 12px}
 }
+
+/* ---- V2.6.3: Redesign total hybrid landscape/portrait + scroll ----
+   User mencabut aturan teks min 16px (2026-12-28 17:25 WIB): teks
+   pendukung/label/tabel kini 11-15px yang tetap terbaca, ala game
+   manajer padat. SYARAT yang tidak berubah: tidak auto-zoom — kunci
+   viewport + touch-action V2.6.1 tetap, dan SEMUA kolom isian
+   input/select/textarea tetap 16px (pemicu zoom fokus Safari).
+   Portrait: nav bawah SATU BARIS ramping. Landscape/desktop: rel
+   navigasi samping + konten dua kolom. Tanpa aset/animasi berat. */
+:root{
+  --bg:#0A0F0D; --bg2:#0E1512; --surface:#131B17; --surface2:#1A241F;
+  --line:#24332B; --text:#EDF3EF; --muted:#9DB0A5; --faint:#71857A;
+  --accent:#34C759; --accent-ink:#04140A; --accent-dim:rgba(52,199,89,.15);
+  --warn:#E8A33D; --danger:#E5484D; --pitch:#175C33;
+  --fs-xs:12px; --fs-sm:13px; --fs-base:15px; --fs-md:16px; --fs-lg:19px; --fs-xl:23px; --fs-hero:30px;
+  --r-sm:8px; --r-md:11px; --r-lg:15px;
+}
+body{font-size:15px;line-height:1.45}
+h1{font-size:23px} h2{font-size:17px;margin-bottom:6px;gap:6px}
+h3{font-size:15px;margin:14px 0 6px} h4{font-size:14px}
+small,.small{font-size:13px;line-height:1.45}
+label{font-size:13px;margin:10px 0 4px}
+button{font-size:15px}
+.btn{font-size:15px;padding:10px 14px;border-radius:11px;min-height:44px}
+.btn.small{font-size:13px;padding:7px 11px;min-height:40px}
+.badge{font-size:12px;padding:2px 8px}
+.card{padding:14px;margin-bottom:10px;border-radius:15px}
+.wrap{padding:12px 12px calc(80px + env(safe-area-inset-bottom))}
+.topbar-in{padding:7px 12px;min-height:0;gap:10px}
+.topbar .clubname{font-size:16px;line-height:1.25}
+.topbar .small{font-size:12px}
+.playbtn{font-size:14px;padding:8px 14px;min-height:42px}
+table{font-size:13.5px}
+th{font-size:11px;letter-spacing:.05em}
+th,td{padding:7px 7px;line-height:1.35}
+.kpi{gap:7px}
+.kpi .box{padding:10px;border-radius:11px}
+.kpi .v{font-size:18px}
+.kpi .k{font-size:11px;letter-spacing:.05em}
+.newsitem,.event{font-size:14px;padding:7px 0}
+.news-title{font-size:14.5px}
+.news-body{font-size:13px}
+.news-meta{font-size:12px}
+.news-icon{width:32px;height:32px}
+.chip{font-size:13px;min-height:40px;padding:6px 11px}
+.step{font-size:13px;min-height:38px;padding:5px 10px}
+.sheet-item{font-size:14.5px;min-height:50px;padding:10px 12px}
+.attention-item{font-size:14px;min-height:44px;padding:9px 11px}
+.hero{padding:22px 0 10px}
+.hero h1{font-size:30px}
+.clubpick{font-size:14px;padding:11px;border-radius:13px;line-height:1.4}
+.scorebig{font-size:34px}
+.liveclock{font-size:16px}
+.heatcell{font-size:13px;min-height:40px}
+.formchip{width:26px;height:26px;font-size:12.5px}
+.formrow{font-size:13.5px}
+.event .min{width:40px}
+.jersey-club{font-size:12px}
+.jersey-sponsor{font-size:21px}
+.jersey-apparel{font-size:13px}
+.country-code{font-size:13px;min-height:38px}
+.club-badge.fallback{font-size:13px}
+details summary{font-size:14px;min-height:40px;padding:6px 0}
+.slot{font-size:13.5px;padding:7px}
+.slot small{font-size:12px}
+.pitch-role{font-size:11px}
+.pitch-rating{width:26px;height:26px;font-size:12.5px}
+.pitch-player-name{font-size:12.5px;line-height:1.25}
+.pitch-fit{font-size:11.5px}
+.bench-chip{font-size:13px;padding:8px 10px;min-height:42px}
+.drag-ghost{font-size:13.5px}
+.modal-title{font-size:17px}
+.toast{font-size:14px;bottom:calc(82px + env(safe-area-inset-bottom));padding:9px 13px}
+.mt{margin-top:12px}.mb{margin-bottom:10px}
+/* Kolom isian TETAP 16px: anti auto-zoom Safari saat fokus. */
+input,select,textarea{font-size:16px}
+input,select{padding:10px 12px;min-height:44px}
+.pitch-player select{font-size:16px;min-height:40px;padding:6px 3px}
+
+/* Portrait HP/tablet kecil: nav bawah satu baris ramping (6 tab). */
+@media(max-width:899px){
+  .nav-mobile{display:grid;grid-template-columns:repeat(6,1fr);gap:0;
+    padding:3px 2px calc(3px + env(safe-area-inset-bottom));
+    background:rgba(14,21,18,.97)}
+  .nav-mobile button{display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:1px;min-height:54px;padding:4px 1px;
+    font-size:11px;font-weight:600;border-radius:10px;position:relative}
+  .nav-mobile .ico{display:block;margin:0;line-height:0}
+  .nav-mobile .ico svg{width:20px;height:20px;display:block}
+  .nav-mobile .nav-label{font-size:11px;line-height:1.15;white-space:nowrap}
+  .nav-mobile .nav-badge{position:absolute;top:1px;right:calc(50% - 23px);
+    min-width:17px;height:17px;padding:0 4px;font-size:10.5px;line-height:1}
+  .wrap{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(74px + env(safe-area-inset-bottom))}
+}
+@media(max-width:420px){
+  .card{padding:12px}
+  .wrap{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  .hero h1{font-size:27px}
+  th,td{padding:6px 5px}
+}
+@media(min-width:700px) and (max-width:899px){
+  .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wrap{max-width:900px}
+}
+
+/* Landscape HP: rel ikon samping kiri, konten dua kolom, pitch lebar. */
+@media(orientation:landscape) and (max-height:520px){
+  .has-shell .nav-mobile{left:0;right:auto;top:0;bottom:0;width:66px;
+    grid-template-columns:1fr;grid-template-rows:repeat(6,1fr);
+    padding:4px 3px calc(4px + env(safe-area-inset-bottom));
+    border-top:0;border-right:1px solid var(--line)}
+  .has-shell .nav-mobile button{min-height:0;padding:3px 1px}
+  .has-shell .nav-mobile .nav-label{font-size:10px}
+  .has-shell .nav-mobile .nav-badge{right:2px;top:2px}
+  .has-shell .topbar,.has-shell .wrap{margin-left:66px}
+  .has-shell .wrap{max-width:none;padding:10px 14px 18px;
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+  .has-shell .wrap>*{min-width:0}
+  .has-shell .wrap>.card{margin-bottom:0}
+  .has-shell .wrap>:not(.card),.has-shell .wrap>.card-wide{grid-column:1/-1}
+  .toast{bottom:16px;left:82px;right:16px}
+  .pitch-editor{padding:12px 8px;gap:10px}
+  .pitch-player{flex:1 1 13%;max-width:150px;padding:6px 4px}
+  .modal{max-height:96dvh}
+}
+
+/* Desktop/tablet lebar: rel navigasi samping penuh + dua kolom. */
+@media(min-width:900px){
+  .has-shell .nav-desktop{position:fixed;left:0;top:0;bottom:0;width:206px;z-index:30;
+    display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;
+    justify-content:flex-start;gap:2px;overflow-y:auto;overflow-x:hidden;
+    background:var(--bg2);border:0;border-right:1px solid var(--line);
+    padding:16px 10px calc(16px + env(safe-area-inset-bottom))}
+  .has-shell .nav-group{display:flex;flex-direction:column;align-items:stretch;
+    background:none;border:0;border-radius:0;padding:0;margin-bottom:10px;gap:1px}
+  .has-shell .nav-group-label{font-size:11px;padding:6px 10px 3px}
+  .has-shell .nav-desktop button{display:flex;flex-direction:row;align-items:center;
+    justify-content:flex-start;gap:9px;min-width:0;min-height:42px;
+    padding:8px 10px;font-size:14px;border-radius:10px;text-align:left}
+  .has-shell .nav-desktop .ico{display:inline-flex;margin:0;line-height:0}
+  .has-shell .nav-desktop .ico svg{width:19px;height:19px}
+  .has-shell .nav-desktop .nav-label{font-size:14px}
+  .has-shell .nav-desktop .nav-badge{position:static;margin-left:auto;
+    min-width:20px;height:20px;padding:0 5px;font-size:11px}
+  .has-shell .topbar,.has-shell .wrap{margin-left:206px}
+  .has-shell .wrap{max-width:1240px;padding:16px 20px 32px;
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  .has-shell .wrap>*{min-width:0}
+  .has-shell .wrap>.card{margin-bottom:0}
+  .has-shell .wrap>:not(.card),.has-shell .wrap>.card-wide{grid-column:1/-1}
+  .card,.card h2{scroll-margin-top:24px}
+  .toast{bottom:24px}
+  .pitch-player{flex:1 1 15%}
+}
+@media(min-width:1500px){
+  .has-shell .wrap{max-width:1380px}
+}
+@media(max-width:899px){
+  .topbar-in{flex-wrap:nowrap}
+  .topbar .grow{flex:1 1 auto;min-width:0}
+  .topbar .clubname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar .small{line-height:1.35}
+  .playbtn{flex:none;width:auto}
+}
