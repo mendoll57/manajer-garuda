@@ -76,5 +76,7 @@ jobs:
         run: node tests/v263.js
       - name: Run V2.7 tests (data Liga 4, kalibrasi nilai pasar)
         run: node tests/v27.js
+      - name: Run V2.8.0 tests (sponsor variatif, negosiasi tombol/dropdown)
+        run: node tests/v280.js
       - name: Check patch whitespace
         run: git diff --check
