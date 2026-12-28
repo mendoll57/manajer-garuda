@@ -777,3 +777,92 @@ input,select{padding:10px 12px;min-height:44px}
   .topbar .small{line-height:1.35}
   .playbtn{flex:none;width:auto}
 }
+
+/* ---- V2.8.1: Kompetisi detail, Kompetisi Lain, Jadwal berkartu ----
+   Klasemen detail GF/GA/GD + marker rectangle berwarna di pinggir
+   nomor posisi; tab Kompetisi Lain berkartu rectangle; Jadwal kartu
+   per pekan. Teks pendukung >=11px, kolom isian tetap 16px. */
+.standings td,.standings th{white-space:nowrap}
+.standings .club-cell{flex-wrap:nowrap;gap:6px;min-width:0}
+.standings .club-cell span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.standings tr.me td{background:var(--accent-dim);font-weight:600}
+.pos-cell{white-space:nowrap}
+.zone-mark{display:inline-block;width:5px;height:16px;border-radius:2px;
+  vertical-align:-3px;margin-right:6px;flex:none}
+.pos-num{display:inline-block;min-width:18px;text-align:right;font-weight:700}
+.champ-star{color:var(--warn);font-size:13px}
+.zone-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;
+  font-size:12.5px;line-height:1.4}
+.zone-legend-item{display:inline-flex;align-items:center;gap:2px}
+.zone-legend .zone-mark{margin-right:5px}
+.form-cell{white-space:nowrap}
+.form-dot{display:inline-flex;align-items:center;justify-content:center;
+  width:17px;height:17px;border-radius:50%;font-size:10.5px;font-weight:800;
+  margin-right:2px;background:var(--surface2);color:var(--muted);
+  border:1px solid var(--line)}
+.form-dot.form-m{color:var(--accent);border-color:var(--accent)}
+.form-dot.form-k{color:var(--danger);border-color:var(--danger)}
+.comp-tabs{margin:0 0 8px}
+.comp-tabs .chip{flex:1 1 140px;text-align:center;justify-content:center}
+.comp-card{padding:0;overflow:hidden}
+.comp-head{display:flex;align-items:center;gap:9px;padding:11px 14px;
+  background:linear-gradient(90deg,var(--comp-color,#22c55e),transparent 130%);
+  color:#fff}
+.comp-ico{display:inline-flex;flex:none}
+.comp-title{font-size:16px;font-weight:800;flex:1;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.comp-status{flex:none;font-size:11.5px;font-weight:800;padding:3px 9px;
+  border-radius:999px;background:rgba(0,0,0,.38);color:#fff;white-space:nowrap}
+.comp-body{padding:12px 14px}
+.comp-meta{margin-bottom:8px}
+.group-mini{border:1px solid var(--line);border-radius:11px;
+  padding:8px 10px;margin-top:10px;background:var(--bg2)}
+.group-mini-head{font-weight:800;font-size:13px;margin-bottom:5px}
+.group-mini-row{display:flex;align-items:center;gap:7px;padding:4px 0;
+  font-size:13.5px;min-width:0}
+.group-mini-row .grow{flex:1;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.match-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;gap:8px;padding:7px 9px;margin-top:6px;
+  border:1px solid var(--line);border-radius:10px;background:var(--bg2);
+  font-size:13.5px}
+.match-row.mine{border-left:4px solid var(--accent);font-weight:700}
+.match-row.next{border-color:var(--warn)}
+.match-team{display:flex;align-items:center;gap:6px;min-width:0}
+.match-team span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.match-team.home{justify-content:flex-end;text-align:right}
+.match-team.away{justify-content:flex-start}
+.match-score{font-size:15px;white-space:nowrap;text-align:center;min-width:52px}
+.match-vs{color:var(--muted);font-size:12.5px}
+.match-note{grid-column:1/-1;text-align:center;font-size:11.5px}
+.schedule-card{padding:12px 14px}
+.schedule-next{border-color:var(--warn)}
+.schedule-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.schedule-comp{font-size:11.5px;font-weight:800;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--accent)}
+.schedule-label{font-weight:800;font-size:15px;flex:1;min-width:0}
+.schedule-date{margin:3px 0 2px}
+.jadwal-filter{margin:10px 0 0}
+@media(max-width:560px){
+  .standings{font-size:12.5px}
+  .standings th,.standings td{padding:6px 4px}
+  .standings .club-badge{width:24px!important;height:24px!important}
+  .match-row{font-size:12.5px;padding:6px 7px;gap:5px}
+  .match-score{min-width:44px;font-size:14px}
+  .comp-body{padding:10px 11px}
+  .comp-head{padding:10px 11px}
+}
+@media(max-width:560px){
+  /* Klasemen portrait: semua kolom inti muat tanpa scroll samping,
+     nama klub ellipsis, Poin tidak terpotong. */
+  .standings{table-layout:fixed;width:100%}
+  .standings th:nth-child(1),.standings td:nth-child(1){width:46px}
+  .standings th:nth-child(3),.standings td:nth-child(3){width:40px}
+  .standings th:nth-child(7),.standings td:nth-child(7),
+  .standings th:nth-child(8),.standings td:nth-child(8),
+  .standings th:nth-child(9),.standings td:nth-child(9){width:31px}
+  .standings th:nth-child(10),.standings td:nth-child(10){width:44px}
+  .standings td{overflow:hidden}
+  .schedule-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:560px){.pos-num{min-width:14px}.zone-mark{margin-right:4px}}
