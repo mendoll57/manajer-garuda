@@ -43,6 +43,14 @@ function finishAndAdvance(state) {
   assert.equal(new Set(state.leagueIds).size, state.leagueIds.length, 'new division has no duplicate clubs');
 }
 
+{
+  const state = career(MG.CLUBS_L3[1].id, 20261299);
+  const expectedMatches = state.fixtures.find((fixture) => fixture.type === 'liga').matches.length;
+  MG.playNextMatchday(state);
+  assert.equal(state.matchdayIndex, 1, 'a playable tier advances its first matchday');
+  assert.equal(state.results.filter((result) => result.type === 'liga').length, expectedMatches, 'all fixtures in the active tier are simulated');
+}
+
 [1, 2, 3].forEach((tier) => {
   const clubs = MG.divisionClubs(tier);
   const chosen = clubs[0];
