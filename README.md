@@ -31,6 +31,52 @@ Mode pratinjau: `index.html?demo=1` langsung membuat karier contoh Persija.
   pemain, bandingkan pemain, grafik arus kas, pratinjau jersey sponsor,
   riwayat transfer, pencapaian manajer.
 
+## Manajer Garuda V2 (rilis inti playable)
+
+Peningkatan terintegrasi di atas sistem existing (tanpa rewrite, data & fitur
+lama dipertahankan):
+
+- **PWA penuh**: `manifest.webmanifest`, service worker offline cache + toast
+  pembaruan (`sw.js`, `js/pwa.js`), meta iOS (`apple-mobile-web-app-capable`,
+  status bar, judul), `viewport-fit=cover`, safe-area, `100dvh`, target sentuh
+  ≥44px, ikon SVG prosedural. Workflow deploy menyalin aset PWA ke Pages.
+- **Responsif semua ukuran**: HP (bottom nav), tablet, dan desktop (nav atas
+  melebar, grid 2-3 kolom, lebar konten bertahap 1020/1180/1280px).
+- **CRUD eksplisit** (`js/crud.js`): create/read/update/delete tervalidasi
+  untuk pemain, staff, metadata klub (override tersimpan di save), dan koleksi
+  generik (berita/arus kas/riwayat transfer/penghargaan), lengkap dengan
+  safeguard (skuat utama ≥14, staff inti tidak bisa dihapus tanpa pengganti,
+  klub liga tidak bisa dihapus). Terlihat sebagai menu **Editor** di game.
+- **Save multi-slot**: 3 slot (slot 1 memakai key lama), ekspor/impor JSON,
+  migrasi save versi lama otomatis ke versi 3 (`MG.migrateSaveData`).
+- **Seed deterministik**: seed dunia bisa diisi saat buat karier; simulasi
+  reproduksibel per seed (termasuk rekomendasi scout, tidak lagi `Math.random`).
+- **Sponsor hanya in-game**: tidak ada sponsor/apparel di onboarding;
+  negosiasi tetap di menu Keuangan setelah karier berjalan.
+- **Dunia latar** (`js/world.js`): klub AI bertransfer antar-mereka selama
+  jendela (kebijakan klub kuat vs klub kecil berbeda), rumor transfer,
+  pergantian pelatih AI, takeover/kesulitan finansial, dan 17 liga/kompetisi
+  dunia (ASEAN, Asia, Eropa, UCL, ACL, Timnas) sebagai koefisien + pemimpin
+  yang bergerak tiap pekan di menu Berita.
+- **Scouting fog-of-war**: rating/potensi pemain lawan samar (`??` / rentang)
+  sampai di-scout; penugasan scout per klub target di menu Transfer
+  mengungkap atribut bertahap mengikuti kualitas Kepala Pemandu Bakat,
+  termasuk deteksi wonderkid.
+- **Laporan laga**: statistik xG/tembakan/penguasaan/pelanggaran/kartu,
+  grafik momentum per 5 menit, momen menit-per-menit, penjelasan hasil.
+
+### Menjalankan & menguji
+
+```bash
+python3 -m http.server 8000   # lalu buka http://localhost:8000
+node tests/competition-smoke.js
+node tests/crud-world.js
+node tests/sim-season.js
+```
+
+Deploy: push ke `main` memicu GitHub Actions → GitHub Pages (aset PWA ikut
+tersalin). Service worker butuh HTTPS atau localhost.
+
 ## Sistem yang jalan
 
 - **Piramida karier Indonesia (branch ekspansi)**: karier dapat dimulai dari 18 klub Super League, 18 Championship, atau 24 peserta Liga Nusantara 2026/27. Tiap tier punya kalender dan skuad AI. Tiga klub promosi/degradasi saat musim berganti; untuk divisi tetangga yang tidak sedang dimainkan, slot pergerakan ditentukan dari kekuatan klub. Liga 4 masih berupa snapshot historis Jatim/Jateng 2025/26 dan belum playable.
@@ -122,15 +168,18 @@ Tidak ada kode yang disalin; algoritma umum diimplementasikan ulang.
 - `js/state.js` — karier, kalender, ekonomi, staff, transfer, dewan, musim
 - `js/ui.js` — seluruh tampilan Bahasa Indonesia
 - `js/utils.js` — RNG ber-seed, format rupiah, Poisson, Elo
-- `tests/sim-season.js` — uji logika 2 musim (`node tests/sim-season.js`)
+- `tests/sim-season.js` — uji musim penuh + transisi musim (`node tests/sim-season.js`)
+- `js/crud.js` — lapisan CRUD tervalidasi + override metadata klub
+- `js/world.js` — dunia latar, transfer AI, scouting fog-of-war, migrasi save
+- `js/pwa.js` + `sw.js` + `manifest.webmanifest` + `icon.svg` — PWA/offline
+- `tests/crud-world.js` — uji CRUD/dunia/migrasi/PWA (`node tests/crud-world.js`)
 - `tests/shots/` — screenshot uji portrait & desktop
 
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
   (hanya inisial + warna).
-- Klub AI tidak melakukan transfer antar-mereka secara aktif; pasar bergerak
-  lewat tawaran ke/dari pemain.
+- ~~Klub AI tidak transfer antar-mereka~~ — selesai di V2 (lihat di atas).
 - Save `localStorage` sekitar 2 MB; ekspor JSON disarankan untuk cadangan.
 - Belum ada: latihan per atribut detail, konferensi pers, timnas, mode
   multiplayer, dan suara.
@@ -150,3 +199,25 @@ Fondasi data baru:
 - Sponsor tidak lagi dipilih saat onboarding; negosiasi dilakukan di menu Keuangan/Komersial dalam karier.
 
 **Catatan:** ekspansi ini masih bertahap. Database klub Liga 4 seluruh provinsi, peserta Eropa per musim, logo berlisensi, tim A/B/C, integrasi semua divisi ke kalender/promosi-degradasi, dan lineup pitch drag/drop belum selesai. Jangan anggap data yang sudah masuk sebagai database dunia sepak bola yang lengkap.
+
+## Roadmap menuju master spec penuh (estimasi jujur)
+
+Estimasi di bawah adalah jam kerja pengembangan fokus (satu developer/agent),
+bukan janji tanggal. Rilis V2 di atas adalah inti playable end-to-end;
+master spec penuh (semua liga dunia playable, timnas penuh, dll.) adalah
+pekerjaan bertahap:
+
+| Fase | Isi | Estimasi |
+|---|---|---|
+| V2 inti (rilis ini) | PWA, CRUD+Editor, multi-slot/migrasi, dunia latar, transfer AI, fog-of-war, responsif | selesai |
+| V2.1 | Live match menit-per-menit (play/pause/speed), highlight modes, heatmap & rating pemain per laga, set-piece taker editor | 8-14 jam |
+| V2.2 | Transfer lanjutan: counter-offer dua arah, klausul sell-on/buy-back, deadline day dramatis, agen & loyalitas | 8-12 jam |
+| V2.3 | Akademi U19/U23 sebagai tim terpisah + kompetisi muda, mentoring, latihan per atribut | 10-16 jam |
+| V2.4 | Kalender visual + cuaca/lapangan/travel fatigue per laga, konferensi pers & media | 8-12 jam |
+| V3 | Timnas playable (pemanggilan, kualifikasi, turnamen), koefisien liga memengaruhi slot Asia secara nyata | 16-24 jam |
+| V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
+
+Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
+Wikipedia dengan rating kalibrasi game; status `real/semi-real/generated`
+dan lisensi logo dibahas di `CREDITS-DATA.md`. Jangan menganggap representasi
+liga dunia latar sebagai database lengkap.
