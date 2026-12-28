@@ -273,14 +273,14 @@ test('Uruguay & Kolombia semusim selesai; Brasil/Chile tetap format biasa', () =
   }
 });
 
-test('guard file V2.6.2: cache-bust 22, SW v3-19, UI Piala Dunia & split, font', () => {
+test('guard file V2.6.2: cache-bust 23, SW v3-20, UI Piala Dunia & split, font', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   const national = fs.readFileSync(path.join(root, 'js/national.js'), 'utf8');
   const validate = fs.readFileSync(path.join(root, '.github/workflows/validate.yml'), 'utf8');
-  assert.match(index, /js\/national\.js\?v=20261228-22/, 'cache-bust 22');
-  assert.match(sw, /manajer-garuda-v3-19/, 'SW v3-19');
+  assert.match(index, /js\/national\.js\?v=20261228-23/, 'cache-bust 23');
+  assert.match(sw, /manajer-garuda-v3-20/, 'SW v3-20');
   assert.match(ui, /function worldCupHtml/, 'UI Piala Dunia ada');
   assert.match(ui, /function splitSeasonHtml/, 'UI Apertura/Clausura ada');
   assert.match(national, /WORLD_CUP_SLOTS/, 'jatah konfederasi terdokumentasi di kode');

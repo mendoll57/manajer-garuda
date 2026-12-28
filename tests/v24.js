@@ -150,10 +150,14 @@ test('Berita: migrasi save lama (kind -> cat, read=true)', () => {
   old.scouting = [{ id: 'sc1', clubId: 'persib', progress: 40, status: 'active', season: 2026, md: 2 }];
   const migrated = MG.migrateSaveData(old);
   assert.ok(migrated);
-  assert.equal(migrated.news[0].cat, 'transfer');
-  assert.equal(migrated.news[1].cat, 'dewan');
-  assert.equal(migrated.news[0].read, true);
-  assert.ok(migrated.news[0].title.length > 0);
+  // V2.7: migrasi menambah berita kalibrasi nilai di depan, jadi cari
+  // berita lama berdasarkan isinya, bukan indeks.
+  const nTransfer = migrated.news.find(n => /Budi pindah/.test(n.body || n.text || ''));
+  const nDewan = migrated.news.find(n => /Dewan memecat/.test(n.body || n.text || ''));
+  assert.equal(nTransfer.cat, 'transfer');
+  assert.equal(nDewan.cat, 'dewan');
+  assert.equal(nTransfer.read, true);
+  assert.ok(nTransfer.title.length > 0);
   assert.deepEqual(migrated.shortlist, []);
   assert.equal(migrated.scouting[0].scope, 'club');
   assert.ok(migrated.divisionPools[4].length === 59, 'pool Liga 4 diperluas ke 59 di save lama');

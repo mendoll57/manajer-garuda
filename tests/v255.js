@@ -167,16 +167,16 @@ test('simulasi semusim setelah swap manual: tidak ada regresi', () => {
   assert.ok(Number.isFinite(state.balance), 'saldo tetap angka valid');
 });
 
-test('guard file fase G: script, cache-bust 22, SW v3-19, UI drag/suara/font', () => {
+test('guard file fase G: script, cache-bust 23, SW v3-20, UI drag/suara/font', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8');
   const validate = fs.readFileSync(path.join(root, '.github/workflows/validate.yml'), 'utf8');
-  assert.match(index, /js\/feedback\.js\?v=20261228-22/, 'feedback.js dimuat cache-bust 22');
+  assert.match(index, /js\/feedback\.js\?v=20261228-23/, 'feedback.js dimuat cache-bust 23');
   assert.ok(index.indexOf('js/feedback.js') < index.indexOf('js/ui.js'),
     'feedback.js dimuat sebelum ui.js');
-  assert.match(sw, /manajer-garuda-v3-19/, 'SW v3-19');
+  assert.match(sw, /manajer-garuda-v3-20/, 'SW v3-20');
   assert.match(sw, /js\/feedback\.js/, 'feedback.js masuk precache SW');
   assert.match(validate, /tests\/v255\.js/, 'validate menjalankan v255');
   assert.match(ui, /data-drag-slot/, 'handle drag slot ada di pitch');
