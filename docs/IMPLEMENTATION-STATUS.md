@@ -29,6 +29,7 @@ Branch: `feature/real-world-football-expansion`
 3. England, Italy, Spain and Germany currently have pyramid metadata only. Full season-specific club lists, badges, player squads, rules, calendars and promotion/relegation still need importing.
 4. Additional countries/leagues are specified but not yet populated as playable competitions.
 5. Liga 4's 95-club snapshot (69 Jatim + 26 Jateng, season 2025/26) is data-only and is not yet a playable tier. A current-season nationwide import and provincial group/playoff rules are required before enabling it.
+6. A/B/C reserve-team structures are specified but not yet wired into the match calendar, registration and promotion rules.
 6. The lineup screen now has a responsive pitch-based editor with player selectors embedded in each position card, effective ratings, and an automatic-XI reset. Drag/drop remains a future enhancement; the selector controls are keyboard- and touch-friendly.
 7. Award calculations currently cover a small core set. Fair play, assists/playmaker, goalkeeper, monthly, manager and continental awards still need dedicated statistics and selection criteria.
 8. Staff skill effects are only partially connected. Each role needs its own weighted skill profile, workload and bounded effect model.
