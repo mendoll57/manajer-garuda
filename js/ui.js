@@ -6,7 +6,7 @@
   var SAVE_KEY = 'manajer-garuda-save-v1';
   var state = null;
   var screen = 'beranda';
-  var draft = { manager: '', difficulty: 'normal', clubId: 'persija' };
+  var draft = { step: 1, manager: '', difficulty: 'normal', clubId: 'persija' };
   var modal = null; // {title, html}
   var transferFilter = 'semua';
 
