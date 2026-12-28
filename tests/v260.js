@@ -191,20 +191,20 @@ test('hadiah Libertadores jauh lebih besar dari Sudamericana', () => {
     MG.ensureCommercial(s).ticketPrices.kontinental, 'tiket kontinental memakai slot existing');
 });
 
-test('guard file V2.6.0: script, cache-bust 21, SW v3-18, UI kontinental', () => {
+test('guard file V2.6.0: script, cache-bust 22, SW v3-19, UI kontinental', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8');
-  assert.match(index, /js\/continental\.js\?v=20261228-21/, 'continental.js dimuat cache-bust 21');
+  assert.match(index, /js\/continental\.js\?v=20261228-22/, 'continental.js dimuat cache-bust 22');
   assert.ok(!/20261228-19/.test(index), 'tidak ada cache-bust lama');
-  assert.match(sw, /manajer-garuda-v3-18/, 'SW v3-18');
+  assert.match(sw, /manajer-garuda-v3-19/, 'SW v3-19');
   assert.match(sw, /js\/continental\.js/, 'continental.js di precache SW');
   assert.match(ui, /continentalCompHtml\('lib'\)/, 'kartu Libertadores di Kompetisi');
   assert.match(ui, /continentalCompHtml\('suda'\)/, 'kartu Sudamericana di Kompetisi');
   assert.match(ui, /zona Copa Libertadores/, 'label zona kualifikasi di klasemen');
   assert.match(ui, /nextContinentalFixture/, 'strip perhatian laga kontinental');
-  assert.ok(!/font-size:\s*(?:[0-9]|1[0-5])px/.test(css), 'tidak ada font CSS <16px');
+  assert.ok(!/font-size:\s*[0-9]px/.test(css), 'tidak ada font CSS <10px (aturan V2.6.3)');
 });
 
 console.log('\nv260: ' + passed + ' tes lulus');

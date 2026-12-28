@@ -45,7 +45,7 @@ test('touch-action manipulation: double-tap tidak nge-zoom, drag pitch tetap non
 test('kolom form 16px: Safari tidak auto-zoom saat fokus mengisi kolom', () => {
   assert.match(css, /input,select,textarea\{font-size:16px/,
     'input/select/textarea eksplisit 16px');
-  assert.ok(!/font-size:\s*(?:[0-9]|1[0-5])px/.test(css), 'tidak ada font CSS <16px');
+  assert.ok(!/font-size:\s*[0-9]px/.test(css), 'tidak ada font CSS <10px (V2.6.3: teks kecil boleh, form tetap 16px)');
   // Inline style di JS juga tidak boleh di bawah 16px.
   const jsDir = path.join(root, 'js');
   fs.readdirSync(jsDir).filter((f) => f.endsWith('.js')).forEach((f) => {
@@ -83,11 +83,11 @@ test('PWA standalone: Add to Home Screen tetap tanpa zoom', () => {
     'kunci skala berlaku juga di mode standalone (meta yang sama)');
 });
 
-test('guard file V2.6.1: cache-bust 21, SW v3-18, tidak ada sisa lama', () => {
-  assert.match(index, /css\/style\.css\?v=20261228-21/, 'CSS cache-bust 21');
-  assert.match(index, /js\/ui\.js\?v=20261228-21/, 'ui.js cache-bust 21');
+test('guard file V2.6.1: cache-bust 22, SW v3-19, tidak ada sisa lama', () => {
+  assert.match(index, /css\/style\.css\?v=20261228-22/, 'CSS cache-bust 22');
+  assert.match(index, /js\/ui\.js\?v=20261228-22/, 'ui.js cache-bust 22');
   assert.ok(!/20261228-19/.test(index), 'tidak ada cache-bust lama');
-  assert.match(sw, /manajer-garuda-v3-18/, 'SW v3-18');
+  assert.match(sw, /manajer-garuda-v3-19/, 'SW v3-19');
   const readme = read('README.md');
   assert.match(readme, /V2\.6\.1 \(UX Mobile & Anti-Zoom Safari\)/, 'README seksi V2.6.1');
   assert.match(readme, /pinch-zoom\s+manual ikut terkunci/, 'README jujur soal pinch-zoom');

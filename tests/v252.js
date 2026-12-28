@@ -226,12 +226,12 @@ test('migrasi save lama: katalog bertambah, karier lama utuh', () => {
   assert.ok(inst.squad.some(p => p.real), 'skuad asli ikut terinstansiasi');
 });
 
-test('guard file fase D: script, cache-bust 21, SW v3-18, zip & workflow', () => {
+test('guard file fase D: script, cache-bust 22, SW v3-19, zip & workflow', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(index, /js\/data-southamerica\.js\?v=20261228-21/, 'data-southamerica dimuat');
+  assert.match(index, /js\/data-southamerica\.js\?v=20261228-22/, 'data-southamerica dimuat');
   assert.ok(!index.includes('20261228-14'), 'cache-bust lama bersih');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /manajer-garuda-v3-18/, 'SW v3-18');
+  assert.match(sw, /manajer-garuda-v3-19/, 'SW v3-19');
   assert.match(sw, /js\/data-southamerica\.js/, 'data-southamerica di precache');
   for (const cc of ['br', 'ar', 'uy', 'cl', 'co'])
     assert.ok(sw.includes('assets/flags/' + cc + '.png'), 'bendera ' + cc + ' di precache');
@@ -244,7 +244,7 @@ test('guard file fase D: script, cache-bust 21, SW v3-18, zip & workflow', () =>
   assert.match(deploy, /v252-assets\.zip/, 'deploy mengekstrak zip v252');
   assert.ok(fs.existsSync(path.join(root, 'v252-assets.zip')), 'v252-assets.zip ada');
   const css = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8');
-  assert.ok(!/font-size:\s*(?:[0-9]|1[0-5])px/.test(css), 'tidak ada font di bawah 16px di CSS');
+  assert.ok(!/font-size:\s*[0-9]px/.test(css), 'tidak ada font di bawah 10px di CSS (aturan V2.6.3)');
 });
 
 console.log('\nV2.5.2 South America tests passed (' + passed + ' tests).');

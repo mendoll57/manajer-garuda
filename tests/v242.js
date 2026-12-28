@@ -1,5 +1,6 @@
 'use strict';
-// Tes V2.4.2: (1) tidak ada font-size <16px di CSS/JS/index,
+// Tes V2.4.2: (1) tidak ada font-size <10px di CSS/JS/index (ambang
+// dilonggarkan V2.6.3 atas permintaan user; kolom form tetap 16px),
 // (2) lapisan storage IndexedDB + migrasi save lama dari localStorage,
 // (3) kompaksi atribut/skill saat simpan + expand saat muat (roundtrip),
 // (4) ukuran save sebelum/sesudah kompaksi.
@@ -33,8 +34,8 @@ let passed = 0;
 const queue = [];
 function test(name, fn) { queue.push([name, fn]); }
 
-// ---------- 1. Guard font minimum 16px ----------
-test('tidak ada font-size <16px di css/index/js', () => {
+// ---------- 1. Guard font minimum (V2.6.3: lantai keterbacaan 10px) ----------
+test('tidak ada font-size <10px di css/index/js (aturan V2.6.3)', () => {
   const files = ['css/style.css', 'index.html']
     .concat(fs.readdirSync(path.join(root, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f));
   const offenders = [];
@@ -48,7 +49,7 @@ test('tidak ada font-size <16px di css/index/js', () => {
     for (const re of patterns) {
       let m;
       while ((m = re.exec(src))) {
-        if (parseFloat(m[1]) < 16) offenders.push(f + ': ' + m[0]);
+        if (parseFloat(m[1]) < 10) offenders.push(f + ': ' + m[0]);
       }
     }
   }
