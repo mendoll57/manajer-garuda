@@ -6,7 +6,8 @@
   var clamp = MG.clamp;
 
   // Double round-robin: putaran pertama metode lingkaran, putaran kedua kandang/tandang dibalik.
-  MG.roundRobin = function (ids) {
+  // legs=1: satu putaran saja (Argentina 30/36 klub, format Apertura).
+  MG.roundRobin = function (ids, legs) {
     var teams = ids.slice();
     if (teams.length % 2) teams.push(null);
     var n = teams.length, rounds = [], arr = teams.slice();
@@ -19,6 +20,7 @@
       rounds.push(round);
       arr.splice(1, 0, arr.pop());
     }
+    if (legs === 1) return rounds;
     var second = rounds.map(function (round) {
       return round.map(function (m) { return [m[1], m[0]]; });
     });

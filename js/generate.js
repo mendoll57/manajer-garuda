@@ -88,7 +88,8 @@
     return null;
   };
   var NAT_HOME = { ID:'IDN', MY:'MAS', TH:'THA', VN:'VIE', SG:'SIN', PH:'PHI', JP:'JPN', KR:'KOR',
-    SA:'KSA', AU:'AUS', EN:'ENG', ES:'ESP', IT:'ITA', DE:'GER', FR:'FRA', NL:'NED', PT:'POR', BE:'BEL' };
+    SA:'KSA', AU:'AUS', EN:'ENG', ES:'ESP', IT:'ITA', DE:'GER', FR:'FRA', NL:'NED', PT:'POR', BE:'BEL',
+    BR:'BRA', AR:'ARG', UY:'URU', CL:'CHI', CO:'COL' };
   MG.homeNatFor = function (countryId) { return NAT_HOME[countryId] || countryId || 'IDN'; };
 
   // Lazy-load data pemain asli per liga (browser saja; Node/test memuat file
@@ -126,6 +127,10 @@
         var rating = clamp(Math.round(rng.gauss(club.strength - 5.5, 4) +
           (age >= 24 && age <= 30 ? 1 : age <= 20 ? -2 : age >= 34 ? -2 : 0)), 48, cap);
         var pot = clamp(rating + (age <= 21 ? rng.int(4, 12) : age <= 25 ? rng.int(1, 6) : rng.int(0, 2)), rating, Math.max(87, cap));
+        // V2.5.2: talenta muda Amerika Selatan berpotensi lebih tinggi
+        // (kolam scout murah berpotensi besar) — bonus potensial transparan.
+        if (club.island === 'Amerika Selatan' && age <= 21)
+          pot = clamp(pot + 2, rating, 90);
         var p = MG.makePlayer(rng, { id: nextId('p'), name: rp.name, pos: rp.pos, role: 'squad', strength: club.strength, homegrown: !foreign });
         p.age = age; p.rating = rating; p.potential = pot; p.nat = nat;
         Object.keys(p.attributes || {}).forEach(function (key) { p.attributes[key] = Math.round(clamp(rng.gauss(rating, 9), 25, 96)); });

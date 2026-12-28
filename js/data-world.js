@@ -303,10 +303,12 @@
 
   var COUNTRY_NAMES = { ID:'Indonesia', MY:'Malaysia', TH:'Thailand', VN:'Vietnam', SG:'Singapura', PH:'Filipina',
     JP:'Jepang', KR:'Korea Selatan', SA:'Arab Saudi', AU:'Australia', EN:'Inggris', ES:'Spanyol', IT:'Italia',
-    DE:'Jerman', FR:'Prancis', NL:'Belanda', PT:'Portugal', BE:'Belgia' };
+    DE:'Jerman', FR:'Prancis', NL:'Belanda', PT:'Portugal', BE:'Belgia',
+    BR:'Brasil', AR:'Argentina', UY:'Uruguay', CL:'Chile', CO:'Kolombia' };
   var REGIONS = { ID:'ASEAN', MY:'ASEAN', TH:'ASEAN', VN:'ASEAN', SG:'ASEAN', PH:'ASEAN',
     JP:'Asia', KR:'Asia', SA:'Asia', AU:'Asia', EN:'Eropa', ES:'Eropa', IT:'Eropa', DE:'Eropa',
-    FR:'Eropa', NL:'Eropa', PT:'Eropa', BE:'Eropa' };
+    FR:'Eropa', NL:'Eropa', PT:'Eropa', BE:'Eropa',
+    BR:'Amerika Selatan', AR:'Amerika Selatan', UY:'Amerika Selatan', CL:'Amerika Selatan', CO:'Amerika Selatan' };
 
   function slug(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 
@@ -425,10 +427,17 @@
   };
   // V2.3: logo asli Wikipedia untuk semua klub katalog (assets/logos/<id>.png);
   // badge prosedural hanya fallback onerror bila file tidak ada/gagal dimuat.
-  MG.hasRealLogo = function (club) { return !!club; };
+  // V2.5.2: klub tanpa logo asli ditandai logoFile:false -> badge prosedural
+  // langsung, tidak berpura-pura punya logo asli.
+  MG.hasRealLogo = function (club) { return !!club && club.logoFile !== false; };
   MG.dataStatusLabel = function (club) {
     if (!club) return '';
     if (club.reserve) return 'Tim B/reserve • tidak bisa promosi • logo asli Wikipedia';
+    if (club.playerData === 'generated')
+      return 'Klub asli • pemain generated (data asli belum tersedia)' +
+        (club.logoFile === false ? ' • badge prosedural (logo asli belum tersedia)' : ' • logo asli Wikipedia');
+    if (club.logoFile === false)
+      return 'Klub & pemain asli Wikipedia • badge prosedural (logo asli belum tersedia)';
     if (club.dataStatus === 'real') return 'Klub, logo & pemain asli (Wikipedia)';
     if (club.dataStatus === 'semi-real') return 'Klub & logo asli Wikipedia • pemain asli bila tersedia';
     return 'Data generated';
@@ -452,7 +461,13 @@
     FR:[['Kylian','Ousmane','Antoine','Aurelien','William','Dayot','Theo','Mike','Marcus','Kingsley','Adrien','Eduardo','Ibrahima','Jules','Warren','Bradley','Michael','Manu','Rayan','Desire'],['Mbappe','Dembele','Griezmann','Tchouameni','Saliba','Upamecano','Hernandez','Maignan','Thuram','Coman','Rabiot','Camavinga','Konate','Kounde','Zaire-Emery','Barcola','Olise','Kone','Cherki','Doue']],
     NL:[['Virgil','Cody','Frenkie','Xavi','Memphis','Denzel','Nathan','Matthijs','Tijjani','Jeremie','Brian','Justin','Ryan','Micky','Quinten','Ian','Bart','Jorrel','Noa','Wout'],['van Dijk','Gakpo','de Jong','Simons','Depay','Dumfries','Ake','de Ligt','Reijnders','Frimpong','Brobbey','Kluivert','Gravenberch','van de Ven','Timber','Maatsen','Verbruggen','Hato','Lang','Weghorst']],
     PT:[['Cristiano','Bruno','Bernardo','Rafael','Ruben','Joao','Vitinha','Diogo','Nuno','Pedro','Francisco','Goncalo','Antonio','Joao','Rui','Nelson','Matheus','Otavio','Diogo','Jose'],['Ronaldo','Fernandes','Silva','Leao','Dias','Felix','Ferreira','Jota','Mendes','Neto','Conceicao','Ramos','Silva','Neves','Patricio','Semedo','Nunes','Monteiro','Dalot','Sa']],
-    BE:[['Kevin','Romelu','Jeremy','Youri','Leandro','Amadou','Timothy','Axel','Koen','Charles','Lois','Johan','Arthur','Maxim','Dodi','Hans','Thomas','Zeno','Matz','Jeremy'],['De Bruyne','Lukaku','Doku','Tielemans','Trossard','Onana','Castagne','Witsel','Casteels','De Ketelaere','Openda','Bakayoko','Theate','De Cuyper','Lukebakio','Vanaken','Meunier','Debast','Sels','Ngoy']]
+    BE:[['Kevin','Romelu','Jeremy','Youri','Leandro','Amadou','Timothy','Axel','Koen','Charles','Lois','Johan','Arthur','Maxim','Dodi','Hans','Thomas','Zeno','Matz','Jeremy'],['De Bruyne','Lukaku','Doku','Tielemans','Trossard','Onana','Castagne','Witsel','Casteels','De Ketelaere','Openda','Bakayoko','Theate','De Cuyper','Lukebakio','Vanaken','Meunier','Debast','Sels','Ngoy']],
+    // Amerika Selatan V2.5.2: pool nama lokal untuk pemain generated/intake.
+    BR:[['Gabriel','Lucas','Matheus','Pedro','Rafael','Thiago','Vinicius','Rodrigo','Felipe','Bruno','Caio','Gustavo','Leonardo','Murilo','Kaio','Endrick','Estêvão','Rayan','Lorran','Vitor'],['Silva','Santos','Oliveira','Souza','Costa','Pereira','Almeida','Ferreira','Rodrigues','Gomes','Martins','Araújo','Ribeiro','Carvalho','Barbosa','Rocha','Dias','Nascimento','Moreira','Teixeira']],
+    AR:[['Santiago','Mateo','Thiago','Benjamín','Lautaro','Joaquín','Valentino','Franco','Enzo','Julián','Alexis','Rodrigo','Leandro','Emiliano','Nahuel','Facundo','Gonzalo','Tomás','Ignacio','Bruno'],['González','Rodríguez','Gómez','Fernández','López','Martínez','Pérez','García','Sánchez','Romero','Sosa','Torres','Álvarez','Ruiz','Ramírez','Flores','Acosta','Benítez','Medina','Herrera']],
+    UY:[['Facundo','Rodrigo','Federico','Mathías','Darwin','Giorgian','Manuel','Nicolás','Brian','Maximiliano','Joaquín','Emiliano','Sebastián','Diego','Lucas','Agustín','Franco','Santiago','Gonzalo','Matías'],['Pereira','Rodríguez','González','Fernández','López','Martínez','García','Pérez','Silva','Sosa','Olivera','Techera','Castro','Rossi','Méndez','Suárez','Varela','Cabrera','Moreira','Pintos']],
+    CL:[['Benjamín','Vicente','Matías','Agustín','Joaquín','Cristóbal','Maximiliano','Lucas','Diego','Felipe','Gabriel','Tomás','Ignacio','Rodrigo','Sebastián','Francisco','Álvaro','Bastián','César','Marcelo'],['González','Muñoz','Rojas','Díaz','Pérez','Soto','Contreras','Silva','Martínez','Sepúlveda','Morales','Rodríguez','López','Fuentes','Valenzuela','Araya','Pizarro','Tapia','Reyes','Gutiérrez']],
+    CO:[['Santiago','Juan','Daniel','Kevin','Jhon','Luis','Carlos','Andrés','Cristian','Yeison','Duván','Rafael','Miguel','Óscar','Johan','Sebastián','Mateo','Samuel','Alejandro','Emerson'],['Rodríguez','Martínez','García','López','González','Hernández','Pérez','Sánchez','Ramírez','Torres','Flórez','Vargas','Castillo','Moreno','Jiménez','Rojas','Díaz','Ortiz','Gutiérrez','Chávez']]
   };
   MG.namePoolFor = function (countryId) { return MG.NAME_POOLS[countryId] || null; };
 

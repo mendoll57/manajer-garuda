@@ -167,6 +167,12 @@
     return pools;
   };
   MG.hasPyramid = function (countryId) { return MG.countryLeagues(countryId).length > 1; };
+  // Spot promosi/degradasi piramida asing per negara (V2.5.2): Brasil 4,
+  // Argentina 2, Eropa 3 (default). Dibaca dari liga tier-1.
+  MG.pyramidSpots = function (countryId) {
+    var top = MG.countryLeagues(countryId).find(function (l) { return l.tier === 1; });
+    return (top && top.relegationSpots) || 3;
+  };
   MG.leagueForTier = function (countryId, tier) {
     return MG.countryLeagues(countryId).find(function (l) { return l.tier === tier; }) || null;
   };
@@ -422,7 +428,10 @@
 
   // Kalender: 34 pekan liga (Agustus-Mei), Piala Indonesia & ASEAN Cup disisipkan.
   MG.buildSeason = function (state, rng) {
-    var rounds = MG.roundRobin(state.leagueIds);
+    // Liga rounds:1 (Argentina 30/36 klub) memakai satu putaran agar
+    // kalender musim tetap masuk akal; liga lain double round-robin.
+    var seasonLeague = MG.leagueById ? MG.leagueById(state.leagueId) : null;
+    var rounds = MG.roundRobin(state.leagueIds, seasonLeague && seasonLeague.rounds === 1 ? 1 : 2);
     var fixtures = [];
     var start = new Date(state.season, 7, 8); // 8 Agustus
     var dayOffsets = [0, 1, 2, 1, 0, 2, 1]; // Jumat/Sabtu/Minggu bervariasi
@@ -1002,9 +1011,9 @@
     var isID = MG.isIndonesia(state);
     var foreignPyramid = !isID && MG.hasPyramid(state.countryId);
     var promoted = isID && state.division > 1 ? table.slice(0, state.division === 4 ? 1 : 3).map(function (t) { return t.id; })
-      : foreignPyramid && state.division === 2 ? MG.promotedFromTable(table, 3) : [];
+      : foreignPyramid && state.division === 2 ? MG.promotedFromTable(table, MG.pyramidSpots(state.countryId)) : [];
     var relegated = isID && state.division < 4 ? table.slice(-(state.division === 3 ? 4 : 3)).map(function (t) { return t.id; })
-      : foreignPyramid && state.division === 1 ? table.slice(-3).map(function (t) { return t.id; }) : [];
+      : foreignPyramid && state.division === 1 ? table.slice(-MG.pyramidSpots(state.countryId)).map(function (t) { return t.id; }) : [];
     var continental = !isID && state.division === 1 && pos <= 4;
     var targetMet = pos <= state.board.targetPos;
     var wageOk = MG.monthlyWageBill(state, state.userClubId) <= state.board.wageBudget * 1.1;
@@ -1072,9 +1081,9 @@
     var isID = MG.isIndonesia(state);
     var foreignPyramid = !isID && MG.hasPyramid(state.countryId);
     var promoted = isID && oldDivision > 1 ? table.slice(0, oldDivision === 4 ? 1 : 3).map(function (x) { return x.id; })
-      : foreignPyramid && oldDivision === 2 ? MG.promotedFromTable(table, 3) : [];
+      : foreignPyramid && oldDivision === 2 ? MG.promotedFromTable(table, MG.pyramidSpots(state.countryId)) : [];
     var relegated = isID && oldDivision < 4 ? table.slice(-(oldDivision === 3 ? 4 : 3)).map(function (x) { return x.id; })
-      : foreignPyramid && oldDivision === 1 ? table.slice(-3).map(function (x) { return x.id; }) : [];
+      : foreignPyramid && oldDivision === 1 ? table.slice(-MG.pyramidSpots(state.countryId)).map(function (x) { return x.id; }) : [];
     var userPromoted = promoted.indexOf(state.userClubId) >= 0;
     var userRelegated = relegated.indexOf(state.userClubId) >= 0;
 
@@ -1106,9 +1115,9 @@
       }
       var pool1 = state.divisionPools[1].slice(), pool2 = state.divisionPools[2].slice();
       var downIds = oldDivision === 1 ? relegated
-        : MG.backgroundTable(rng, pool1).slice(-3).map(function (t) { return t.id; });
+        : MG.backgroundTable(rng, pool1).slice(-MG.pyramidSpots(state.countryId)).map(function (t) { return t.id; });
       var upIds = oldDivision === 2 ? promoted
-        : MG.promotedFromTable(MG.backgroundTable(rng, pool2), 3);
+        : MG.promotedFromTable(MG.backgroundTable(rng, pool2), MG.pyramidSpots(state.countryId));
       state.divisionPools[1] = pool1.filter(function (id) { return downIds.indexOf(id) < 0; }).concat(upIds);
       state.divisionPools[2] = pool2.filter(function (id) { return upIds.indexOf(id) < 0; }).concat(downIds);
       // Instansiasi klub yang belum ada (save lama satu liga / pindahan).

@@ -207,7 +207,7 @@
     var slots = listSlots();
     var saved = slots.some(function (x) { return !x.empty && !x.sacked; });
     var html = '<div class="wrap"><div class="hero"><div class="logo">' + ic('shield',44) + ic('ball',44) + '</div>' +
-      '<h1>Manajer Garuda</h1><p class="muted">Simulasi manajer klub Indonesia, ASEAN, Asia &amp; Eropa.<br>Pilih mode, negara, liga, lalu klub Anda.</p></div>';
+      '<h1>Manajer Garuda</h1><p class="muted">Simulasi manajer klub Indonesia, ASEAN, Asia, Eropa &amp; Amerika Selatan.<br>Pilih mode, negara, liga, lalu klub Anda.</p></div>';
     if (saved && draft.step === 1) {
       html += '<div class="card"><h2>Karier tersimpan (3 slot)</h2>' + slots.map(function (x) {
         if (x.empty) return '<p class="small muted">Slot ' + x.slot + ' — kosong</p>';
@@ -235,7 +235,7 @@
         [1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (draft.slot === n ? ' selected' : '') + '>Slot ' + n + '</option>'; }).join('') +
         '</select><button class="btn mt" data-act="draft-next">Lanjut: Pilih Negara</button>';
     } else if (draft.step === 2) {
-      ['ASEAN', 'Asia', 'Eropa'].forEach(function (region) {
+      ['ASEAN', 'Asia', 'Eropa', 'Amerika Selatan'].forEach(function (region) {
         html += '<h3>' + region + '</h3><div class="clubgrid">' +
           MG.COUNTRIES.filter(function (c) { return c.region === region; }).map(function (c) {
             var leagues = MG.leaguesInCountry(c.id);

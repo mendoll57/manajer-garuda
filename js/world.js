@@ -25,6 +25,9 @@
     { name: 'AFC Champions League Elite', country: 'Asia', leader: 'Al-Ahli', coefficient: 82 },
     { name: 'ASEAN Club Championship', country: 'ASEAN', leader: 'Buriram United', coefficient: 60 },
     { name: 'UEFA Champions League', country: 'Eropa', leader: 'Real Madrid', coefficient: 96 },
+    { name: 'Campeonato Brasileiro Série A', country: 'Brasil', leader: 'Flamengo', coefficient: 86 },
+    { name: 'Liga Profesional Argentina', country: 'Argentina', leader: 'River Plate', coefficient: 83 },
+    { name: 'Copa Libertadores', country: 'Amerika Selatan', leader: 'Flamengo', coefficient: 88 },
     { name: 'Timnas Indonesia', country: 'Internasional', leader: 'Skuad Garuda', coefficient: 66 }
   ];
 
@@ -61,11 +64,11 @@
     'eropa-barat': { label: 'Eropa Barat', countries: ['EN','FR','NL','BE'] },
     'eropa-selatan': { label: 'Eropa Selatan', countries: ['ES','IT','PT'] },
     'eropa-tengah': { label: 'Eropa Tengah', countries: ['DE'] },
+    // V2.5.2: Amerika Selatan terisi katalog nyata (Brasil, Argentina,
+    // Uruguay, Chile, Kolombia) — region scout ini sekarang berfungsi.
+    'amerika-selatan': { label: 'Amerika Selatan', countries: ['BR','AR','UY','CL','CO'] },
     dunia: { label: 'Seluruh Dunia', countries: null }
   };
-  // Amerika Selatan belum ada di katalog negara; region itu jujur kosong
-  // sampai katalognya ditambah (tidak dikarang klubnya).
-  MG.SCOUT_REGIONS['amerika-selatan'] = { label: 'Amerika Selatan (belum ada di katalog)', countries: [] };
   MG.SCOUT_SCOPES = {
     club: { label: 'Klub', weeks: 2, cost: 150e6 },
     league: { label: 'Liga', weeks: 3, cost: 400e6 },
