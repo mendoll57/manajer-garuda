@@ -20,7 +20,9 @@ Branch: `feature/real-world-football-expansion`
 - Made Indonesia tiers 1–3 playable career starts: 18 Super League clubs, 18 Championship clubs and 24 Liga Nusantara clubs each receive generated squads and their own round-robin calendar.
 - Added three-up/three-down movement between tiers 1–3 at season rollover. The user's active division uses its actual season table; adjacent divisions not being actively simulated use deterministic club-strength ranking to fill the movement slots.
 - Added division-aware onboarding, competition labels, board promotion targets, broadcast income and prize money.
-- Added automated Node smoke tests for all three tier career setups, a live Liga Nusantara matchday, persistent division membership, and promotion/relegation in both directions. Latest workflow run passed.
+- Added automated Node smoke tests for all three playable tier career setups, a live Liga Nusantara matchday, persistent division membership, promotion/relegation in both directions, and the historical Liga 4 regional archive boundaries (69 Jatim + 26 Jateng, 2025/26). Latest workflow run passed.
+- Explicitly classify Liga 4 clubs as tier 4 and block accidental career creation from the historical archive until season-specific regional stages and promotion rules are implemented.
+- Updated the GitHub Pages workflow to publish the current `index.html`, `css/`, `js/` and `assets/` source directly instead of unzipping the repository snapshot. This prevents stale ZIP contents from being deployed after future code changes.
 
 ## Not yet complete — do not mistake the catalogs for a finished world database
 
