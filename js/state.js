@@ -511,6 +511,41 @@
     return userReport;
   };
 
+
+  MG.calculateSeasonAwards = function (state, table) {
+    var players = [];
+    Object.keys(state.clubs).forEach(function (clubId) {
+      state.clubs[clubId].squad.forEach(function (p) {
+        players.push({ playerId:p.id, name:p.name, clubId:clubId, goals:p.goals || 0, assists:p.assists || 0, apps:p.apps || 0, minutes:p.minutes || 0, rating:p.rating || 0, yellow:p.yellow || 0 });
+      });
+    });
+    var eligible = players.filter(function (p) { return p.apps > 0; });
+    var top = eligible.slice().sort(function (a,b) { return b.goals-a.goals || b.assists-a.assists; })[0];
+    var best = eligible.slice().sort(function (a,b) {
+      return ((b.goals*2.4)+(b.assists*1.8)+(b.rating*0.6)+(b.apps*0.12)) -
+        ((a.goals*2.4)+(a.assists*1.8)+(a.rating*0.6)+(a.apps*0.12));
+    })[0];
+    var young = eligible.filter(function (p) {
+      var found = state.clubs[p.clubId].squad.find(function (x) { return x.id === p.playerId; });
+      return found && found.age <= 21;
+    }).sort(function (a,b) { return (b.goals+b.assists+b.rating*0.1)-(a.goals+a.assists+a.rating*0.1); })[0];
+    var awards = [];
+    function add(id, winner, value) {
+      if (!winner) return;
+      awards.push({ id:id, season:state.season, winnerId:winner.playerId || winner.clubId || winner.id, winnerName:winner.name || (winner.clubId ? MG.clubData(winner.clubId).name : ''), clubId:winner.clubId || null, value:value || null });
+    }
+    if (table[0]) add('club_champion', { clubId:table[0].id, name:MG.clubData(table[0].id).name });
+    add('golden_boot', top, top && top.goals + ' gol');
+    add('player_of_season', best, best && best.rating + ' rating • ' + best.goals + ' gol • ' + best.assists + ' assist');
+    add('young_player', young, young && young.goals + ' gol • ' + young.assists + ' assist');
+    state.awards = state.awards || [];
+    awards.forEach(function (a) {
+      state.awards.unshift(a);
+      MG.addNews(state, 'Penghargaan ' + a.id.replace(/_/g,' ') + ': ' + a.winnerName + '.', 'good');
+    });
+    return awards;
+  };
+
   MG.endSeason = function (state, rng) {
     state.seasonOver = true;
     var table = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }));
@@ -534,11 +569,25 @@
     scorers.sort(function (a, b) { return b.goals - a.goals; });
     summary.topScorer = scorers[0] || null;
     state.seasonSummary = summary;
+    summary.awards = MG.calculateSeasonAwards(state, table);
     state.history.unshift(summary);
     // Hadiah posisi liga.
     var prize = state.division === 1 ? Math.max(1, 8 - pos * 0.3) * 1e9 : Math.max(0.5, 5 - pos * 0.25) * 1e9;
     state.balance += prize;
     MG.logFinance(state, 'Hadiah posisi akhir liga (peringkat ' + pos + ')', prize);
+    if (targetMet) {
+      var boardBonus = Math.round(Math.max(250e6, Math.min(2.5e9, prize * 0.18)));
+      state.balance += boardBonus;
+      MG.logFinance(state, 'Bonus dewan: target musim tercapai', boardBonus);
+      MG.addNews(state, 'Dewan memberikan bonus ' + MG.fmtRp(boardBonus) + ' karena target musim tercapai.', 'good');
+    }
+    if (state.sponsor && state.sponsor.status === 'active') {
+      var sponsorTargetMet = state.sponsor.target === 'Finis 10 besar' ? pos <= 10 : state.sponsor.target === 'Lolos ke kompetisi kontinental' ? pos <= 3 : true;
+      if (sponsorTargetMet && state.sponsor.bonus > 0) {
+        state.balance += state.sponsor.bonus;
+        MG.logFinance(state, 'Bonus performa sponsor ' + state.sponsor.name, state.sponsor.bonus);
+      }
+    }
     if (!targetMet) state.failedSeasons++; else state.failedSeasons = 0;
     if (state.failedSeasons >= 2) { state.sacked = true; MG.addNews(state, 'Target dewan gagal dua musim beruntun. Anda dipecat.', 'bad'); }
     state.confidence = clamp(state.confidence + (targetMet ? 18 : -16) + (wageOk ? 4 : -6) + (youthOk ? 4 : -3), 0, 100);
