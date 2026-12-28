@@ -47,10 +47,17 @@
       id: opts.id, name: opts.name, pos: opts.pos, age: age,
       rating: rating, potential: pot,
       morale: rng.int(58, 78), fitness: rng.int(82, 100), form: rng.int(55, 75),
-      injury: 0, suspension: 0, yellow: 0,
+      injury: 0, injuryHistory: 0, suspension: 0, yellow: 0,
+      naturalFitness: rng.int(45, 95), personality: rng.pick(['profesional','ambisius','loyal','tenang','kompetitif']),
       contract: rng.int(1, 4), homegrown: !!opts.homegrown, youth: role === 'youth',
-      apps: 0, goals: 0, minutes: 0, wage: 0, value: 0, releaseClause: 0,
-      listed: false, loanFrom: null, loanOption: 0
+      apps: 0, goals: 0, assists: 0, minutes: 0, wage: 0, value: 0, releaseClause: 0,
+      listed: false, loanFrom: null, loanOption: 0,
+      attributes: (function () {
+        var a = {}, groups = MG.PLAYER_ATTRIBUTE_GROUPS || {};
+        Object.keys(groups).forEach(function (g) { groups[g].forEach(function (k) { a[k] = Math.round(clamp(rng.gauss(rating, 10), 25, 95)); }); });
+        return a;
+      })(),
+      positionFamiliarity: (function () { var f = {}; f[opts.pos || 'MF'] = 100; return f; })()
     };
     p.wage = MG.wageFor(p.rating, p.age);
     p.value = MG.valueFor(p);
