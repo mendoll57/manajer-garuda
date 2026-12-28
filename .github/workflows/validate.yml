@@ -69,5 +69,7 @@ jobs:
         run: node tests/v260.js
       - name: Run V2.6.1 tests (UX mobile anti-zoom Safari, nav ramping)
         run: node tests/v261.js
+      - name: Run V2.6.2 tests (Piala Dunia dimainkan, Apertura/Clausura)
+        run: node tests/v262.js
       - name: Check patch whitespace
         run: git diff --check
