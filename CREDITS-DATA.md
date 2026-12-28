@@ -182,15 +182,22 @@ atau PSSI.
   Papua & Maluku 12 (Siwalima mewakili Maluku). Klub tanpa logo/skuad
   asli tetap dimasukkan dengan dummy berlabel atas keputusan user.
   Berlabel `semi-real`, bukan daftar resmi peserta musim berjalan.
-- **Logo asli: 39/59 klub** dari infobox Wikipedia (en, fallback id),
-  maks 128px, model lisensi sama seperti V2.3 (umumnya non-free/fair-use
-  milik klub, takedown -> badge prosedural). 20 klub tanpa gambar
-  infobox memakai badge prosedural/dummy.
-- **Pemain asli: 13/59 klub, 337 pemain** dari template skuad Wikipedia
-  (hanya klub >=15 pemain; PS Kwarta 14 pemain -> generated). Umur
-  diketahui hanya 8/337. Skuad PS Palembang berasal dari seksi
-  "Players (2021)" — snapshot lama. 46 klub lain generated berlabel
-  generated. Rating/atribut tetap model game, bukan data resmi.
+- **Logo asli: 51/59 klub** dari Wikipedia (39 infobox en/id + 12 berkas
+  logo id-Wikipedia ditambah V2.7: KMP Bumara, Harin, Persic Cilegon,
+  Mitra Surabaya, Persipu, Cimahi United, Perslutim, Sylva Kalteng,
+  Kartanegara, Putra Plaosan Martapura, Perseftim, Siwalima), maks
+  128px, model lisensi sama seperti V2.3 (umumnya non-free/fair-use
+  milik klub, takedown -> badge prosedural). 8 klub tanpa berkas logo
+  di Wikipedia/Wikimedia memakai badge prosedural/dummy berlabel.
+- **Pemain asli: 17/59 klub, 417 pemain** dari template skuad Wikipedia
+  (V2.7 menambah Persebi Boyolali 25, PS Mojokerto Putra 17, Mangiwang
+  24, PS Kwarta Deli Serdang 14 dengan fill generated untuk kekurangan
+  posisi; ambang skuad asli kini >=12 pemain). Umur diketahui hanya
+  8/417. Skuad PS Palembang berasal dari seksi "Players (2021)" —
+  snapshot lama. Kandidat Celebest (2021, tanpa posisi) dan redirect
+  PS Bangka/Mitra Surabaya ke klub lain sengaja tidak dipakai.
+  42 klub lain generated berlabel generated. Rating/atribut tetap
+  model game, bukan data resmi.
 
 ## V2.4.2 — Ekonomi, komersial, dan penyimpanan (28 Des 2026)
 

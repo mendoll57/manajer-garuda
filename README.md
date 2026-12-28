@@ -863,18 +863,55 @@ auto zoom".
   bisa diuji headless; yang terverifikasi meta/CSS/computed style
   penyebabnya, dan pinch-zoom manual tetap terkunci seperti V2.6.1.
 
+## Manajer Garuda V2.7 (Data Liga 4 + Kalibrasi Nilai Pasar)
+
+- **Logo Liga 4 asli 39→51/59**: 12 logo ditemukan sebagai berkas di
+  Wikipedia bahasa Indonesia (KMP Bumara, Harin, Persic Cilegon, Mitra
+  Surabaya, Persipu, Cimahi United, Perslutim, Sylva Kalteng,
+  Kartanegara, Putra Plaosan Martapura, Perseftim, Siwalima),
+  diverifikasi visual satu per satu, dikemas `v27-assets.zip`.
+  8 klub tetap badge dummy berlabel (Tri Brata Rafflesia, PS Bangka,
+  Wahana, PS HW UMY, PS Kab. Tapin, UHO MZF, Kreasindo Rajawali
+  Sultan, Garuda Muda) karena tidak ada berkas logo di
+  Wikipedia/Wikimedia; logo "PS Bangka Tengah" sengaja tidak dipakai
+  karena klub berbeda.
+- **Skuad Liga 4 asli 13→17/59, 337→417 pemain**: Persebi Boyolali
+  (25, skuad Liga 4 2025-26), PS Mojokerto Putra (17), Mangiwang
+  (24), PS Kwarta Deli Serdang (14, sisanya fill generated) dari
+  template skuad Wikipedia id/en. Kandidat yang ditolak jujur:
+  Celebest (skuad 2021 tanpa posisi), PS Bangka/Mitra Surabaya
+  (halaman redirect ke klub lain). 42 klub tetap generated berlabel.
+  Data baru berlaku untuk karier baru/klub belum terinstansiasi;
+  save berjalan tidak dirusak.
+- **Kalibrasi nilai pasar**: kurva lama `1,5^(rating-60)` membuat
+  bintang rating 90 bernilai ~Rp48 triliun (tidak terjangkau siapa
+  pun). Kurva baru landai `2,6M × e^(0,16×(rating-70))` × faktor
+  umur/potensial/kontrak × skala liga yang dilandaikan (eksponen
+  0,65→0,35): bintang 90 umur 25 di klub elite ≈ Rp260 miliar
+  (terjangkau saldo klub elite ~Rp1,2 triliun, budget AI elite
+  ~Rp196 miliar), rating 75 Indonesia ≈ Rp7,5 miliar, rating 62
+  Liga 4 ≈ Rp400 juta. Harga minta, tawaran AI, klausul/cicilan/
+  bonus V2.5.1 mengikuti nilai baru. Save lama: nilai + klausul
+  rilis dihitung ulang sekali saat migrasi (`valueV27`), saldo dan
+  gaji tidak disentuh.
+- Cache-bust `20261228-23`, cache SW `manajer-garuda-v3-20`, test
+  baru `tests/v27.js` 8/8 + audit UI onboarding Liga 4/Beranda/
+  Skuat/Transfer/Kompetisi portrait 390, landscape 844×390, desktop
+  1280 = 0 masalah. Gap jujur: 8 logo dummy + 42 skuad generated
+  berlabel tetap ada karena sumber publiknya memang tidak ada;
+  nilai pasar tetap model game, bukan data Transfermarkt.
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
   (hanya inisial + warna).
 - ~~Klub AI tidak transfer antar-mereka~~ — selesai di V2 (lihat di atas).
 - Save `localStorage` sekitar 2 MB; ekspor JSON disarankan untuk cadangan.
-- Sisa gap jujur setelah V2.6.2: Piala Dunia format adaptasi 32 tim
+- Sisa gap jujur setelah V2.7: Piala Dunia format adaptasi 32 tim
   (bukan 48) dan Apertura/Clausura adaptasi paruh musim (bukan format
-  zona/playoff asli), Liga 4 masih 20 logo dummy dan 46 skuad
-  generated berlabel, nilai pasar pemain rating sangat tinggi masih
-  eksponensial sehingga bintang top praktis tidak terjangkau. Belum
-  ada mode multiplayer.
+  zona/playoff asli), Liga 4 masih 8 logo dummy dan 42 skuad
+  generated berlabel (sumber publik tidak ada), nilai pasar model
+  game yang sudah dikalibrasi landai. Belum ada mode multiplayer.
 
 
 ## Ekspansi real-world (branch pengembangan)
@@ -918,7 +955,7 @@ pekerjaan bertahap:
 | V2.6.1 | UX mobile & anti-zoom Safari: viewport dikunci, touch-action manipulation, kolom form 16px, nav bawah ramping 136px→~102px | selesai |
 | V2.6.2 | Piala Dunia dimainkan (32 tim adaptasi, grup + knockout, dunia latar bila tidak lolos), Apertura/Clausura Argentina/Uruguay/Kolombia + Final Liga | selesai |
 | V2.6.3 | Redesign total hybrid landscape/portrait (nav portrait satu baris, rel samping landscape/desktop, dua kolom, tipografi padat 11–15px, form tetap 16px anti-zoom) + perbaikan scroll-jump | selesai |
-| V2.7 (usulan) | Lengkapi data Liga 4 (20 logo dummy + 46 skuad generated), kalibrasi ulang nilai pasar bintang top yang masih eksponensial, update skuad musim berjalan | 8–14 jam + kurasi data |
+| V2.7 | Lengkapi data Liga 4 (logo asli 51/59, skuad asli 17/59), kalibrasi ulang nilai pasar bintang top | selesai |
 | V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
