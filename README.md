@@ -7,8 +7,8 @@ kalibrasi realistis, staff seperti klub asli, ekonomi masuk akal, taktik berdamp
 ## Cara main
 
 Buka `index.html` langsung di browser (HP portrait nyaman, desktop juga).
-Tidak perlu internet, akun, atau instalasi. Save otomatis di `localStorage`
-perangkat; ada tombol ekspor save JSON di Beranda.
+Tidak perlu internet, akun, atau instalasi. Save otomatis di IndexedDB
+perangkat (save lama dari localStorage dimigrasi otomatis); ada tombol ekspor save JSON di Beranda.
 
 Alur: buat karier bertahap (mode → negara → liga → klub, plus nama manajer,
 kesulitan, seed, slot) → kelola
@@ -239,6 +239,62 @@ tersalin). Service worker butuh HTTPS atau localhost.
   lalu `v24-assets.zip`. Cache-bust `20261228-10`, cache SW
   `manajer-garuda-v3-7`.
 
+## Manajer Garuda V2.4.2 (Fase A: UI 16px, save IndexedDB, ekonomi & komersial, dewan adil)
+
+- **Teks minimum 16px + anti-offside**: semua teks terbaca (body, label,
+  badge, chip, nav, tabel, tombol, input, modal, pitch, heatmap, inisial
+  badge prosedural) minimum 16px; nav HP menjadi grid 3×2 berlabel agar
+  muat di 320px, tabel wrap/kolom sekunder sembunyi di HP, pitch pemain
+  wrap 3 per baris. Diaudit headless di 320/360/390/768/1024/1440px
+  (overflow + computed font-size) di semua layar utama.
+- **Save pindah ke IndexedDB** (`js/storage.js`): akar masalah toast
+  "Penyimpanan gagal" adalah save 2–3,5 MB di localStorage berkuota
+  ~5 MB. Save lama dimigrasi otomatis dan terverifikasi sebelum key lama
+  dibersihkan; localStorage hanya fallback. Save di-debounce, status
+  "Tersimpan/Menyimpan…" di topbar, toast error tidak spam. Atribut
+  pemain/skill staff dikompaksi saat simpan (save ~42% lebih kecil:
+  Persija 2,04→1,19 MB, Arsenal 1,21→0,71 MB, PSMP 3,53→2,04 MB);
+  ekspor JSON tetap format penuh, save lama tetap terbaca.
+- **Rebalance ekonomi**: gaji/nilai/staff diskalakan sublinear terhadap
+  financeScale (gaji Arsenal tidak lagi ratusan miliar/bulan), lantai
+  operasional `Math.max(0.5, …)` dihapus, perjalanan tandang & hadiah
+  diskalakan divisi, hak siar per divisi (Liga 4 dapat bagian kecil
+  nyata), saldo awal menutup ±4 bulan gaji+ops. Simulasi musim pasif
+  slot terisi untuk 12 klub representatif (ID1 besar/kecil, ID2, ID3,
+  Liga 4, Arsenal, divisi 2 Eropa, ASEAN, Jepang) tidak berakhir minus
+  dalam. Save lama: gaji diskalakan ulang sekali, saldo minus dalam
+  direstrukturisasi dewan sekali agar bisa pulih.
+- **Slot komersial multi-slot** (`js/commercial.js`): sponsor utama,
+  lengan, punggung/kit latihan, apparel/kit manufacturer, naming rights
+  stadion, sponsor akademi — masing-masing penawaran brand fiktif,
+  negosiasi 75–130%, durasi, bonus target, 4 termin/musim proporsional
+  panjang musim, berita tanda tangan/kedaluwarsa, pengingat slot kosong
+  di strip perhatian. Sponsor/apparel/tiket lama termigrasi ke struktur
+  baru tanpa kehilangan kontrak aktif.
+- **Merchandise aktif + tiket per kompetisi**: strategi harga merch
+  terjangkau/standar/premium, deal apparel menaikkan penjualan, pemain
+  bintang berpengaruh; harga tiket liga/piala/Asia-Kontinental terpisah
+  dengan okupansi elastis; tiket musiman dijual di awal musim sebagai
+  pemasukan di muka. Hadiah piala/ASEAN per babak + bonus juara
+  diskalakan financeScale.
+- **Transparansi keuangan**: proyeksi bulanan pemasukan vs pengeluaran,
+  peringatan proyeksi minus + saran konkret, panduan singkat pertama
+  kali masuk Keuangan, pinjaman dewan sekali semusim (kepercayaan -12,
+  dibayar 110% musim depan) sebagai pemulihan saldo minus.
+- **Kepercayaan dewan adil**: hasil laga dinilai terhadap ekspektasi
+  lawan (Elo + kandang/tandang), posisi vs target dievaluasi berkala
+  tiap 4 pekan + tren 5 laga, keuangan komponen terpisah, target dewan
+  realistis per kekuatan klub di semua divisi, boardPatience benar arah
+  (mudah = sabar), peringatan reset saat pulih, pemecatan hanya setelah
+  tekanan berkelanjutan. Rincian perubahan confidence tampil di Karier.
+  Save lama: target dihitung ulang + lantai pemulihan confidence.
+- **Quick wins**: tombol Beli/Pinjam langsung dari shortlist scout,
+  region scout kosong (Amerika Selatan) disembunyikan sampai katalognya
+  ada, panduan keuangan pertama kali.
+- Cache-bust `20261228-11`, cache SW `manajer-garuda-v3-8`, test baru
+  `tests/v242.js` (font guard, storage/migrasi, kompaksi, slot
+  komersial, tiket/merch, balance ekonomi, confidence).
+
 ## Sistem yang jalan
 
 - **Piramida karier Indonesia (branch ekspansi)**: karier dapat dimulai dari 18 klub Super League, 18 Championship, atau 24 peserta Liga Nusantara 2026/27. Tiap tier punya kalender dan skuad AI. Tiga klub promosi/degradasi saat musim berganti; untuk divisi tetangga yang tidak sedang dimainkan, slot pergerakan ditentukan dari kekuatan klub. Sejak V2.4.1 Liga 4 playable pool penuh (59 klub, 4 grup regional); snapshot historis Jatim/Jateng 2025/26 tetap disimpan sebagai arsip.
@@ -376,10 +432,13 @@ pekerjaan bertahap:
 | V2.2 | Katalog negara/liga/klub, onboarding bertahap, badge prosedural, mode Sandbox/Normal/Story, rating manajer & tawaran kerja | selesai |
 | V2.3 | Logo asli Wikipedia semua klub katalog, bendera negara, divisi kedua Eropa playable (promosi/degradasi, tim B/Jong tidak bisa promosi), pemain asli Wikipedia per liga, fix update service worker | selesai |
 | V2.4 | Liga 4 Indonesia playable, UI/UX redesign (nav 5 tab, perhatian, tokens), Berita inbox berkategori, scouting klub/liga/negara/region/dunia | selesai |
-| V2.5a | Transfer lanjutan: counter-offer dua arah, klausul sell-on/buy-back, deadline day dramatis, agen & loyalitas | 8-12 jam |
-| V2.5 | Akademi U19/U23 sebagai tim terpisah + kompetisi muda, mentoring, latihan per atribut | 10-16 jam |
-| V2.6 | Kalender visual + cuaca/lapangan/travel fatigue per laga, konferensi pers & media | 8-12 jam |
-| V3 | Timnas playable (pemanggilan, kualifikasi, turnamen), koefisien liga memengaruhi slot Asia secara nyata | 16-24 jam |
+| V2.4.2 (Fase A) | UI min 16px/anti-overflow, IndexedDB save, rebalance ekonomi, slot komersial multi-slot, dewan adil | selesai |
+| V2.5.0 (Fase B) | Akademi U19/U23 + kompetisi muda, mentoring, latihan per atribut | berikutnya |
+| V2.5.1 (Fase C) | Transfer lanjutan: counter-offer, sell-on/buy-back, cicilan, agen, deadline day | bertahap |
+| V2.5.2 (Fase D) | Liga Amerika Selatan playable (Brasil & Argentina minimal), region scout terisi | bertahap |
+| V2.5.3 (Fase E) | Timnas Indonesia playable: pemanggilan, kualifikasi, turnamen ASEAN/AFC | bertahap |
+| V2.5.4 (Fase F) | Konferensi pers/media, cuaca/lapangan/travel fatigue transparan | bertahap |
+| V2.5 (Fase G) | Drag-and-drop pitch, suara/haptic, audit UI ulang, polish penutup | bertahap |
 | V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari

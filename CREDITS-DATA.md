@@ -191,3 +191,14 @@ atau PSSI.
   diketahui hanya 8/337. Skuad PS Palembang berasal dari seksi
   "Players (2021)" — snapshot lama. 46 klub lain generated berlabel
   generated. Rating/atribut tetap model game, bukan data resmi.
+
+## V2.4.2 — Ekonomi, komersial, dan penyimpanan (28 Des 2026)
+
+- Brand sponsor/apparel/stadion/akademi di slot komersial adalah nama
+  fiktif buatan game (sebagian memakai katalog sponsor fiktif yang sudah
+  ada); tidak ada afiliasi dengan perusahaan nyata.
+- Nilai kontrak, gaji, hak siar, hadiah, dan harga tiket adalah kalibrasi
+  game yang diskalakan dari `financeScale` liga, bukan data keuangan
+  klub nyata.
+- Save kini disimpan di IndexedDB perangkat; save lama dari
+  localStorage dimigrasi otomatis. Tidak ada data yang dikirim ke server.
