@@ -86,15 +86,18 @@ test('tipografi padat ala game manajer, ringan tanpa aset baru', () => {
   assert.match(block, /table\{font-size:13\.5px\}/, 'tabel padat 13.5px');
   assert.match(block, /\.small\{font-size:13px|small,\.small\{font-size:13px/,
     'teks pendukung 13px');
-  assert.ok(!/url\(|@import|backdrop-filter/.test(block),
+  // V2.9.0: satu-satunya url() yang diizinkan adalah chevron SVG
+  // data-URI dropdown (ringan, tanpa aset eksternal).
+  assert.ok(!/@import|backdrop-filter/.test(block) &&
+    (block.match(/url\((?!\"data:image\/svg\+xml)/g) || []).length === 0,
     'tanpa aset gambar/font/blur berat di lapisan redesign');
 });
 
 test('guard file V2.6.3: cache-bust 23, SW v3-20, README, workflow', () => {
-  assert.match(index, /css\/style\.css\?v=20261228-28/, 'CSS cache-bust 23');
-  assert.match(index, /js\/ui\.js\?v=20261228-28/, 'ui.js cache-bust 23');
+  assert.match(index, /css\/style\.css\?v=20261229-29/, 'CSS cache-bust 23');
+  assert.match(index, /js\/ui\.js\?v=20261229-29/, 'ui.js cache-bust 23');
   assert.ok(!/20261228-21/.test(index), 'tidak ada cache-bust lama');
-  assert.match(sw, /manajer-garuda-v3-25/, 'SW v3-20');
+  assert.match(sw, /manajer-garuda-v3-26/, 'SW v3-20');
   const readme = read('README.md');
   assert.match(readme, /V2\.6\.3 \(Redesign Total Hybrid/, 'README seksi V2.6.3');
   assert.match(readme, /teks ga harus 16px/, 'README mencatat aturan baru user');

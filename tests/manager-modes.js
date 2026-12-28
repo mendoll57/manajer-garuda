@@ -201,7 +201,7 @@ test('onboarding tidak memuat sponsor; aset V2.2 terhubung', () => {
     'onboarding bertahap mode/negara/liga');
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.ok(index.includes('js/data-world.js') && index.includes('js/manager.js'));
-  assert.ok(/20261228-([8-9]|\d{2,})/.test(index), 'cache-bust di atas V2.2 v7');
+  assert.ok(/2026122[89]-([8-9]|\d{2,})/.test(index), 'cache-bust di atas V2.2 v7');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.ok(sw.includes('js/data-world.js') && sw.includes('js/manager.js'));
   assert.ok(/manajer-garuda-v3-([5-9]|\d{2,})/.test(sw), 'cache SW di atas V2.2 v3-4');

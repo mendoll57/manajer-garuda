@@ -176,7 +176,7 @@ test('SW update fix: skipWaiting + clients.claim + network-first index', () => {
   assert.ok(sw.includes("e.request.mode === 'navigate'"), 'network-first navigasi/index');
   assert.ok(sw.includes('js/data-lower.js'), 'data-lower di-precache');
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.ok(/20261228-([8-9]|\d{2,})/.test(index), 'cache-bust di atas -7');
+  assert.ok(/2026122[89]-([8-9]|\d{2,})/.test(index), 'cache-bust di atas -7');
   assert.ok(index.includes('js/data-lower.js'), 'data-lower dimuat index');
   const pwa = fs.readFileSync(path.join(root, 'js/pwa.js'), 'utf8');
   assert.ok(pwa.includes('controllerchange'), 'reload sekali saat SW baru mengambil alih');
