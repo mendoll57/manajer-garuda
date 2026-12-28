@@ -27,21 +27,32 @@
     if (division === 3) return (MG.CLUBS_L3 || []).slice();
     return [];
   };
-  MG.divisionName = function (division) { return ({1:'Super League',2:'Championship',3:'Liga Nusantara'})[division] || 'Kompetisi'; };
+  MG.divisionName = function (division) { return ({1:'Super League',2:'Championship',3:'Liga Nusantara',4:'Liga 4'})[division] || 'Kompetisi'; };
+  MG.indonesiaL4Groups = function (season) {
+    return (MG.INDONESIA_L4_GROUPS || []).filter(function (group) { return !season || group.season === season; }).map(function (group) {
+      return { id:group.id, season:group.season, tier:group.tier, region:group.region, name:group.name,
+        clubs:group.clubIds.map(function (id) { return MG.clubData ? MG.clubData(id) : MG.allClubData()[id]; }).filter(Boolean),
+        source:group.source, sourceUrl:group.sourceUrl, verificationStatus:group.verificationStatus };
+    });
+  };
   MG.clubDivision = function (clubId) {
     if (MG.CLUBS_L1.some(function (club) { return club.id === clubId; })) return 1;
     if (MG.CLUBS_L2.some(function (club) { return club.id === clubId; })) return 2;
     if ((MG.CLUBS_L3 || []).some(function (club) { return club.id === clubId; })) return 3;
-    return 1;
+    if ((MG.CLUBS_L4 || []).some(function (club) { return club.id === clubId; })) return 4;
+    return null;
   };
 
   // Buat karier baru. Sponsor dinegosiasikan setelah karier berjalan.
   MG.newCareer = function (opts) {
+    var startingDivision = MG.clubDivision(opts.clubId);
+    if (!startingDivision) throw new Error('Klub tidak ditemukan dalam data kompetisi yang didukung.');
+    if (startingDivision === 4) throw new Error('Liga 4 masih berupa arsip historis regional 2025/26 dan belum tersedia sebagai mode karier.');
     var rng = new MG.RNG(opts.seed || Math.floor(Math.random() * 1e9));
     var state = {
       version: 1, seed: rng.s, nextId: 1,
       manager: opts.manager || 'Bos', difficulty: opts.difficulty || 'normal',
-      userClubId: opts.clubId, season: 2026, division: MG.clubDivision(opts.clubId),
+      userClubId: opts.clubId, season: 2026, division: startingDivision,
       matchdayIndex: 0, balance: 0, confidence: 70, warnings: 0, failedSeasons: 0,
       clubs: {}, leagueIds: [], fixtures: [], results: [], cup: null, asean: null,
       staff: null, staffMarket: [], freeAgents: [], news: [], history: [], retiredPlayers: [], awards: [],
