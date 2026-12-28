@@ -440,3 +440,57 @@ details summary{font-size:16px;line-height:1.4}
 .nav-mobile .ico{display:block;margin:0 auto 2px;width:fit-content}
 .nav-mobile .nav-badge{top:-10px;right:-20px}
 .kpi .k{overflow-wrap:normal;word-break:normal}
+
+/* ---- V2.4.3: anti-overlap (teks tidak tertutup elemen lain) ----
+   Badge nav inline (bukan melayang), toast bar ramping di tepi bawah,
+   header modal + CTA sticky di dalam modal, topbar tidak sticky agar
+   tidak menutupi konten saat scroll, kolom pertama tabel tidak sticky. */
+.topbar{position:static}
+.nav button{display:flex;align-items:center;justify-content:center;gap:6px}
+.nav-label{line-height:1.2}
+.nav-badge{position:static;flex:none;min-width:26px;height:26px;padding:0 7px;
+  display:inline-flex;align-items:center;justify-content:center;border-radius:999px}
+.nav-mobile button{display:grid;grid-template-areas:"ico ico" "label badge";
+  grid-template-columns:auto auto;justify-content:center;align-content:center;
+  column-gap:6px;row-gap:2px;min-height:60px}
+.nav-mobile .ico{grid-area:ico;margin:0 auto}
+.nav-mobile .nav-label{grid-area:label}
+.nav-mobile .nav-badge{grid-area:badge}
+@media(min-width:900px){
+  .nav-desktop{position:sticky;top:0;z-index:30}
+  .nav-desktop button{flex-direction:row}
+  .nav-desktop .ico{display:inline-flex;margin:0}
+}
+.toast{left:12px;right:12px;transform:none;max-width:none;text-align:center;
+  bottom:calc(152px + env(safe-area-inset-bottom));padding:10px 14px;
+  pointer-events:none;line-height:1.4}
+@media(min-width:900px){
+  .toast{left:auto;right:24px;bottom:24px;width:min(440px,calc(100vw - 48px))}
+}
+.modal{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.modal-head{position:sticky;top:0;z-index:2;background:var(--bg2);
+  padding:14px 16px 10px;border-bottom:1px solid var(--line);flex:none}
+.modal-head-row{flex-wrap:nowrap;align-items:center}
+.modal-title{flex:1 1 auto;min-width:0}
+.modal-close{flex:none;width:auto}
+.modal-body{overflow-y:auto;overflow-x:hidden;padding:16px;
+  padding-bottom:calc(16px + env(safe-area-inset-bottom));min-height:0}
+.modal-footer{flex:none;background:var(--bg2);
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line)}
+.tablewrap td:first-child,.tablewrap th:first-child{position:static}
+.attention-item{flex-wrap:nowrap}
+.attention-item .grow{min-width:0}
+.sheet-item span{min-width:0}
+.contract-card{border-color:var(--warn)}
+.contract-row{align-items:flex-start;flex-wrap:wrap}
+.contract-actions{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 220px}
+.contract-actions .btn{flex:1 1 150px;width:auto}
+@media(max-width:560px){
+  .contract-actions{flex-basis:100%}
+  .modal{max-height:94dvh}
+  .wrap{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+}
+.contract-actions .btn:first-child{flex:2 1 160px}
+.contract-actions .btn:last-child{flex:1 1 100px}
+.kpi .k{overflow-wrap:anywhere}
