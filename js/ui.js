@@ -95,7 +95,7 @@
   var NAV = [
     ['beranda', 'home', 'Beranda'], ['skuat', 'users', 'Skuat'], ['taktik', 'tactics', 'Taktik'],
     ['staff', 'briefcase', 'Staff'], ['transfer', 'transfer', 'Transfer'], ['keuangan', 'wallet', 'Keuangan'],
-    ['kompetisi', 'trophy', 'Kompetisi'], ['jadwal', 'calendar', 'Jadwal'], ['fasilitas', 'building', 'Fasilitas'],
+    ['kompetisi', 'trophy', 'Kompetisi'], ['penghargaan', 'award', 'Penghargaan'], ['jadwal', 'calendar', 'Jadwal'], ['fasilitas', 'building', 'Fasilitas'],
     ['berita', 'news', 'Berita']
   ];
   function renderShell(content) {
@@ -600,6 +600,20 @@
     return html;
   }
 
+  function viewPenghargaan() {
+    var awards = state.awards || [];
+    var current = awards.filter(function (a) { return a.season === state.season; });
+    var html = '<div class="card"><div class="flex"><img src="assets/trophies/generic-cup.svg" width="64" height="76" alt="Piala kompetisi"><div class="grow"><h2>Penghargaan &amp; Hall of Fame</h2><p class="small muted">Penghargaan pemain dan klub disimpan lintas musim.</p></div></div>' +
+      (current.length ? current.map(function (a) {
+        return '<div class="flex" style="padding:12px 0;border-top:1px solid var(--line)"><div class="grow"><b>' + esc((a.id || '').replace(/_/g,' ').toUpperCase()) + '</b><div class="small muted">' + esc(a.winnerName) + (a.value ? ' • ' + esc(a.value) : '') + '</div></div><span class="badge">' + a.season + '</span></div>';
+      }).join('') : '<p class="muted mt">Penghargaan musim ini akan diumumkan setelah musim berakhir.</p>') + '</div>' +
+      '<div class="card"><h3>Arsip Penghargaan</h3>' +
+      (awards.length ? awards.map(function (a) {
+        return '<div class="flex" style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="grow"><b>' + esc((a.id || '').replace(/_/g,' ')) + '</b><div class="small muted">' + esc(a.winnerName) + '</div></div><span class="small muted">Musim ' + a.season + '</span></div>';
+      }).join('') : '<p class="muted">Belum ada pemenang yang tercatat.</p>') + '</div>';
+    return html;
+  }
+
   function viewBerita() {
     return '<div class="card"><h2>' + ic('news',20) + ' Berita &amp; Notifikasi</h2>' +
       (state.news.length ? state.news.map(newsHtml).join('') : '<p class="muted">Belum ada berita.</p>') + '</div>';
@@ -640,7 +654,7 @@
     if (!state) { renderStart(); return; }
     var views = {
       beranda: viewBeranda, skuat: viewSkuat, taktik: viewTaktik, staff: viewStaff,
-      transfer: viewTransfer, keuangan: viewKeuangan, kompetisi: viewKompetisi,
+      transfer: viewTransfer, keuangan: viewKeuangan, kompetisi: viewKompetisi, penghargaan: viewPenghargaan,
       jadwal: viewJadwal, fasilitas: viewFasilitas, berita: viewBerita
     };
     renderShell((views[screen] || viewBeranda)());
@@ -777,7 +791,7 @@
 
   // Mode demo untuk pratinjau/uji: ?demo=1 langsung membuat karier contoh.
   if (/[?&]demo=1/.test(location.search) && !load()) {
-    state = MG.newCareer({ manager: 'Bos', difficulty: 'normal', clubId: 'persija', seed: 20261226, sponsor: MG.SPONSORS[0], apparel: MG.APPAREL[0] });
+    state = MG.newCareer({ manager: 'Bos', difficulty: 'normal', clubId: 'persija', seed: 20261226 });
     save();
   }
   render();
