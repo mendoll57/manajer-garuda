@@ -96,6 +96,27 @@
     ]
   };
 
+  MG.EXTRA_LEAGUE_CATALOG = {
+    FRA:[{tier:1,name:'Ligue 1'},{tier:2,name:'Ligue 2'},{tier:3,name:'Championnat National'}],
+    NED:[{tier:1,name:'Eredivisie'},{tier:2,name:'Eerste Divisie'}],
+    POR:[{tier:1,name:'Primeira Liga'},{tier:2,name:'Liga Portugal 2'},{tier:3,name:'Liga 3'}],
+    BEL:[{tier:1,name:'Belgian Pro League'},{tier:2,name:'Challenger Pro League'}],
+    JPN:[{tier:1,name:'J1 League'},{tier:2,name:'J2 League'},{tier:3,name:'J3 League'}],
+    KOR:[{tier:1,name:'K League 1'},{tier:2,name:'K League 2'}],
+    AUS:[{tier:1,name:'A-League Men'}],
+    KSA:[{tier:1,name:'Saudi Pro League'},{tier:2,name:'First Division League'}],
+    THA:[{tier:1,name:'Thai League 1'},{tier:2,name:'Thai League 2'}],
+    MAS:[{tier:1,name:'Malaysia Super League'},{tier:2,name:'Malaysia A1 Semi-Pro League'}],
+    VIE:[{tier:1,name:'V.League 1'},{tier:2,name:'V.League 2'}],
+    SGP:[{tier:1,name:'Singapore Premier League'}],
+    PHI:[{tier:1,name:'Philippines Football League'}]
+  };
+
+  MG.COMPETITION_TYPE_CATALOG = [
+    'domestic-league','domestic-cup','league-cup','super-cup',
+    'continental-club','international-club','national-team','reserve-league','youth-league','friendly'
+  ];
+
   MG.ASSET_POLICY = {
     preferredSources: ['official-club-media','Wikimedia Commons','Wikidata','clearly-licensed-open-datasets'],
     requireFields: ['sourceUrl','creator','license','attribution','retrievedAt'],
