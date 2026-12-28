@@ -19,7 +19,6 @@
   var live = null; // {report, mode, minute, playing, speed, timer, finished}
   var reducedMotion = false;
   try { reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-  var transferFilter = 'semua';
   var newsFilter = 'semua';
   var scoutScope = 'club';
   var academyTab = 'u19';
@@ -41,6 +40,10 @@
   var marketFilters = { q: '', pos: 'semua', status: 'semua', countryId: 'semua',
     leagueId: 'semua', ageMin: '', ageMax: '', minRating: '', minPotential: '',
     maxValue: '', sort: 'rating', page: 1 };
+  // V2.9.1: filter halaman Scouting sendiri (fokus pemain muda).
+  var scoutFilters = { q: '', pos: 'semua', ageMax: '23', minPotential: '',
+    countryId: 'semua', region: 'semua', leagueId: 'semua', clubId: 'semua',
+    sort: 'potensi', page: 1 };
   var jadwalFilter = 'semua';
   var nationalPos = '';
   var nationalQ = '';
@@ -495,14 +498,15 @@
   // ---------- Kerangka utama ----------
   var NAV = [
     ['beranda', 'home', 'Beranda'], ['skuat', 'users', 'Skuat'], ['akademi', 'sprout', 'Akademi'], ['taktik', 'tactics', 'Taktik'],
-    ['staff', 'briefcase', 'Staff'], ['transfer', 'transfer', 'Transfer'], ['keuangan', 'wallet', 'Keuangan'],
+    ['staff', 'briefcase', 'Staff'], ['transfer', 'transfer', 'Transfer'],
+    ['scouting', 'search', 'Scouting'], ['marketplace', 'tag', 'Marketplace'], ['keuangan', 'wallet', 'Keuangan'],
     ['kompetisi', 'trophy', 'Kompetisi'], ['penghargaan', 'award', 'Penghargaan'], ['jadwal', 'calendar', 'Jadwal'], ['fasilitas', 'building', 'Fasilitas'],
     ['berita', 'news', 'Berita'], ['timnas', 'flag', 'Timnas'], ['karier', 'career', 'Karier'], ['editor', 'settings', 'Editor']
   ];
   var NAV_PRIMARY = ['beranda', 'skuat', 'taktik', 'kompetisi', 'berita'];
   var NAV_GROUPS = [
     ['Tim', ['beranda', 'skuat', 'akademi', 'taktik', 'staff']],
-    ['Klub', ['transfer', 'keuangan', 'fasilitas']],
+    ['Klub', ['transfer', 'scouting', 'marketplace', 'keuangan', 'fasilitas']],
     ['Kompetisi', ['kompetisi', 'jadwal', 'penghargaan']],
     ['Karier', ['berita', 'timnas', 'karier', 'editor']]
   ];
@@ -1891,10 +1895,9 @@
 
 
   // ---------- Transfer ----------
-  // V2.8.4: tiga tab — Jelajahi Negara (negara > klub > pemain, Bid/Pinjam
-  // langsung), Marketplace Pemain (filter usia/posisi/status/dll), dan
-  // Negosiasi & Scout (isi lama: negosiasi, klausul, penugasan scout,
-  // shortlist, rekomendasi, bebas transfer, pasar liga, riwayat).
+  // V2.9.1: Transfer tinggal dua tab — Jelajahi Negara (negara > klub >
+  // pemain) dan Negosiasi. Scouting & Marketplace Pemain kini halaman
+  // menu sendiri (viewScouting / viewMarketplacePage).
   function transferTabsHtml() {
     var negCount = 0;
     if (MG.activeNegotiations) {
@@ -1903,8 +1906,8 @@
       }).length;
     }
     return '<div class="chiprow" role="tablist" aria-label="Transfer">' +
-      [['jelajah', 'Jelajahi Negara'], ['marketplace', 'Marketplace Pemain'],
-       ['utama', 'Negosiasi & Scout' + (negCount ? ' (' + negCount + ')' : '')]].map(function (t) {
+      [['jelajah', 'Jelajahi Negara'],
+       ['utama', 'Negosiasi' + (negCount ? ' (' + negCount + ')' : '')]].map(function (t) {
         return '<button class="chip' + (transferTab === t[0] ? ' active' : '') +
           '" data-act="transfer-tab" data-id="' + t[0] + '" role="tab" aria-selected="' +
           (transferTab === t[0]) + '">' + t[1] + '</button>';
@@ -1922,10 +1925,13 @@
       '<br><span class="small muted">Kalender jendela: Awal Musim matchday 0–6 • Paruh Musim matchday 19–24 • ' +
       'sekarang matchday ' + state.matchdayIndex + '. Pemain bebas transfer tetap bisa direkrut saat jendela tutup.' +
       '<br>Dana: ' + MG.fmtRp(state.balance) + ' • Kepala Pemandu Bakat rating ' + fx.scout +
-      (fx.scoutError ? ' (penilaian meleset ±' + fx.scoutError + ')' : ' (penilaian akurat)') + '</span></p></div>';
+      (fx.scoutError ? ' (penilaian meleset ±' + fx.scoutError + ')' : ' (penilaian akurat)') + '</span></p>';
+    html += '<div class="flex mt"><button class="btn secondary" data-act="nav" data-id="scouting">' +
+      ic('search', 18) + ' Scouting Pemain Muda</button>' +
+      '<button class="btn secondary" data-act="nav" data-id="marketplace">' +
+      ic('tag', 18) + ' Marketplace Pemain</button></div></div>';
     html += transferTabsHtml();
-    if (transferTab === 'marketplace') html += viewMarketplace();
-    else if (transferTab === 'utama') html += viewTransferUtama(open, fx);
+    if (transferTab === 'utama') html += viewTransferUtama(open, fx);
     else html += viewBrowse();
     return html;
   }
@@ -2090,7 +2096,7 @@
     var valueOpts = [['', 'Bebas']].concat([1e9, 5e9, 1e10, 2.5e10, 5e10, 1e11, 2.5e11].map(function (v) {
       return [v, '≤ ' + MG.fmtRp(v)];
     }));
-    var html = '<div class="card"><h2>' + ic('tag', 20) + ' Marketplace Pemain</h2>' +
+    var html = '<div class="card"><h3>' + ic('search', 18) + ' Filter Marketplace</h3>' +
       '<p class="small muted mb">Pemain klub aktif di save + bebas transfer. ' +
       'Rating samar sampai di-scout. Pinjaman = usia ≤23 atau daftar jual.</p>' +
       '<div class="staff-filters market-filters">' +
@@ -2147,40 +2153,10 @@
       minPotential: get('market-min-potential'), maxValue: get('market-max-value'),
       sort: get('market-sort') || 'rating', page: 1 };
   }
-  function viewTransferUtama(open, fx) {
+  // V2.9.1: penugasan scout + shortlist + rekomendasi pindah ke
+  // halaman Scouting sendiri (dulu di tab Transfer).
+  function scoutAssignHtml(fx) {
     var html = '';
-    if (MG.activeNegotiations) {
-      var threads = MG.activeNegotiations(state);
-      html += threads.length ? threads.map(negotiationHtml).join('')
-        : '<div class="card"><h2>' + ic('briefcase',20) + ' Negosiasi Berjalan</h2>' +
-          '<p class="small muted">Belum ada negosiasi. Klik Bid pada Jelajahi Negara, Marketplace Pemain, shortlist, atau rekomendasi; ' +
-          'klub penjual bisa menerima, menolak, atau counter-offer sampai 3 putaran.</p></div>';
-      html += clausesHtml();
-      var unhappyList = state.clubs[state.userClubId].squad.filter(function (pl) {
-        return pl.transferRequest || pl.unhappy;
-      });
-      if (unhappyList.length) {
-        html += '<div class="card"><h2>' + ic('alert',20) + ' Pemain Tidak Bahagia / Minta Dijual</h2>' +
-          unhappyList.map(function (pl) {
-            return '<div class="listrow"><div class="grow"><b>' + esc(pl.name) + '</b>' +
-              '<div class="small muted">' + (pl.transferRequest ? 'meminta dijual' : 'tidak bahagia') +
-              ' • loyalitas ' + pl.loyalty + '/100 • moral ' + Math.round(pl.morale) +
-              ' • agen ' + esc(pl.agent.name) + '</div></div>' +
-              '<button class="btn secondary small" data-act="player" data-id="' + pl.id + '">Detail</button></div>';
-          }).join('') + '</div>';
-      }
-    } else if (state.pendingOffer) {
-      html += '<div class="card"><h3>Tawaran Masuk</h3><p>' + esc(state.pendingOffer.buyerName) +
-        ' menawar <b>' + esc(state.pendingOffer.playerName) + '</b> sebesar <b>' +
-        MG.fmtRp(state.pendingOffer.fee) + '</b>.</p>' +
-        '<div class="flex mt"><button class="btn" data-act="accept-offer">Terima</button>' +
-        '<button class="btn secondary" data-act="reject-offer">Tolak</button></div></div>';
-    }
-    html += '<div class="card">';
-    html += '<label>Filter posisi</label><select id="transfer-filter">' +
-      ['semua','GK','DF','MF','FW'].map(function (f) { return '<option value="' + f + '"' + (transferFilter === f ? ' selected' : '') + '>' + (f === 'semua' ? 'Semua posisi' : f) + '</option>'; }).join('') +
-      '</select></div>';
-
     // Scouting V2.4: scope klub/liga/negara/region/dunia + filter.
     if (MG.initWorld) MG.initWorld(state);
     var scoutTasks = (state.scouting || []).slice(-6).reverse();
@@ -2264,28 +2240,128 @@
       return transferRow(p, r.clubId, r.shownRating);
     }).join('') + '</div>';
 
-    html += '<div class="card"><h2>' + ic('tag',20) + ' Pemain Bebas Transfer</h2>' +
-      state.freeAgents.filter(function (p) { return transferFilter === 'semua' || p.pos === transferFilter; })
-        .sort(function (a, b) { return b.rating - a.rating; })
-        .map(function (p) { return transferRow(p, 'free', p.rating); }).join('') + '</div>';
+    return html;
+  }
 
-    var market = [];
-    state.leagueIds.forEach(function (clubId) {
-      if (clubId === state.userClubId) return;
-      state.clubs[clubId].squad.forEach(function (p) {
-        if (transferFilter === 'semua' || p.pos === transferFilter) market.push({ p: p, clubId: clubId });
+  // ---------- V2.9.1: halaman Scouting & Marketplace sendiri ----------
+  function readScoutFilterInputs() {
+    var get = function (id) { var el = document.getElementById(id); return el ? el.value : ''; };
+    scoutFilters = { q: get('scoutf-q').trim(), pos: get('scoutf-pos') || 'semua',
+      ageMax: get('scoutf-age') || '23', minPotential: get('scoutf-pot'),
+      countryId: get('scoutf-country') || 'semua', region: get('scoutf-region') || 'semua',
+      leagueId: get('scoutf-league') || 'semua', clubId: get('scoutf-club') || 'semua',
+      sort: get('scoutf-sort') || 'potensi', page: 1 };
+  }
+  function viewScouting() {
+    var fx = MG.staffEffects(state);
+    if (MG.initWorld) MG.initWorld(state);
+    var f = scoutFilters;
+    var res = MG.youthProspects(state, f);
+    f.page = res.page;
+    var countryOpts = [['semua', 'Semua negara']].concat(
+      MG.browseCountries(state).map(function (c) { return [c.id, c.name]; }));
+    var regionOpts = [['semua', 'Semua wilayah']].concat(
+      Object.keys(MG.SCOUT_REGIONS).filter(function (k) {
+        return MG.SCOUT_REGIONS[k].countries && MG.SCOUT_REGIONS[k].countries.length;
+      }).map(function (k) { return [k, MG.SCOUT_REGIONS[k].label]; }));
+    var leagueOpts = [['semua', 'Semua liga']].concat(MG.LEAGUES.map(function (l) {
+      var c = MG.countryById(l.country);
+      return [l.id, l.name + ' — ' + (c ? c.name : l.country)];
+    }));
+    var clubOpts = [['semua', 'Semua klub aktif'], ['free', 'Bebas Transfer']].concat(
+      Object.keys(state.clubs).filter(function (id) { return id !== state.userClubId; })
+        .map(function (id) { var cd = MG.clubData(id); return [id, cd ? cd.name : id]; })
+        .sort(function (a, b) { return a[1].localeCompare(b[1]); }));
+    var html = '<div class="card"><h2>' + ic('search', 20) + ' Scouting Pemain Muda</h2>' +
+      '<p class="small muted mb">Prospek muda klub aktif di save + bebas transfer, ' +
+      'terurut potensi. Rating samar sampai di-scout (Kepala Pemandu Bakat rating ' + fx.scout +
+      (fx.scoutError ? ', meleset ±' + fx.scoutError : ', akurat') +
+      '). Klub katalog lain dibuka lewat Jelajahi Negara di menu Transfer.</p>' +
+      '<div class="staff-filters market-filters">' +
+      '<label class="grow">Cari nama pemain / klub<span class="flex">' +
+      '<input id="scoutf-q" class="grow" placeholder="cth. wonderkid, Persib..." value="' + esc(f.q) + '">' +
+      '<button class="btn secondary small" data-act="scout-search">Cari</button></span></label>' +
+      marketSelect('scoutf-age', 'Umur maks',
+        [['19', '≤19 th (wonderkid)'], ['21', '≤21 th'], ['23', '≤23 th'], ['25', '≤25 th']], f.ageMax) +
+      marketSelect('scoutf-pos', 'Posisi',
+        [['semua', 'Semua posisi'], ['GK', 'GK'], ['DF', 'DF'], ['MF', 'MF'], ['FW', 'FW']], f.pos) +
+      marketSelect('scoutf-pot', 'Potensi min',
+        [['', 'Bebas'], ['75', '75+'], ['80', '80+'], ['85', '85+'], ['88', '88+']], f.minPotential) +
+      marketSelect('scoutf-country', 'Negara asal klub', countryOpts, f.countryId) +
+      marketSelect('scoutf-region', 'Wilayah', regionOpts, f.region) +
+      marketSelect('scoutf-league', 'Liga asal', leagueOpts, f.leagueId) +
+      marketSelect('scoutf-club', 'Klub asal', clubOpts, f.clubId) +
+      marketSelect('scoutf-sort', 'Urutkan',
+        [['potensi', 'Potensi tertinggi'], ['pertumbuhan', 'Ruang tumbuh terbesar'],
+         ['rating', 'Rating tertinggi'], ['muda', 'Termuda']], f.sort) +
+      '<button class="btn secondary small" data-act="scout-reset">Reset Filter</button>' +
+      '</div><p class="small muted">' + res.total + ' prospek cocok dari ' + res.poolSize +
+      ' pemain • halaman ' + res.page + '/' + res.pages +
+      ' (maks ' + res.pageSize + ' per halaman)</p></div>';
+    if (!res.items.length) {
+      html += '<div class="card">' + emptyState('search', 'Tidak ada prospek cocok',
+        'Longgarkan umur/potensi, atau tugaskan scout ke wilayah lain di bawah.') + '</div>';
+    } else {
+      html += '<div class="card scout-prospects"><h3>' + ic('sprout', 18) + ' Prospek Muda Teratas</h3>' +
+        res.items.map(marketPlayerRow).join('') + '</div>';
+    }
+    if (res.pages > 1) {
+      html += '<div class="card flex market-pager">' +
+        '<button class="btn secondary small" data-act="scout-page" data-id="-1"' +
+        (res.page <= 1 ? ' disabled' : '') + '>‹ Sebelumnya</button>' +
+        '<span class="small muted grow" style="text-align:center">Halaman ' + res.page +
+        ' dari ' + res.pages + '</span>' +
+        '<button class="btn secondary small" data-act="scout-page" data-id="1"' +
+        (res.page >= res.pages ? ' disabled' : '') + '>Berikutnya ›</button></div>';
+    }
+    html += scoutAssignHtml(fx);
+    return html;
+  }
+  function viewMarketplacePage() {
+    if (MG.ensureTransferState) MG.ensureTransferState(state);
+    if (MG.ensureMarketListings) MG.ensureMarketListings(state);
+    var winInfo = MG.transferWindowInfo ? MG.transferWindowInfo(state) : null;
+    var html = '<div class="card transfer-window' + (winInfo && winInfo.isDeadlineDay ? ' deadline' : '') +
+      '"><h2>' + ic('tag', 20) + ' Marketplace Pemain</h2>' +
+      '<p>' + (winInfo ? esc(winInfo.text) : '') +
+      '<br><span class="small muted">Dana: ' + MG.fmtRp(state.balance) +
+      ' • Pemain bebas transfer tetap bisa direkrut saat jendela tutup.</span></p></div>';
+    return html + viewMarketplace();
+  }
+  function viewTransferUtama(open, fx) {
+    var html = '';
+    if (MG.activeNegotiations) {
+      var threads = MG.activeNegotiations(state);
+      html += threads.length ? threads.map(negotiationHtml).join('')
+        : '<div class="card"><h2>' + ic('briefcase',20) + ' Negosiasi Berjalan</h2>' +
+          '<p class="small muted">Belum ada negosiasi. Klik Bid di Jelajahi Negara, Scouting, atau Marketplace; ' +
+          'klub penjual bisa menerima, menolak, atau counter-offer sampai 3 putaran.</p></div>';
+      html += clausesHtml();
+      var unhappyList = state.clubs[state.userClubId].squad.filter(function (pl) {
+        return pl.transferRequest || pl.unhappy;
       });
-    });
-    market.sort(function (a, b) { return b.p.rating - a.p.rating; });
+      if (unhappyList.length) {
+        html += '<div class="card"><h2>' + ic('alert',20) + ' Pemain Tidak Bahagia / Minta Dijual</h2>' +
+          unhappyList.map(function (pl) {
+            return '<div class="listrow"><div class="grow"><b>' + esc(pl.name) + '</b>' +
+              '<div class="small muted">' + (pl.transferRequest ? 'meminta dijual' : 'tidak bahagia') +
+              ' • loyalitas ' + pl.loyalty + '/100 • moral ' + Math.round(pl.morale) +
+              ' • agen ' + esc(pl.agent.name) + '</div></div>' +
+              '<button class="btn secondary small" data-act="player" data-id="' + pl.id + '">Detail</button></div>';
+          }).join('') + '</div>';
+      }
+    } else if (state.pendingOffer) {
+      html += '<div class="card"><h3>Tawaran Masuk</h3><p>' + esc(state.pendingOffer.buyerName) +
+        ' menawar <b>' + esc(state.pendingOffer.playerName) + '</b> sebesar <b>' +
+        MG.fmtRp(state.pendingOffer.fee) + '</b>.</p>' +
+        '<div class="flex mt"><button class="btn" data-act="accept-offer">Terima</button>' +
+        '<button class="btn secondary" data-act="reject-offer">Tolak</button></div></div>';
+    }
     if (state.transferLog && state.transferLog.length) {
       html += '<div class="card"><h2>' + ic('scroll',20) + ' Riwayat Transfer</h2>' + state.transferLog.slice(0, 15).map(function (t) {
         return '<p class="small">' + ic(t.dir === 'in' ? 'check' : 'arrow', 14) + ' <b>' + esc(t.name) + '</b> ' + esc(t.note) + ' — ' + MG.fmtRp(t.fee) + ' <span class="muted">(musim ' + t.season + ')</span></p>';
       }).join('') + '</div>';
     }
-    html += '<div class="card"><h2>Pasar Pemain Liga</h2>' +
-      market.slice(0, 40).map(function (x) {
-        return transferRow(x.p, x.clubId, MG.fogRating ? MG.fogRating(state, x.p, x.clubId) : x.p.rating);
-      }).join('') + '</div>';
     return html;
   }
   function transferRow(p, clubId, shownRating) {
@@ -3339,12 +3415,11 @@
     if (!state) { renderStart(); return; }
     var views = {
       beranda: viewBeranda, skuat: viewSkuat, akademi: viewAkademi, taktik: viewTaktik, staff: viewStaff,
-      transfer: viewTransfer, keuangan: viewKeuangan, kompetisi: viewKompetisi, penghargaan: viewPenghargaan,
+      transfer: viewTransfer, scouting: viewScouting, marketplace: viewMarketplacePage,
+      keuangan: viewKeuangan, kompetisi: viewKompetisi, penghargaan: viewPenghargaan,
       jadwal: viewJadwal, fasilitas: viewFasilitas, berita: viewBerita, timnas: viewTimnas, karier: viewKarier, editor: viewEditor, live: viewLive
     };
     renderShell((views[screen] || viewBeranda)());
-    var tf = document.getElementById('transfer-filter');
-    if (tf) tf.addEventListener('change', function () { transferFilter = tf.value; render(); });
   }
 
   function startCareerNow() {
@@ -3834,7 +3909,8 @@
         save(); render(); toast(browseLoan.msg, !browseLoan.ok);
       } else {
         var browseShort = MG.addToShortlist(state, resolved.clubId, resolved.player,
-          transferTab === 'marketplace' ? 'Marketplace Pemain' : 'Jelajahi Negara');
+          screen === 'marketplace' ? 'Marketplace Pemain'
+            : screen === 'scouting' ? 'Scouting' : 'Jelajahi Negara');
         save(); render(); toast(browseShort.msg, !browseShort.ok);
       }
     } else if (act === 'market-search') { readMarketFilterInputs(); render(); }
@@ -3845,6 +3921,15 @@
       render();
     } else if (act === 'market-page') {
       marketFilters.page = Math.max(1, (marketFilters.page || 1) + (Number(id) || 0));
+      render();
+    } else if (act === 'scout-search') { readScoutFilterInputs(); render(); }
+    else if (act === 'scout-reset') {
+      scoutFilters = { q: '', pos: 'semua', ageMax: '23', minPotential: '',
+        countryId: 'semua', region: 'semua', leagueId: 'semua', clubId: 'semua',
+        sort: 'potensi', page: 1 };
+      render();
+    } else if (act === 'scout-page') {
+      scoutFilters.page = Math.max(1, (scoutFilters.page || 1) + (Number(id) || 0));
       render();
     } else if (act === 'hire-staff-confirm') { hireStaffModal(id); render(); }
     else if (act === 'hire-staff') {
@@ -3868,7 +3953,7 @@
       var started = MG.startBuyNegotiation
         ? MG.startBuyNegotiation(state, el.getAttribute('data-club'), id, offer)
         : MG.buyPlayer(state, el.getAttribute('data-club'), id, offer.fee, offer.wage, offer.years);
-      modal = null; save(); screen = 'transfer';
+      modal = null; save(); screen = 'transfer'; transferTab = 'utama';
       render(); toast(started.msg, started.thread ? started.thread.status === 'rejected' : !started.ok);
     } else if (act === 'counter-buy') {
       var counterInput = document.getElementById('counter-' + id);
@@ -4029,6 +4114,9 @@
     if (ev.target.id === 'scout-scope') { scoutScope = ev.target.value; render(); return; }
     if (/^market-(pos|status|country|league|min-rating|min-potential|max-value|sort|age-min|age-max)$/.test(ev.target.id || '')) {
       readMarketFilterInputs(); render(); return;
+    }
+    if (/^scoutf-(age|pos|pot|country|region|league|club|sort)$/.test(ev.target.id || '')) {
+      readScoutFilterInputs(); render(); return;
     }
     if (ev.target.id === 'staff-market-role') { staffMarketRole = ev.target.value; render(); return; }
     if (ev.target.id === 'staff-market-sort') { staffMarketSort = ev.target.value; render(); return; }

@@ -712,5 +712,56 @@
       pageSize: pageSize, items: items.slice((page - 1) * pageSize, page * pageSize) };
   };
 
+  // ---- V2.9.1: Scouting halaman sendiri, fokus pemain muda ----
+  // Pool sama dengan marketplace (klub aktif di save + bebas transfer),
+  // TIDAK mass-generate 705 klub katalog ke save. Default umur maks 23,
+  // terurut potensi; filter posisi/negara/wilayah/liga/klub/potensi.
+  MG.youthProspects = function (state, filters) {
+    var f = filters || {};
+    var q = String(f.q || '').trim().toLowerCase();
+    var ageMax = f.ageMax === '' || f.ageMax == null ? 23 : Number(f.ageMax);
+    var regionCountries = f.region && f.region !== 'semua' && MG.SCOUT_REGIONS[f.region]
+      ? MG.SCOUT_REGIONS[f.region].countries : null;
+    var items = [];
+    Object.keys(state.clubs || {}).forEach(function (clubId) {
+      if (clubId === state.userClubId) return;
+      var cd = MG.clubData ? MG.clubData(clubId) : null;
+      ((state.clubs[clubId] || {}).squad || []).forEach(function (p) {
+        items.push({ player: p, clubId: clubId, clubName: cd ? cd.name : clubId,
+          countryId: cd ? cd.country : null, leagueId: cd ? cd.leagueId : null,
+          growth: p.potential - p.rating });
+      });
+    });
+    (state.freeAgents || []).forEach(function (p) {
+      items.push({ player: p, clubId: 'free', clubName: 'Bebas Transfer',
+        countryId: null, leagueId: null, growth: p.potential - p.rating });
+    });
+    var poolSize = items.length;
+    items = items.filter(function (x) {
+      var p = x.player;
+      if (p.age > ageMax) return false;
+      if (q && (p.name + ' ' + x.clubName).toLowerCase().indexOf(q) < 0) return false;
+      if (f.pos && f.pos !== 'semua' && p.pos !== f.pos) return false;
+      if (f.minPotential && p.potential < Number(f.minPotential)) return false;
+      if (f.countryId && f.countryId !== 'semua' && x.countryId !== f.countryId) return false;
+      if (regionCountries && regionCountries.indexOf(x.countryId) < 0) return false;
+      if (f.leagueId && f.leagueId !== 'semua' && x.leagueId !== f.leagueId) return false;
+      if (f.clubId && f.clubId !== 'semua' && x.clubId !== f.clubId) return false;
+      return true;
+    });
+    var sorters = {
+      potensi: function (a, b) { return b.player.potential - a.player.potential || a.player.age - b.player.age; },
+      pertumbuhan: function (a, b) { return b.growth - a.growth || b.player.potential - a.player.potential; },
+      rating: function (a, b) { return b.player.rating - a.player.rating; },
+      muda: function (a, b) { return a.player.age - b.player.age || b.player.potential - a.player.potential; }
+    };
+    items.sort(sorters[f.sort] || sorters.potensi);
+    var pageSize = Math.max(1, Number(f.pageSize) || MG.MARKET_PAGE_SIZE);
+    var pages = Math.max(1, Math.ceil(items.length / pageSize));
+    var page = clamp(Math.round(Number(f.page) || 1), 1, pages);
+    return { total: items.length, poolSize: poolSize, page: page, pages: pages,
+      pageSize: pageSize, items: items.slice((page - 1) * pageSize, page * pageSize) };
+  };
+
   if (typeof module !== 'undefined' && module.exports) module.exports = MG;
 })(typeof window !== 'undefined' ? window : globalThis);
