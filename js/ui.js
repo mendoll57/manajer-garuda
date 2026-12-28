@@ -24,6 +24,9 @@
   var scoutScope = 'club';
   var academyTab = 'u19';
   var nationalTab = 'ringkasan';
+  // V2.8.1: tab Kompetisi Saya vs Kompetisi Lain + filter Jadwal.
+  var kompetisiTab = 'saya';
+  var jadwalFilter = 'semua';
   var nationalPos = '';
   var nationalQ = '';
   // V2.5.5: pilihan tap-to-swap di pitch taktik + mesin suara/getaran.
@@ -931,20 +934,12 @@
       var idnGroup = group.teams.indexOf('IDN') >= 0;
       if (idnGroup) {
         html += '<h3 class="mt">' + esc(group.name) + ' (grup Indonesia)</h3>' +
-          '<div class="tablewrap"><table><tr><th>#</th><th>Timnas</th><th>Main</th>' +
-          '<th class="col-secondary">M</th><th class="col-secondary">S</th>' +
-          '<th class="col-secondary">K</th><th>Gol</th><th>Poin</th></tr>' +
-          table.map(function (t, i) {
-            var team = MG.nationalTeam(t.id);
-            return '<tr' + (t.id === 'IDN' ? ' class="me"' : '') + '><td>' + (i + 1) +
-              (i < 2 ? ' <span class="dot green"></span>' : '') + '</td>' +
-              '<td><b>' + esc(team ? team.name : t.id) + '</b> <span class="small muted">(' +
-              esc(team ? team.confed : '') + ')</span></td><td>' + t.p + '</td>' +
-              '<td class="col-secondary">' + t.w + '</td><td class="col-secondary">' + t.d +
-              '</td><td class="col-secondary">' + t.l + '</td><td>' + t.gf + '-' + t.ga +
-              '</td><td><b>' + t.pts + '</b></td></tr>';
-          }).join('') + '</table></div>' +
-          '<p class="small muted mt"><span class="dot green"></span> lolos 16 besar</p>';
+          standingsTableHtml(table, { meId: 'IDN',
+            badgeHtml: function () { return ''; },
+            name: function (t) { var team = MG.nationalTeam(t.id);
+              return (team ? team.name : t.id) + (team ? ' (' + team.confed + ')' : ''); },
+            legend: [{ color: '#22c55e', label: 'Lolos 16 besar', range: 'peringkat 1–2' }],
+            zoneFor: function (i) { return i < 2 ? { color: '#22c55e', label: 'Lolos 16 besar' } : null; } });
       } else {
         html += '<p class="small"><b>' + esc(group.name) + ':</b> ' + table.map(function (t, i) {
           var team = MG.nationalTeam(t.id);
@@ -1118,14 +1113,11 @@
         var table = MG.nationalGroupTable(state, k);
         return '<h3>' + esc(MG.NATIONAL_COMP_LABEL[k] || k) + ' — ' + esc(comp.stage) +
           (comp.finished ? ' (selesai)' : '') + '</h3>' +
-          '<div class="tablewrap"><table><tr><th>#</th><th>Timnas</th><th>Main</th><th>M</th><th>S</th><th>K</th><th>Gol</th><th>Poin</th></tr>' +
-          table.map(function (t, i) {
-            var team = MG.nationalTeam(t.id);
-            return '<tr' + (t.id === 'IDN' ? ' class="me"' : '') + '><td>' + (i + 1) + '</td>' +
-              '<td><b>' + esc(team ? team.name : t.id) + '</b></td><td>' + t.p + '</td><td>' + t.w +
-              '</td><td>' + t.d + '</td><td>' + t.l + '</td><td>' + t.gf + '-' + t.ga +
-              '</td><td><b>' + t.pts + '</b></td></tr>';
-          }).join('') + '</table></div>';
+          standingsTableHtml(table, { meId: 'IDN',
+            badgeHtml: function () { return ''; },
+            name: function (t) { var team = MG.nationalTeam(t.id); return team ? team.name : t.id; },
+            zoneFor: function (i) { return i < 2 ? { color: '#22c55e', label: 'Zona lolos' } : null; },
+            legend: [{ color: '#22c55e', label: 'Zona lolos', range: 'peringkat 1–2' }] });
       }).join('') : '<p class="muted small">Belum ada grup turnamen aktif.</p>';
       html += worldCupHtml();
       html += '<p class="small muted mt">Siklus 4 musim: Kualifikasi Piala Dunia Putaran 2, Piala Asia, ' +
@@ -1353,16 +1345,10 @@
     var recent = ac.competitions[level].results
       .filter(function (r) { return r.homeId === state.userClubId || r.awayId === state.userClubId; })
       .slice(-5).reverse();
-    var rows = table.map(function (row, i) {
-      return '<tr' + (row.id === state.userClubId ? ' class="user-row"' : '') + '><td>' + (i + 1) + '</td><td><b>' +
-        esc(club(row.id) ? club(row.id).name : row.id) + '</b></td><td>' + row.p + '</td><td>' + row.w +
-        '</td><td>' + row.d + '</td><td>' + row.l + '</td><td class="col-secondary">' + row.gf + '-' + row.ga +
-        '</td><td><b>' + row.pts + '</b></td></tr>';
-    }).join('');
     return '<div class="card"><h2>' + ic('trophy',20) + ' Kompetisi Akademi ' + MG.ACADEMY_LABEL[level] + '</h2>' +
       '<p class="small muted mb">Berjalan tiap pekan mengikuti jadwal liga, melawan akademi klub lain di liga yang sama. Menit bermain di sini mempercepat perkembangan pemain muda.</p>' +
-      '<div class="tablewrap"><table><tr><th>#</th><th>Klub</th><th>Main</th><th>M</th><th>S</th><th>K</th><th class="col-secondary">Gol</th><th>Poin</th></tr>' +
-      rows + '</table></div>' +
+      standingsTableHtml(table, { championId: table.length ? table[0].id : null,
+        name: function (t) { return club(t.id) ? club(t.id).name : t.id; } }) +
       (recent.length ? '<h3>Hasil Terakhir ' + MG.ACADEMY_LABEL[level] + '</h3>' + recent.map(function (r) {
         return '<div class="listrow"><div class="grow">' + esc(club(r.homeId) ? club(r.homeId).name : r.homeId) +
           ' vs ' + esc(club(r.awayId) ? club(r.awayId).name : r.awayId) + '</div><b>' +
@@ -2032,106 +2018,169 @@
   }
 
   // ---------- Kompetisi ----------
+  // V2.8.1: klasemen detail seragam (Pos, Klub, Main, Mn, S, K, GF, GA,
+  // GD, Poin, Form) dengan marker rectangle berwarna di pinggir nomor
+  // posisi. Portrait sempit: Mn/S/K/Form disembunyikan bertingkat
+  // (col-secondary), GF/GA/GD tetap tampil. opts: {name(t), badgeHtml(t),
+  // zoneFor(i,t)->{color,label}|null, legend:[{color,label,range}],
+  // championId, meId, form:bool}
+  function zoneMark(zone) {
+    return zone ? '<span class="zone-mark" style="background:' + zone.color +
+      '" title="' + esc(zone.label) + '" aria-label="' + esc(zone.label) + '"></span>' : '';
+  }
+  function zoneLegendHtml(legend, extra) {
+    if (!legend || !legend.length) return extra || '';
+    return '<div class="zone-legend">' + legend.map(function (z) {
+      return '<span class="zone-legend-item"><span class="zone-mark" style="background:' +
+        z.color + '"></span>' + esc(z.label) + ' <span class="muted">(' + esc(z.range) + ')</span></span>';
+    }).join('') + (extra || '') + '</div>';
+  }
+  function standingsTableHtml(table, opts) {
+    opts = opts || {};
+    var gd = function (t) { var v = t.gf - t.ga; return (v > 0 ? '+' : '') + v; };
+    return '<div class="tablewrap"><table class="standings"><thead><tr>' +
+      '<th>Pos</th><th>Klub</th><th>Main</th>' +
+      '<th class="col-secondary">Mn</th><th class="col-secondary">S</th><th class="col-secondary">K</th>' +
+      '<th>GF</th><th>GA</th><th>GD</th><th>Poin</th>' +
+      (opts.form ? '<th class="col-secondary">Form</th>' : '') + '</tr></thead><tbody>' +
+      table.map(function (t, i) {
+        var zone = opts.zoneFor ? opts.zoneFor(i, t) : null;
+        var champ = opts.championId && t.id === opts.championId;
+        return '<tr class="' + (t.id === (opts.meId || state.userClubId) ? 'me' : '') + '">' +
+          '<td class="pos-cell">' + zoneMark(zone) + '<span class="pos-num">' + (i + 1) + '</span>' +
+          (champ ? ' <span class="champ-star" title="Juara" aria-label="Juara">★</span>' : '') + '</td>' +
+          '<td><div class="flex club-cell">' + (opts.badgeHtml ? opts.badgeHtml(t) : badge(t.id, 32)) +
+          '<span>' + esc(opts.name ? opts.name(t) : club(t.id).name) + '</span></div></td>' +
+          '<td>' + t.p + '</td><td class="col-secondary">' + t.w + '</td>' +
+          '<td class="col-secondary">' + t.d + '</td><td class="col-secondary">' + t.l + '</td>' +
+          '<td>' + t.gf + '</td><td>' + t.ga + '</td><td>' + gd(t) + '</td>' +
+          '<td><b>' + t.pts + '</b></td>' +
+          (opts.form ? '<td class="small col-secondary form-cell">' +
+            (t.form || []).slice(-5).map(function (f) {
+              return '<span class="form-dot form-' + f.toLowerCase() + '">' + f + '</span>';
+            }).join('') + '</td>' : '') + '</tr>';
+      }).join('') + '</tbody></table></div>' +
+      zoneLegendHtml(opts.legend, opts.legendExtra);
+  }
   function tableHtml(table) {
-    var isSA = MG.isSouthAmericaCountry && MG.isSouthAmericaCountry(state.countryId) && state.division === 1;
-    var libSlots = isSA ? MG.CONTINENTAL_SLOTS.lib[state.countryId] : 0;
-    var sudaSlots = isSA ? MG.CONTINENTAL_SLOTS.suda[state.countryId] : 0;
-    var relegSpots = MG.isIndonesia(state)
-      ? (state.division === 3 ? 4 : state.division < 4 ? 3 : 0)
-      : (MG.hasPyramid(state.countryId) && state.division === 1 ? MG.pyramidSpots(state.countryId) : 0);
+    var z = MG.standingsZones(state.countryId, state.division, table.length);
     // Apertura/Clausura: zona kontinental mengikuti antrean juara
-    // turnamen + tabel tahunan (provisional selama musim berjalan).
+    // turnamen + tabel tahunan (provisional selama musim berjalan),
+    // degradasi tetap dari posisi tabel tahunan.
     var splitRanking = MG.splitSeasonActive && MG.splitSeasonActive(state)
       ? MG.splitSeasonRanking(state) : null;
-    return '<div class="tablewrap"><table><tr><th>#</th><th>Klub</th><th>M</th><th class="col-secondary">Mn</th><th class="col-secondary">S</th><th class="col-secondary">K</th><th class="col-secondary">SG</th><th>Poin</th><th class="col-secondary">Form</th></tr>' +
-      table.map(function (t, i) {
-        var zoneRank = splitRanking ? splitRanking.indexOf(t.id) : i;
-        var zone = i === 0 ? '<span class="dot gold"></span>'
-          : isSA && zoneRank < libSlots ? '<span class="dot green"></span>'
-          : isSA && zoneRank < libSlots + sudaSlots ? '<span class="dot blue"></span>'
-          : !isSA && MG.isIndonesia(state) && state.division === 1 && i < 4 ? '<span class="dot green"></span>'
-          : relegSpots && i >= table.length - relegSpots ? '<span class="dot red"></span>' : '';
-        return '<tr class="' + (t.id === state.userClubId ? 'me' : '') + '"><td>' + (i + 1) + ' ' + zone + '</td>' +
-          '<td><div class="flex">' + badge(t.id, 40) + '<span>' + esc(club(t.id).name) + '</span></div></td>' +
-          '<td>' + t.p + '</td><td class="col-secondary">' + t.w + '</td><td class="col-secondary">' + t.d + '</td><td class="col-secondary">' + t.l + '</td>' +
-          '<td class="col-secondary">' + (t.gf - t.ga > 0 ? '+' : '') + (t.gf - t.ga) + '</td><td><b>' + t.pts + '</b></td>' +
-          '<td class="small col-secondary">' + t.form.slice(-5).join(' ') + '</td></tr>';
-      }).join('') + '</table></div>' +
-      '<p class="small muted mt">' + (isSA
-        ? '<span class="dot green"></span> zona Copa Libertadores (' + libSlots + ' besar' +
-          (splitRanking ? ' antrean juara Apertura/Clausura + tabel tahunan' : '') +
-          ') &nbsp; <span class="dot blue"></span> zona Copa Sudamericana (antrean ' + (libSlots + 1) + '–' + (libSlots + sudaSlots) + ') &nbsp; '
-        : MG.isIndonesia(state) && state.division === 1
-          ? '<span class="dot green"></span> zona ASEAN Cup (4 besar) &nbsp; ' : '') +
-      (relegSpots ? '<span class="dot red"></span> zona degradasi (' + relegSpots + ' terbawah) &nbsp; ' : '') +
-      '<span class="dot gold"></span> juara</p>';
+    var legend = z.legend.map(function (l) {
+      return splitRanking && (l.key === 'lib' || l.key === 'suda')
+        ? { key: l.key, color: l.color, label: l.label,
+            range: 'antrean ' + l.range.replace('peringkat ', '') +
+              ' juara Apertura/Clausura + tabel tahunan' }
+        : l;
+    });
+    return standingsTableHtml(table, {
+      form: true,
+      championId: table.length ? table[0].id : null,
+      legend: legend,
+      legendExtra: '<span class="zone-legend-item"><span class="champ-star">★</span>pemuncak/juara</span>',
+      zoneFor: function (i, t) {
+        if (splitRanking) {
+          var rank = splitRanking.indexOf(t.id);
+          var cont = rank >= 0 ? z.zones[rank] : null;
+          if (cont && (cont.key === 'lib' || cont.key === 'suda')) return cont;
+          var here = z.zones[i];
+          return here && here.key === 'degradasi' ? here : null;
+        }
+        return z.zones[i];
+      }
+    });
   }
   // Kartu Copa Libertadores / Sudamericana (V2.6.0): grup, bracket, juara.
+  // V2.8.1: kartu kompetisi rectangle (header berwarna + badge status),
+  // dipakai tab Kompetisi Lain & kartu kontinental — bukan teks flat.
+  function compCardHtml(o) {
+    return '<div class="card comp-card' + (o.wide ? ' card-wide' : '') + '">' +
+      '<div class="comp-head" style="--comp-color:' + (o.color || '#22c55e') + '">' +
+      '<span class="comp-ico">' + ic(o.icon || 'trophy', 20) + '</span>' +
+      '<span class="comp-title">' + esc(o.title) + '</span>' +
+      (o.status ? '<span class="comp-status">' + esc(o.status) + '</span>' : '') + '</div>' +
+      '<div class="comp-body">' + (o.meta ? '<p class="small muted comp-meta">' + o.meta + '</p>' : '') +
+      (o.body || '') + '</div></div>';
+  }
+  function matchRowHtml(homeId, awayId, scoreHtml, opts) {
+    opts = opts || {};
+    var mine = homeId === state.userClubId || awayId === state.userClubId;
+    return '<div class="match-row' + (mine ? ' mine' : '') + (opts.next ? ' next' : '') + '">' +
+      '<span class="match-team home">' + badge(homeId, 28) + '<span>' + esc(club(homeId).name) + '</span></span>' +
+      '<span class="match-score">' + scoreHtml + '</span>' +
+      '<span class="match-team away"><span>' + esc(club(awayId).name) + '</span>' + badge(awayId, 28) + '</span>' +
+      (opts.note ? '<span class="match-note small muted">' + opts.note + '</span>' : '') + '</div>';
+  }
   function continentalCompHtml(compKey) {
     var cont = MG.ensureContinental ? MG.ensureContinental(state) : null;
     var name = MG.CONTINENTAL_NAMES[compKey];
-    var html = '<div class="card"><h2>' + ic('globe', 20) + ' ' + name + '</h2>';
+    var color = compKey === 'lib' ? '#16a34a' : '#38bdf8';
     if (!cont || cont.pending || !cont[compKey]) {
-      return html + '<p class="muted">Turnamen kontinental Amerika Selatan mulai berjalan musim depan. ' +
-        'Finis di zona kualifikasi liga Brasil/Argentina/Uruguay/Chile/Kolombia untuk lolos.</p></div>';
+      return compCardHtml({ title: name, icon: 'globe', color: color, status: 'Musim depan',
+        meta: 'Turnamen kontinental Amerika Selatan mulai berjalan musim depan.',
+        body: '<p class="small">Finis di zona kualifikasi liga Brasil/Argentina/Uruguay/Chile/Kolombia untuk lolos.</p>' });
     }
     var comp = cont[compKey];
     var isUserComp = cont.userComp === compKey;
-    html += '<p class="small muted">Musim ' + cont.season + ' • 32 klub • kualifikasi: ' + esc(cont.source || '-') +
-      ' • tahap: <b>' + esc(comp.winner ? 'Selesai' : comp.stage) + '</b>' +
-      (cont.background ? ' • dunia latar (klub Anda tidak lolos)' : '') + '</p>';
-    if (comp.winner) html += '<p>Juara: <b>' + esc(club(comp.winner).name) + '</b>' +
+    var body = '';
+    if (comp.winner) body += '<p>Juara: <b>' + esc(club(comp.winner).name) + '</b>' +
       (comp.winner === state.userClubId ? ' — trofi untuk Anda, bos!' : '') + '</p>';
-    else if (isUserComp) html += '<p class="small">Status Anda: <b>' + esc(comp.userStage || comp.stage) + '</b>. ' +
+    else if (isUserComp) body += '<p class="small">Status Anda: <b>' + esc(comp.userStage || comp.stage) + '</b>. ' +
       'Hadiah juara ' + MG.fmtRp(MG.continentalPrize(state, compKey, 'juara')) +
       '; tiket memakai harga tiket kontinental.</p>';
-    // Grup user ditampilkan penuh; grup lain ringkas agar tidak membanjiri.
+    // Grup user ditampilkan penuh (klasemen detail); grup lain kartu ringkas.
     comp.groups.forEach(function (group, gi) {
       var table = MG.continentalGroupTable(comp, gi);
       var userGroup = group.clubs.indexOf(state.userClubId) >= 0;
       if (userGroup) {
-        html += '<h3 class="mt">' + esc(group.name) + ' (grup Anda)</h3>' +
-          '<div class="tablewrap"><table><tr><th>#</th><th>Klub</th><th>M</th><th>SG</th><th>Poin</th></tr>' +
-          table.map(function (t, i) {
-            var zone = i < 2 ? '<span class="dot green"></span>'
-              : compKey === 'lib' && i === 2 ? '<span class="dot blue"></span>' : '';
-            return '<tr class="' + (t.id === state.userClubId ? 'me' : '') + '"><td>' + (i + 1) + ' ' + zone + '</td>' +
-              '<td><div class="flex">' + badge(t.id, 36) + '<span>' + esc(club(t.id).name) + '</span></div></td>' +
-              '<td>' + t.p + '</td><td>' + (t.gf - t.ga > 0 ? '+' : '') + (t.gf - t.ga) + '</td>' +
-              '<td><b>' + t.pts + '</b></td></tr>';
-          }).join('') + '</table></div>' +
-          '<p class="small muted mt"><span class="dot green"></span> lolos 16 besar' +
-          (compKey === 'lib' ? ' &nbsp; <span class="dot blue"></span> peringkat 3 turun ke playoff Sudamericana' : '') + '</p>' +
+        body += '<h3 class="mt">' + esc(group.name) + ' (grup Anda)</h3>' +
+          standingsTableHtml(table, {
+            legend: [{ color: '#22c55e', label: 'Lolos 16 besar', range: 'peringkat 1–2' }]
+              .concat(compKey === 'lib'
+                ? [{ color: '#38bdf8', label: 'Playoff Sudamericana', range: 'peringkat 3' }] : []),
+            zoneFor: function (i) {
+              return i < 2 ? { color: '#22c55e', label: 'Lolos 16 besar' }
+                : compKey === 'lib' && i === 2 ? { color: '#38bdf8', label: 'Playoff Sudamericana' } : null;
+            }
+          }) +
           group.results.map(function (r) {
-            var mine = r.homeId === state.userClubId || r.awayId === state.userClubId;
-            return '<p class="small" style="' + (mine ? 'font-weight:700' : '') + '">' +
-              esc(club(r.homeId).name) + ' <b>' + r.homeGoals + '-' + r.awayGoals + '</b> ' +
-              esc(club(r.awayId).name) + '</p>';
+            return matchRowHtml(r.homeId, r.awayId, '<b>' + r.homeGoals + '-' + r.awayGoals + '</b>');
           }).join('');
       } else {
-        html += '<p class="small"><b>' + esc(group.name) + ':</b> ' + table.map(function (t, i) {
-          return (i + 1) + '. ' + esc(club(t.id).name) + ' (' + t.pts + ')';
-        }).join(' • ') + '</p>';
+        body += '<div class="group-mini"><div class="group-mini-head">' + esc(group.name) + '</div>' +
+          table.map(function (t, i) {
+            return '<div class="group-mini-row">' + zoneMark(i < 2
+              ? { color: '#22c55e', label: 'Lolos 16 besar' }
+              : compKey === 'lib' && i === 2 ? { color: '#38bdf8', label: 'Playoff Sudamericana' } : null) +
+              '<span class="pos-num">' + (i + 1) + '</span>' + badge(t.id, 24) +
+              '<span class="grow">' + esc(club(t.id).name) + '</span>' +
+              '<span class="small muted">GF ' + t.gf + ' GA ' + t.ga + '</span><b>' + t.pts + '</b></div>';
+          }).join('') + '</div>';
       }
     });
-    // Bracket knockout.
+    // Bracket knockout sebagai baris laga berkartu.
     var stages = ['Playoff', '16 Besar', 'Perempat Final', 'Semifinal', 'Final'];
     stages.forEach(function (stage) {
       var ties = comp.ties.filter(function (t) { return t.stage === stage; });
       if (!ties.length) return;
-      html += '<h3 class="mt">' + stage + (stage === 'Final' ? ' (tempat netral)' : '') + '</h3>' +
+      body += '<h3 class="mt">' + stage + (stage === 'Final' ? ' (tempat netral)' : '') + '</h3>' +
         ties.map(function (t) {
-          var mine = t.teamA === state.userClubId || t.teamB === state.userClubId;
-          var score = t.aggA != null ? ' <b>agg ' + t.aggA + '-' + t.aggB + '</b>'
-            : t.leg1 ? ' <b>' + (t.leg1.homeId === t.teamA ? t.leg1.homeGoals : t.leg1.awayGoals) +
-              '-' + (t.leg1.homeId === t.teamB ? t.leg1.homeGoals : t.leg1.awayGoals) + '</b>' : ' vs';
-          return '<p class="small" style="' + (mine ? 'font-weight:700' : '') + '">' +
-            esc(club(t.teamA).name) + score + ' ' + esc(club(t.teamB).name) +
-            (t.penalties ? ' (pen. ' + esc(t.penalties) + ')' : '') +
-            (t.winner ? ' — lolos: <b>' + esc(club(t.winner).name) + '</b>' : '') + '</p>';
+          var score = t.aggA != null ? '<b>agg ' + t.aggA + '-' + t.aggB + '</b>'
+            : t.leg1 ? '<b>' + (t.leg1.homeId === t.teamA ? t.leg1.homeGoals : t.leg1.awayGoals) +
+              '-' + (t.leg1.homeId === t.teamB ? t.leg1.homeGoals : t.leg1.awayGoals) + '</b>' : 'vs';
+          var note = (t.penalties ? 'pen. ' + esc(t.penalties) : '') +
+            (t.winner ? (t.penalties ? ' • ' : '') + 'lolos: ' + esc(club(t.winner).name) : '');
+          return matchRowHtml(t.teamA, t.teamB, score, { note: note });
         }).join('');
     });
-    return html + '</div>';
+    return compCardHtml({ title: name, icon: 'globe', color: color,
+      status: comp.winner ? 'Selesai' : comp.stage,
+      meta: 'Musim ' + cont.season + ' • 32 klub • kualifikasi: ' + esc(cont.source || '-') +
+        (cont.background ? ' • dunia latar (klub Anda tidak lolos)' : ''),
+      body: body });
   }
   function splitSeasonHtml() {
     if (!MG.splitSeasonActive || !MG.splitSeasonActive(state)) return '';
@@ -2140,16 +2189,7 @@
     function phaseTable(title, table, championId) {
       return '<h3 class="mt">' + title + (championId
         ? ' — juara: <b>' + esc(club(championId).name) + '</b>' : '') + '</h3>' +
-        '<div class="tablewrap"><table><tr><th>#</th><th>Klub</th><th>Main</th>' +
-        '<th class="col-secondary">SG</th><th>Poin</th></tr>' +
-        table.map(function (t, i) {
-          return '<tr class="' + (t.id === state.userClubId ? 'me' : '') + '"><td>' + (i + 1) +
-            (i === 0 ? ' <span class="dot gold"></span>' : '') + '</td>' +
-            '<td><div class="flex">' + badge(t.id, 36) + '<span>' + esc(club(t.id).name) +
-            '</span></div></td><td>' + t.p + '</td>' +
-            '<td class="col-secondary">' + (t.gf - t.ga > 0 ? '+' : '') + (t.gf - t.ga) +
-            '</td><td><b>' + t.pts + '</b></td></tr>';
-        }).join('') + '</table></div>';
+        standingsTableHtml(table, { championId: championId || (table.length ? table[0].id : null) });
     }
     return '<div class="card"><h2>' + ic('trophy', 20) + ' Apertura &amp; Clausura</h2>' +
       '<p class="small muted">Format dua turnamen (adaptasi game): Apertura paruh pertama ' +
@@ -2163,29 +2203,117 @@
       phaseTable('Apertura', tables.apertura, split.aperturaChampion) +
       phaseTable('Clausura', tables.clausura, split.clausuraChampion) + '</div>';
   }
+  // V2.8.1: tab Kompetisi Saya (hanya yang user mainkan/ikuti) vs
+  // Kompetisi Lain (semua info kompetisi non-user, kartu rectangle).
+  function kompetisiTabsHtml() {
+    return '<div class="card card-wide comp-tabs-card"><div class="chiprow comp-tabs" role="tablist">' +
+      [['saya', 'Kompetisi Saya'], ['lain', 'Kompetisi Lain']].map(function (t) {
+        return '<button class="chip' + (kompetisiTab === t[0] ? ' active' : '') +
+          '" data-act="kompetisi-tab" data-id="' + t[0] + '" role="tab" aria-selected="' +
+          (kompetisiTab === t[0]) + '">' + t[1] + '</button>';
+      }).join('') + '</div><p class="small muted">' + (kompetisiTab === 'saya'
+        ? 'Liga dan turnamen yang klub Anda mainkan musim ini.'
+        : 'Kompetisi di luar liga Anda: kontinental, Piala Dunia, dan liga negara lain (dunia latar berlabel).') +
+      '</p></div>';
+  }
+  function cupCardHtml(title, comp, color, notQualifiedText) {
+    var status = comp.winner ? 'Selesai' : notQualifiedText ? 'Tidak lolos' : 'Berjalan';
+    var body = comp.winner
+      ? '<p>Juara: <b>' + esc(club(comp.winner).name) + '</b></p>'
+      : notQualifiedText ? '<p class="small">' + notQualifiedText + '</p>'
+      : comp.alive && comp.alive.length
+        ? '<p class="small">Masih berjalan' + (comp.stage ? ' — ' + esc(comp.stage) : '') +
+          '. Tim tersisa: ' +
+          comp.alive.map(function (id) { return esc(club(id).name); }).join(', ') + '</p>'
+        : '<p class="small">Anda lolos! Tahap berikutnya: <b>' +
+          esc(comp.stage || 'knockout') + '</b>. Lawan dari Thailand, Malaysia, ' +
+          'Singapura, Vietnam, Filipina. Knockout 8 tim.</p>';
+    return compCardHtml({ title: title, icon: 'medal', color: color, status: status,
+      body: body + cupResultsHtml(comp.results) });
+  }
+  function otherLeaguesHtml() {
+    // Liga negara lain tidak disimulasikan penuh di save ini; kartu
+    // jujur berisi katalog (jumlah klub + unggulan kekuatan), bukan
+    // klasemen karangan.
+    var cards = MG.COUNTRIES.filter(function (c) { return c.id !== state.countryId; })
+      .map(function (c) {
+        var leagues = MG.countryLeagues(c.id).filter(function (l) { return l.tier === 1; });
+        if (!leagues.length) return '';
+        var league = leagues[0];
+        var clubs = MG.clubsInLeague(league.id).slice()
+          .sort(function (a, b) { return b.strength - a.strength; });
+        var top = clubs[0];
+        return compCardHtml({ title: league.name, icon: 'trophy', color: '#64748b',
+          status: c.region + ' • latar',
+          meta: MG.flagImg(c.id, 18) + ' ' + esc(c.name) + ' • ' + clubs.length + ' klub',
+          body: (top ? '<div class="group-mini-row">' + badge(top.id, 28) +
+            '<span class="grow">Unggulan katalog: ' + esc(top.name) + '</span>' +
+            '<span class="badge">kekuatan ' + top.strength + '</span></div>' : '') +
+            '<p class="small muted">Berjalan sebagai dunia latar; klasemen penuh liga ini ' +
+            'tidak disimulasikan di karier Anda.</p>' });
+      }).join('');
+    return '<div class="card card-wide"><h2>' + ic('globe', 20) + ' Liga Negara Lain</h2>' +
+      '<p class="small muted">Kartu katalog liga tier-1 negara lain. Pindah karier ke negara ' +
+      'tersebut untuk memainkan klasemennya secara penuh.</p></div>' + cards;
+  }
+  function backgroundContinentalHtml() {
+    // Turnamen kontinental Eropa/Asia belum dimainkan sebagai turnamen
+    // user; kartu status jujur + jatah zona negara user bila relevan.
+    var z = MG.standingsZones(state.countryId, 1, 30);
+    var mine = z.legend.filter(function (l) { return /dunia latar/.test(l.label); });
+    var defs = [
+      ['Liga Champions (UCL)', '#2563eb', 'Eropa'],
+      ['Liga Europa (UEL)', '#f97316', 'Eropa'],
+      ['Liga Konferensi (UECL)', '#14b8a6', 'Eropa'],
+      ['ACL Elite', '#7c3aed', 'Asia'],
+      ['ACL Two', '#c084fc', 'Asia'],
+      ['ASEAN Club Championship', '#22c55e', 'ASEAN']
+    ];
+    return defs.map(function (d) {
+      var slot = mine.find(function (l) { return l.label.indexOf(d[0]) === 0; });
+      return compCardHtml({ title: d[0], icon: 'globe', color: d[1], status: 'Dunia latar',
+        meta: 'Kompetisi klub ' + d[2] + ' • belum dimainkan sebagai turnamen user',
+        body: '<p class="small">' + (slot
+          ? 'Jatah negara Anda dari klasemen: <b>' + esc(slot.range) + '</b> (marker berwarna di klasemen).'
+          : 'Negara Anda tidak punya jatah langsung di model game saat ini.') + '</p>' });
+    }).join('');
+  }
   function viewKompetisi() {
-    var html = '<div class="card"><h2>' + ic('trophy',20) + ' Klasemen ' +
+    var html = kompetisiTabsHtml();
+    var cont = MG.ensureContinental ? MG.ensureContinental(state) : null;
+    var nat = MG.ensureNational ? MG.ensureNational(state) : null;
+    var wcMine = !!(nat && nat.worldCup && nat.worldCup.indonesiaQualified);
+    if (kompetisiTab === 'lain') {
+      if (MG.isIndonesia(state) && !state.asean.qualified) {
+        html += cupCardHtml('ASEAN Cup', state.asean, '#22c55e',
+          'Tim Anda tidak lolos musim ini. Finis 4 besar liga untuk lolos musim depan.');
+      }
+      if (cont) {
+        ['lib', 'suda'].forEach(function (k) {
+          if (cont.userComp !== k) html += continentalCompHtml(k);
+        });
+      }
+      if (!wcMine && MG.ensureNational) {
+        html += '<div class="card comp-card"><div class="comp-head" style="--comp-color:#e8a33d">' +
+          '<span class="comp-ico">' + ic('globe', 20) + '</span>' +
+          '<span class="comp-title">Piala Dunia FIFA</span>' +
+          '<span class="comp-status">Dunia latar</span></div><div class="comp-body">' +
+          worldCupHtml() + '</div></div>';
+      }
+      html += backgroundContinentalHtml();
+      html += otherLeaguesHtml();
+      return html;
+    }
+    html += '<div class="card card-wide"><h2>' + ic('trophy',20) + ' Klasemen ' +
       (MG.splitSeasonActive && MG.splitSeasonActive(state) ? 'Tabel Tahunan ' : '') +
       MG.leagueNameOf(state) + ' ' + state.season + '</h2>' + tableHtml(leagueTable()) + '</div>';
     html += splitSeasonHtml();
-    html += '<div class="card"><h2>' + ic('medal',20) + ' ' + esc(state.cup.name) + '</h2>' +
-      (state.cup.winner ? '<p>Juara: <b>' + esc(club(state.cup.winner).name) + '</b></p>'
-        : '<p class="muted">Masih berjalan. Tim tersisa: ' + state.cup.alive.map(function (id) { return esc(club(id).name); }).join(', ') + '</p>') +
-      cupResultsHtml(state.cup.results) + '</div>';
-    if (MG.isIndonesia(state)) {
-      html += '<div class="card"><h2>' + ic('globe',20) + ' ASEAN Cup</h2>' +
-        (!state.asean.qualified ? '<p class="muted">Tim Anda tidak lolos musim ini. Finis 4 besar liga untuk lolos musim depan.</p>'
-          : state.asean.winner ? '<p>Juara: <b>' + esc(club(state.asean.winner).name) + '</b></p>'
-          : '<p class="muted">Anda lolos! Lawan dari Thailand, Malaysia, Singapura, Vietnam, Filipina. Knockout 8 tim.</p>') +
-        cupResultsHtml(state.asean.results) + '</div>';
+    html += cupCardHtml(state.cup.name, state.cup, '#e8a33d', null);
+    if (MG.isIndonesia(state) && state.asean.qualified) {
+      html += cupCardHtml('ASEAN Cup', state.asean, '#22c55e', null);
     }
-    if (MG.ensureContinental) {
-      html += continentalCompHtml('lib');
-      html += continentalCompHtml('suda');
-    }
-    if (MG.ensureNational) {
-      html += '<div class="card">' + worldCupHtml() + '</div>';
-    }
+    if (cont && cont.userComp) html += continentalCompHtml(cont.userComp);
+    if (wcMine) html += '<div class="card">' + worldCupHtml() + '</div>';
     var scorers = [];
     Object.keys(state.clubs).forEach(function (id) {
       state.clubs[id].squad.forEach(function (p) { if (p.goals > 0) scorers.push({ name: p.name, clubId: id, goals: p.goals }); });
@@ -2193,7 +2321,10 @@
     scorers.sort(function (a, b) { return b.goals - a.goals; });
     html += '<div class="card"><h2>' + ic('ball',20) + ' Top Skor</h2>' +
       (scorers.length ? scorers.slice(0, 10).map(function (s, i) {
-        return '<p class="small">' + (i + 1) + '. <b>' + esc(s.name) + '</b> (' + esc(club(s.clubId).name) + ') — ' + s.goals + ' gol</p>';
+        return '<div class="group-mini-row"><span class="pos-num">' + (i + 1) + '</span>' +
+          badge(s.clubId, 26) + '<span class="grow"><b>' + esc(s.name) + '</b> ' +
+          '<span class="small muted">' + esc(club(s.clubId).name) + '</span></span>' +
+          '<b>' + s.goals + ' gol</b></div>';
       }).join('') : '<p class="muted">Belum ada gol.</p>') + '</div>';
     html += achievementsHtml();
     if (state.history.length) {
@@ -2230,26 +2361,61 @@
   function cupResultsHtml(results) {
     if (!results || !results.length) return '';
     return '<div class="mt">' + results.map(function (r) {
-      return '<p class="small">' + esc(club(r.homeId).name) + ' <b>' + r.homeGoals + '-' + r.awayGoals + '</b> ' + esc(club(r.awayId).name) +
-        (r.penalties ? ' (pen. ' + r.penalties + ')' : '') + '</p>';
+      return matchRowHtml(r.homeId, r.awayId,
+        '<b>' + r.homeGoals + '-' + r.awayGoals + '</b>',
+        { note: r.penalties ? 'pen. ' + esc(r.penalties) : '' });
     }).join('') + '</div>';
   }
 
   // ---------- Jadwal ----------
+  // V2.8.1: kartu per pekan (rectangle), logo kedua klub, label
+  // kompetisi + pekan, skor/jam, status, penanda laga user, filter.
+  var JADWAL_FILTERS = [['semua', 'Semua'], ['liga', 'Liga'], ['piala', 'Piala'],
+    ['kontinental', 'Kontinental'], ['asean', 'ASEAN'], ['final-liga', 'Final Liga']];
+  function jadwalTypeLabel(md) {
+    return { liga: MG.leagueNameOf(state), piala: state.cup.name,
+      kontinental: 'Kontinental Amerika Selatan', asean: 'ASEAN Cup',
+      'final-liga': 'Final Liga' }[md.type] || md.type;
+  }
   function viewJadwal() {
-    var html = '<div class="card"><h2>' + ic('calendar',20) + ' Jadwal &amp; Hasil</h2><p class="small muted mb">Hari dan jam kick-off bervariasi, ada jeda internasional dan akhir tahun. Perjalanan tandang antarpulau menguras stamina.</p>';
+    var present = {};
+    state.fixtures.forEach(function (md) { present[md.type] = true; });
+    var html = '<div class="card card-wide"><h2>' + ic('calendar',20) + ' Jadwal &amp; Hasil</h2>' +
+      '<p class="small muted mb">Hari dan jam kick-off bervariasi, ada jeda internasional dan akhir tahun. ' +
+      'Perjalanan tandang antarpulau menguras stamina. Laga klub Anda ditandai garis aksen.</p>' +
+      '<div class="chiprow jadwal-filter">' + JADWAL_FILTERS
+        .filter(function (f) { return f[0] === 'semua' || present[f[0]]; })
+        .map(function (f) {
+          return '<button class="chip' + (jadwalFilter === f[0] ? ' active' : '') +
+            '" data-act="jadwal-filter" data-id="' + f[0] + '">' + f[1] + '</button>';
+        }).join('') + '</div></div>';
+    var shown = 0;
     state.fixtures.forEach(function (md, idx) {
+      if (jadwalFilter !== 'semua' && md.type !== jadwalFilter) return;
+      shown++;
       var isNext = idx === state.matchdayIndex;
-      html += '<h3>' + (isNext ? ic('play',14) + ' ' : '') + esc(md.label) + ' <span class="small muted">' + fmtDate(md.date) + '</span></h3>';
-      if (!md.matches.length) { html += '<p class="small muted">Pasangan belum diundi.</p>'; return; }
-      md.matches.forEach(function (m) {
-        var mine = m.homeId === state.userClubId || m.awayId === state.userClubId;
-        html += '<p class="small" style="' + (mine ? 'font-weight:700' : '') + '">' +
-          esc(club(m.homeId).name) + ' ' + (m.played ? '<b>' + m.result.homeGoals + '-' + m.result.awayGoals + '</b>' : 'vs') + ' ' + esc(club(m.awayId).name) +
-          ' <span class="muted">' + fmtDate(m.date || md.date) + ' ' + esc(m.time || '') + '</span></p>';
-      });
+      var allPlayed = md.matches.length && md.matches.every(function (m) { return m.played; });
+      var status = isNext ? 'Berikutnya' : allPlayed ? 'Selesai' : 'Terjadwal';
+      html += '<div class="card schedule-card' + (isNext ? ' schedule-next' : '') + '">' +
+        '<div class="schedule-head"><span class="schedule-comp">' + esc(jadwalTypeLabel(md)) + '</span>' +
+        '<span class="schedule-label">' + (isNext ? ic('play', 14) + ' ' : '') + esc(md.label) + '</span>' +
+        '<span class="badge' + (isNext ? ' gold' : '') + '">' + status + '</span></div>' +
+        '<p class="small muted schedule-date">' + fmtDate(md.date) + '</p>';
+      if (!md.matches.length) {
+        html += '<p class="small muted">Pasangan belum diundi.</p></div>';
+        return;
+      }
+      html += md.matches.map(function (m) {
+        var score = m.played
+          ? '<b>' + m.result.homeGoals + '-' + m.result.awayGoals + '</b>'
+          : '<span class="match-vs">vs</span>';
+        var note = fmtDate(m.date || md.date) + (m.time ? ' • ' + esc(m.time) : '') +
+          (m.played && m.result && m.result.penalties ? ' • pen. ' + esc(m.result.penalties) : '');
+        return matchRowHtml(m.homeId, m.awayId, score, { note: note, next: isNext });
+      }).join('') + '</div>';
     });
-    return html + '</div>';
+    if (!shown) html += '<div class="card"><p class="muted">Tidak ada jadwal untuk filter ini.</p></div>';
+    return html;
   }
 
   // ---------- Fasilitas ----------
@@ -2991,6 +3157,10 @@
       var natMode = state.matchMode || 'key';
       if (natMode !== 'instant') startLive(natReport, natMode);
       else { render(); showReport(natReport); render(); }
+    } else if (act === 'kompetisi-tab') {
+      kompetisiTab = id; render();
+    } else if (act === 'jadwal-filter') {
+      jadwalFilter = id; render();
     } else if (act === 'academy-tab') {
       academyTab = id; render();
     } else if (act === 'academy-promote') {

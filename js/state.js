@@ -195,6 +195,98 @@
     }).sort(function (a, b) { return b.pts - a.pts; });
   };
 
+  // ---- Zona klasemen V2.8.1 -------------------------------------------
+  // Marker berwarna di pinggir nomor posisi + legenda. Jatah mengikuti
+  // model kualifikasi yang BENAR-BENAR berjalan di game: ASEAN Cup
+  // (Indonesia 4 besar, dimainkan) dan Libertadores/Sudamericana
+  // (dimainkan). Eropa (UCL/UEL/UECL) dan Asia (ACL Elite/ACL Two/
+  // ASEAN Club Championship negara ASEAN lain) belum dimainkan sebagai
+  // turnamen user, jadi zonanya dilabel jujur "dunia latar" — marker
+  // hanya menunjukkan slot yang secara model menjadi jatah negara itu.
+  // Promosi/degradasi mengikuti piramida yang berjalan; tidak ada
+  // playoff promosi yang dimodelkan, jadi tidak ditandai.
+  var ZONE_DEFS = {
+    ucl: { label: 'Liga Champions (UCL) — dunia latar', color: '#2563eb' },
+    uel: { label: 'Liga Europa (UEL) — dunia latar', color: '#f97316' },
+    uecl: { label: 'Liga Konferensi (UECL) — dunia latar', color: '#14b8a6' },
+    'acl-elite': { label: 'ACL Elite — dunia latar', color: '#7c3aed' },
+    'acl-two': { label: 'ACL Two — dunia latar', color: '#c084fc' },
+    asean: { label: 'ASEAN Cup (dimainkan)', color: '#22c55e' },
+    'asean-acc': { label: 'ASEAN Club Championship — dunia latar', color: '#22c55e' },
+    lib: { label: 'Copa Libertadores (dimainkan)', color: '#16a34a' },
+    suda: { label: 'Copa Sudamericana (dimainkan)', color: '#38bdf8' },
+    promosi: { label: 'Promosi', color: '#22c55e' },
+    degradasi: { label: 'Degradasi', color: '#ef4444' }
+  };
+  // Jatah kontinental tier-1 per negara: [kunci zona, jumlah slot]
+  // berurutan dari peringkat 1. Amerika Selatan dibaca dari
+  // CONTINENTAL_SLOTS agar selalu sama dengan turnamen yang berjalan.
+  var CONTINENTAL_ZONE_SLOTS = {
+    EN: [['ucl', 4], ['uel', 2], ['uecl', 1]],
+    ES: [['ucl', 4], ['uel', 2], ['uecl', 1]],
+    IT: [['ucl', 4], ['uel', 2], ['uecl', 1]],
+    DE: [['ucl', 4], ['uel', 2], ['uecl', 1]],
+    FR: [['ucl', 3], ['uel', 2], ['uecl', 1]],
+    NL: [['ucl', 2], ['uel', 1], ['uecl', 2]],
+    PT: [['ucl', 2], ['uel', 1], ['uecl', 2]],
+    BE: [['ucl', 2], ['uel', 1], ['uecl', 2]],
+    JP: [['acl-elite', 2], ['acl-two', 1]],
+    KR: [['acl-elite', 2], ['acl-two', 1]],
+    SA: [['acl-elite', 2], ['acl-two', 1]],
+    AU: [['acl-elite', 1], ['acl-two', 1]],
+    MY: [['asean-acc', 2], ['acl-two', 1]],
+    TH: [['asean-acc', 2], ['acl-two', 1]],
+    VN: [['asean-acc', 2], ['acl-two', 1]],
+    SG: [['asean-acc', 1], ['acl-two', 1]],
+    PH: [['asean-acc', 1], ['acl-two', 1]]
+  };
+  // Murni: negara + divisi + jumlah tim -> { zones, legend }.
+  // zones[i] = {key,label,color} untuk peringkat i+1 atau null.
+  // legend = [{key,label,color,range}] hanya zona yang benar-benar ada.
+  MG.standingsZones = function (countryId, division, count) {
+    var zones = new Array(Math.max(0, count || 0)).fill(null);
+    var legend = [];
+    function paint(key, from, to) { // peringkat 1-based inklusif
+      from = Math.max(1, from); to = Math.min(count, to);
+      if (to < from) return;
+      for (var p = from; p <= to; p++) {
+        if (!zones[p - 1]) zones[p - 1] = { key: key, label: ZONE_DEFS[key].label, color: ZONE_DEFS[key].color };
+      }
+      legend.push({ key: key, label: ZONE_DEFS[key].label, color: ZONE_DEFS[key].color,
+        range: from === to ? 'peringkat ' + from : 'peringkat ' + from + '–' + to });
+    }
+    if (!count) return { zones: zones, legend: legend };
+    var div = division || 1;
+    if (div === 1) {
+      if (countryId === 'ID') {
+        // Model berjalan: 4 besar lolos ASEAN Cup musim depan.
+        paint('asean', 1, 4);
+        paint('degradasi', count - 2, count);
+      } else if (MG.isSouthAmericaCountry && MG.isSouthAmericaCountry(countryId)) {
+        var slots = MG.CONTINENTAL_SLOTS || { lib: {}, suda: {} };
+        var libN = slots.lib[countryId] || 0, sudaN = slots.suda[countryId] || 0;
+        paint('lib', 1, libN);
+        paint('suda', libN + 1, libN + sudaN);
+        if (MG.hasPyramid(countryId)) paint('degradasi', count - MG.pyramidSpots(countryId) + 1, count);
+      } else {
+        var pos = 1;
+        (CONTINENTAL_ZONE_SLOTS[countryId] || []).forEach(function (s) {
+          paint(s[0], pos, pos + s[1] - 1); pos += s[1];
+        });
+        if (MG.hasPyramid(countryId)) paint('degradasi', count - MG.pyramidSpots(countryId) + 1, count);
+      }
+    } else if (countryId === 'ID') {
+      // Indonesia: divisi 2/3 tiga teratas promosi; Liga 4 juara grup
+      // promosi (tabel yang ditampilkan adalah grup user).
+      paint('promosi', 1, div === 4 ? 1 : MG.promotionSpots(div));
+      if (div === 2) paint('degradasi', count - 2, count);
+      if (div === 3) paint('degradasi', count - 3, count);
+    } else if (div === 2 && MG.hasPyramid(countryId)) {
+      paint('promosi', 1, MG.pyramidSpots(countryId));
+    }
+    return { zones: zones, legend: legend };
+  };
+
 
   // ---- Apertura/Clausura V2.6.2 (Argentina, Uruguay, Kolombia) -------
   // Adaptasi berlabel: musim tier-1 dibagi dua turnamen. Apertura =
