@@ -98,6 +98,7 @@
   // ---------- Layar awal ----------
   function renderStart() {
     var saved = load();
+    var playableClubs = MG.CLUBS_L1.concat(MG.CLUBS_L2).concat(MG.CLUBS_L3 || []);
     var html = '<div class="wrap"><div class="hero"><div class="logo">' + ic('shield',44) + ic('ball',44) + '</div>' +
       '<h1>Manajer Garuda</h1><p class="muted">Simulasi manajer klub Indonesia &amp; ASEAN.<br>Staff komersial, pelatih, ekonomi realistis, taktik berdampak.</p></div>';
     if (saved && !saved.sacked) {
@@ -110,11 +111,12 @@
         '<label>Nama manajer</label><input id="in-manager" placeholder="mis. Bos Sarah" value="' + esc(draft.manager) + '">' +
         '<label>Tingkat kesulitan</label><select id="in-diff">' +
         Object.keys(MG.DIFFICULTY).map(function (k) { return '<option value="' + k + '"' + (draft.difficulty === k ? ' selected' : '') + '>' + MG.DIFFICULTY[k].label + '</option>'; }).join('') +
-        '</select><label>Pilih klub Super League</label><div class="clubgrid">' +
-        MG.CLUBS_L1.map(function (c) {
+        '</select><label>Pilih klub — Indonesia Tier 1 sampai Tier 3</label><p class="small muted">Pilih klub dari Super League, Championship, atau Liga Nusantara. Promosi dan degradasi berlaku antardivisi.</p><div class="clubgrid">' +
+        playableClubs.map(function (c) {
+          var tier = MG.CLUBS_L1.indexOf(c) >= 0 ? 1 : MG.CLUBS_L2.indexOf(c) >= 0 ? 2 : (c.tier || 3);
           return '<button class="clubpick' + (draft.clubId === c.id ? ' selected' : '') + '" data-act="pick-club" data-id="' + c.id + '">' +
             badge(c.id) + '<div style="font-weight:800;margin-top:8px">' + esc(c.name) + '</div>' +
-            '<div class="small muted">' + esc(c.stadium) + '<br>Kapasitas ' + MG.fmtNum(c.cap) + ' • Kekuatan ' + c.strength + '</div></button>';
+            '<div class="small muted">' + esc(MG.divisionName(tier)) + '<br>' + esc(c.stadium) + '<br>Kapasitas ' + MG.fmtNum(c.cap) + ' • Kekuatan ' + c.strength + '</div></button>';
         }).join('') + '</div>' +
         '<button class="btn mt" data-act="start-career">Mulai Karier</button></div>';
     }
@@ -135,7 +137,7 @@
     var playLabel = state.sacked ? 'Karier Berakhir' : state.seasonOver ? 'Musim Selesai' : 'Main Laga';
     var html = '<div class="topbar"><div class="topbar-in">' + badge(c.id) +
       '<div class="grow"><div class="clubname">' + esc(c.name) + '</div>' +
-      '<div class="small muted">Musim ' + state.season + ' • ' + (state.division === 1 ? 'Super League' : 'Championship') +
+      '<div class="small muted">Musim ' + state.season + ' • ' + MG.divisionName(state.division) +
       ' • Posisi ' + userPos() + ' • ' + MG.fmtRp(state.balance) + '</div></div>' +
       '<button class="btn playbtn" data-act="play" ' + (state.sacked ? 'disabled' : '') + '>' + ic('play', 18) + ' ' + playLabel + '</button></div></div>' +
       '<nav class="nav">' + NAV.map(function (n) {
@@ -558,7 +560,7 @@
       '<p class="small muted mt"><span class="dot green"></span> zona ASEAN Cup (4 besar) &nbsp; <span class="dot red"></span> zona degradasi (3 terbawah) &nbsp; <span class="dot gold"></span> juara</p>';
   }
   function viewKompetisi() {
-    var html = '<div class="card"><h2>' + ic('trophy',20) + ' Klasemen ' + (state.division === 1 ? 'Super League' : 'Championship') + ' ' + state.season + '</h2>' + tableHtml(leagueTable()) + '</div>';
+    var html = '<div class="card"><h2>' + ic('trophy',20) + ' Klasemen ' + MG.divisionName(state.division) + ' ' + state.season + '</h2>' + tableHtml(leagueTable()) + '</div>';
     html += '<div class="card"><h2>' + ic('medal',20) + ' Piala Indonesia</h2>' +
       (state.cup.winner ? '<p>Juara: <b>' + esc(club(state.cup.winner).name) + '</b></p>'
         : '<p class="muted">Masih berjalan. Tim tersisa: ' + state.cup.alive.map(function (id) { return esc(club(id).name); }).join(', ') + '</p>') +
