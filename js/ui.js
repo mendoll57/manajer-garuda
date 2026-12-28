@@ -225,7 +225,7 @@
           return '<button class="clubpick' + (draft.clubId === c.id ? ' selected' : '') + '" data-act="pick-club" data-id="' + c.id + '">' +
             badge(c.id, 48) + '<div style="font-weight:800;margin-top:8px">' + esc(c.name) + '</div>' +
             '<div class="small muted">' + esc(c.city || '') + (c.province ? ', ' + esc(c.province) : '') +
-            (c.group ? ' • Grup ' + (c.group === 'barat' ? 'Barat' : 'Timur') : '') + '<br>' + esc(c.stadium) +
+            (c.group ? ' • ' + esc(MG.liga4GroupName ? MG.liga4GroupName(c.group) : c.group) : '') + '<br>' + esc(c.stadium) +
             '<br>Kapasitas ' + MG.fmtNum(c.cap) + ' • Kekuatan <b>' + c.strength + '</b>' +
             '<br>Target wajar: ' + (c.tier >= 4 ? '2 besar grup (promosi)' : c.tier > 1 ? 'zona promosi' : 'papan atas') +
             ' • tiket ' + MG.fmtRp(c.ticket || 0) + '<br>' + esc(MG.dataStatusLabel(c)) + '</div></button>';
@@ -239,7 +239,7 @@
       html += '<h3>Ringkasan Karier</h3>' +
         (sc ? '<div class="summary-hero">' + badge(sc.id, 72) + '<div class="grow"><b class="summary-club">' + esc(sc.name) + '</b>' +
           '<div class="small muted">' + MG.flagImg(draft.countryId, 24) + ' ' + esc(sco ? sco.name : '') + ' • ' +
-          esc(sl ? sl.name : '') + (sc.group ? ' • Grup ' + (sc.group === 'barat' ? 'Barat' : 'Timur') : '') +
+          esc(sl ? sl.name : '') + (sc.group ? ' • ' + esc(MG.liga4GroupName ? MG.liga4GroupName(sc.group) : sc.group) : '') +
           '<br>' + esc(sc.stadium) + ' • kapasitas ' + MG.fmtNum(sc.cap) + ' • kekuatan ' + sc.strength +
           '<br>' + esc(MG.dataStatusLabel(sc)) + '</div></div></div>' : '') +
         '<div class="mt">' + kpi([
@@ -287,7 +287,7 @@
     var html = '<div class="topbar"><div class="topbar-in">' + badge(c.id) +
       '<div class="grow"><div class="clubname">' + esc(c.name) + '</div>' +
       '<div class="small muted">Musim ' + state.season + ' • ' + MG.flagImg(state.countryId || 'ID', 18) + ' ' + MG.leagueNameOf(state) +
-      (state.division === 4 && state.liga4Group ? ' Grup ' + (state.liga4Group === 'barat' ? 'Barat' : 'Timur') : '') +
+      (state.division === 4 && state.liga4Group ? ' ' + esc(MG.liga4GroupName ? MG.liga4GroupName(state.liga4Group) : state.liga4Group) : '') +
       ' • Posisi ' + userPos() + ' • ' + MG.fmtRp(state.balance) + '</div></div>' +
       '<button class="btn playbtn" data-act="play" ' + (state.sacked || screen === 'live' ? 'disabled' : '') + '>' + ic('play', 18) + ' ' + playLabel + '</button></div></div>' +
       '<nav class="nav nav-desktop" aria-label="Navigasi utama">' + NAV_GROUPS.map(function (g) {

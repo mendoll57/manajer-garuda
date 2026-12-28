@@ -89,11 +89,13 @@
     }).sort(function (a, b) { return b.pts - a.pts; });
   };
 
-  // Liga 4: 32 klub 2 grup regional. leagueIds user = grupnya (16 klub,
-  // 30 pekan); pool tier-4 tetap 32 untuk promosi/degradasi.
+  // Liga 4 V2.4.1: 59 klub 4 grup regional (A16/B17/C14/D12).
+  // leagueIds user = grupnya saja; grup lain disimulasi latar.
+  // Pool tier-4 tetap 59 untuk promosi/degradasi (juara tiap grup promosi).
+  MG.LIGA4_GROUP_IDS = ['a', 'b', 'c', 'd'];
   MG.liga4GroupOf = function (clubId) {
     var c = MG.clubData(clubId);
-    return c && c.group ? c.group : 'barat';
+    return c && c.group ? c.group : 'a';
   };
   MG.liga4GroupIds = function (group) {
     return (MG.CLUBS_L4_PLAYABLE || []).filter(function (c) { return c.group === group; })
@@ -111,7 +113,7 @@
     });
     return state.clubs[clubId];
   };
-  // Spot promosi dari tier -> tier-1 (Indonesia): 3,3,4 (Liga 4: 2 per grup).
+  // Spot promosi dari tier -> tier-1 (Indonesia): 3,3,4 (Liga 4: juara 4 grup).
   MG.promotionSpots = function (division) { return division === 4 ? 4 : 3; };
 
   // Buat karier baru. Sponsor dinegosiasikan setelah karier berjalan.
@@ -120,7 +122,7 @@
     var startingDivision = MG.clubDivision(opts.clubId);
     if (!startClub || !startingDivision) throw new Error('Klub tidak ditemukan dalam data kompetisi yang didukung.');
     if (startingDivision === 4 && !(MG.CLUBS_L4_PLAYABLE || []).some(function (c) { return c.id === opts.clubId; }))
-      throw new Error('Klub itu arsip regional Liga 4; pilih klub Liga 4 playable (32 klub fase nasional).');
+      throw new Error('Klub itu arsip regional Liga 4; pilih klub Liga 4 playable (59 klub fase nasional).');
     var startLeague = MG.leagueById ? MG.leagueById(startClub.leagueId) : null;
     var isID = !startClub.country || startClub.country === 'ID' || startClub.country === 'IDN';
     var rng = new MG.RNG(opts.seed || Math.floor(Math.random() * 1e9));
@@ -815,7 +817,7 @@
     var champion = table[0] ? table[0].id : null;
     var isID = MG.isIndonesia(state);
     var foreignPyramid = !isID && MG.hasPyramid(state.countryId);
-    var promoted = isID && state.division > 1 ? table.slice(0, state.division === 4 ? 2 : 3).map(function (t) { return t.id; })
+    var promoted = isID && state.division > 1 ? table.slice(0, state.division === 4 ? 1 : 3).map(function (t) { return t.id; })
       : foreignPyramid && state.division === 2 ? MG.promotedFromTable(table, 3) : [];
     var relegated = isID && state.division < 4 ? table.slice(-(state.division === 3 ? 4 : 3)).map(function (t) { return t.id; })
       : foreignPyramid && state.division === 1 ? table.slice(-3).map(function (t) { return t.id; }) : [];
@@ -885,7 +887,7 @@
     var table = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }));
     var isID = MG.isIndonesia(state);
     var foreignPyramid = !isID && MG.hasPyramid(state.countryId);
-    var promoted = isID && oldDivision > 1 ? table.slice(0, oldDivision === 4 ? 2 : 3).map(function (x) { return x.id; })
+    var promoted = isID && oldDivision > 1 ? table.slice(0, oldDivision === 4 ? 1 : 3).map(function (x) { return x.id; })
       : foreignPyramid && oldDivision === 2 ? MG.promotedFromTable(table, 3) : [];
     var relegated = isID && oldDivision < 4 ? table.slice(-(oldDivision === 3 ? 4 : 3)).map(function (x) { return x.id; })
       : foreignPyramid && oldDivision === 1 ? table.slice(-3).map(function (x) { return x.id; }) : [];
@@ -964,8 +966,8 @@
     }
     if (isID) {
       // Piramida 4 tier: tukar hanya batas yang menyentuh tier user musim
-      // lalu; tier lain latar. Batas 3<->4: 4 spot (Liga 4: 2 per grup,
-      // grup lawan disimulasi latar). Klub yang masuk tier user diinstansiasi.
+      // lalu; tier lain latar. Batas 3<->4: 4 spot (juara tiap grup Liga 4,
+      // grup lain disimulasi latar). Klub yang masuk tier user diinstansiasi.
       if (!state.divisionPools[4] || !state.divisionPools[4].length)
         state.divisionPools[4] = (MG.CLUBS_L4_PLAYABLE || []).map(function (c) { return c.id; });
       var currentPool = (state.divisionPools[oldDivision] || state.leagueIds).slice();
@@ -980,12 +982,13 @@
         var upperOutgoing = rankedIds(upperPool, false).slice(0, upSpots);
         var intoUpper = promoted.slice();
         if (oldDivision === 4) {
-          // 2 promosi dari grup lawan (simulasi latar per grup).
-          var otherGroup = state.liga4Group === 'timur' ? 'barat' : 'timur';
-          var otherIds = MG.liga4GroupIds(otherGroup)
-            .filter(function (id) { return currentPool.indexOf(id) >= 0; });
-          intoUpper = intoUpper.concat(
-            MG.backgroundTable(rng, otherIds).slice(0, 2).map(function (t) { return t.id; }));
+          // Juara 3 grup lain promosi juga (simulasi latar per grup).
+          MG.LIGA4_GROUP_IDS.forEach(function (g) {
+            if (g === state.liga4Group) return;
+            var ids = MG.liga4GroupIds(g)
+              .filter(function (id) { return currentPool.indexOf(id) >= 0; });
+            if (ids.length) intoUpper.push(MG.backgroundTable(rng, ids)[0].id);
+          });
           nextCurrent = nextCurrent.filter(function (id) { return intoUpper.indexOf(id) < 0; });
         }
         state.divisionPools[oldDivision - 1] = replaceIds(upperPool, upperOutgoing, intoUpper);
@@ -996,10 +999,10 @@
         var lowerPool = (state.divisionPools[oldDivision + 1] || []).slice();
         var intoCurrent;
         if (oldDivision === 3) {
-          // 4 promosi Liga 4: 2 teratas tiap grup (latar).
-          intoCurrent = ['barat', 'timur'].reduce(function (acc, g) {
+          // 4 promosi Liga 4: juara tiap grup (latar).
+          intoCurrent = MG.LIGA4_GROUP_IDS.reduce(function (acc, g) {
             var ids = MG.liga4GroupIds(g).filter(function (id) { return lowerPool.indexOf(id) >= 0; });
-            return acc.concat(MG.backgroundTable(rng, ids).slice(0, 2).map(function (t) { return t.id; }));
+            return ids.length ? acc.concat(MG.backgroundTable(rng, ids)[0].id) : acc;
           }, []);
         } else {
           intoCurrent = rankedIds(lowerPool, true).slice(0, downSpots);
@@ -1015,10 +1018,15 @@
         state.liga4Group = MG.liga4GroupOf(state.userClubId);
         state.leagueIds = MG.liga4GroupIds(state.liga4Group)
           .filter(function (id) { return state.divisionPools[4].indexOf(id) >= 0; });
-        // Klub degradasi dari Nusantara tanpa grup: masuk grup user bila perlu.
-        state.divisionPools[4].forEach(function (cid) {
-          if (state.leagueIds.length < 16 && state.leagueIds.indexOf(cid) < 0 &&
-              MG.liga4GroupIds(state.liga4Group).indexOf(cid) < 0) state.leagueIds.push(cid);
+        // Klub degradasi dari Nusantara tanpa grup katalog: dibagi rata
+        // ke 4 grup (deterministik per urutan pool); bagian grup user masuk.
+        var groupIdx = MG.LIGA4_GROUP_IDS.indexOf(state.liga4Group);
+        var noGroup = state.divisionPools[4].filter(function (cid) {
+          var cd = MG.clubData(cid);
+          return !cd || !cd.group;
+        });
+        noGroup.forEach(function (cid, i) {
+          if (i % 4 === groupIdx && state.leagueIds.indexOf(cid) < 0) state.leagueIds.push(cid);
         });
         if (state.leagueIds.indexOf(state.userClubId) < 0) state.leagueIds.push(state.userClubId);
         state.leagueIds.forEach(function (cid) { MG.ensureClubInstantiated(state, rng, cid); });

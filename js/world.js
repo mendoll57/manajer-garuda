@@ -342,8 +342,20 @@
       if (!t.scope) { t.scope = 'club'; t.target = t.clubId; t.weeks = 2; t.filters = t.filters || {}; }
       if (!t.label && MG.scoutScopeLabel) t.label = MG.scoutScopeLabel(t.scope, t.target);
     });
-    if (MG.isIndonesia(data) && data.divisionPools && !data.divisionPools[4])
-      data.divisionPools[4] = (MG.CLUBS_L4_PLAYABLE || []).map(function (c) { return c.id; });
+    if (MG.isIndonesia(data) && data.divisionPools) {
+      // V2.4.1: pool Liga 4 diperluas 32 -> 59 klub; tambahkan klub baru
+      // yang belum ada di pool tier mana pun (save lama tetap jalan).
+      data.divisionPools[4] = data.divisionPools[4] || [];
+      var inPools = {};
+      [1, 2, 3, 4].forEach(function (t) {
+        (data.divisionPools[t] || []).forEach(function (id) { inPools[id] = true; });
+      });
+      (MG.CLUBS_L4_PLAYABLE || []).forEach(function (c) {
+        if (!inPools[c.id]) data.divisionPools[4].push(c.id);
+      });
+      if (data.liga4Group === 'barat' || data.liga4Group === 'timur')
+        data.liga4Group = MG.liga4GroupOf ? MG.liga4GroupOf(data.userClubId) : 'a';
+    }
     data.history = data.history || [];
     data.freeAgents = data.freeAgents || [];
     data.staffMarket = data.staffMarket || [];
