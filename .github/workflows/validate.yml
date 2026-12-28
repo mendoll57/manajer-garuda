@@ -78,5 +78,7 @@ jobs:
         run: node tests/v27.js
       - name: Run V2.8.0 tests (sponsor variatif, negosiasi tombol/dropdown)
         run: node tests/v280.js
+      - name: Run V2.8.1 tests (klasemen detail, zona berwarna, Kompetisi Lain, Jadwal berkartu)
+        run: node tests/v281.js
       - name: Check patch whitespace
         run: git diff --check
