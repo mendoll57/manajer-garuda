@@ -324,8 +324,8 @@
     var unread = n[0] === 'berita' && MG.newsUnreadCount ? MG.newsUnreadCount(state) : 0;
     return '<button data-act="nav" data-id="' + n[0] + '" class="' + (screen === n[0] ? 'active' : '') +
       '" aria-label="' + n[2] + (unread ? ', ' + unread + ' berita belum dibaca' : '') + '">' +
-      '<span class="ico">' + ic(n[1], 22) + (unread ? '<span class="nav-badge">' + Math.min(99, unread) + '</span>' : '') +
-      '</span>' + n[2] + '</button>';
+      '<span class="ico">' + ic(n[1], 22) + '</span><span class="nav-label">' + n[2] + '</span>' +
+      (unread ? '<span class="nav-badge" aria-hidden="true">' + Math.min(99, unread) + '</span>' : '') + '</button>';
   }
   function renderShell(content) {
     var c = club(state.userClubId);
@@ -348,9 +348,12 @@
         '<button data-act="nav-more" class="' + (NAV_PRIMARY.indexOf(screen) < 0 ? 'active' : '') + '">' +
         '<span class="ico">' + ic('settings', 22) + '</span>Lainnya</button></nav>';
     if (modal) {
-      html += '<div class="modal-bg" data-act="close-modal-bg"><div class="modal"><div class="modal-handle"></div>' +
-        '<div class="flex"><h2 class="grow modal-title">' + esc(modal.title) + '</h2>' +
-        '<button class="btn secondary small" data-act="close-modal" aria-label="Tutup">' + ic('close', 18) + '</button></div><div class="mt">' + modal.html + '</div></div></div>';
+      html += '<div class="modal-bg" data-act="close-modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="' + esc(modal.title) + '">' +
+        '<div class="modal-head"><div class="modal-handle"></div>' +
+        '<div class="flex modal-head-row"><h2 class="grow modal-title">' + esc(modal.title) + '</h2>' +
+        '<button class="btn secondary small modal-close" data-act="close-modal" aria-label="Tutup">' + ic('close', 18) + '<span>Tutup</span></button></div></div>' +
+        '<div class="modal-body">' + modal.html + '</div>' +
+        (modal.footer ? '<div class="modal-footer">' + modal.footer + '</div>' : '') + '</div></div>';
     }
     app.innerHTML = html;
     window.scrollTo(0, 0);
@@ -376,7 +379,8 @@
     if (state.pendingOffer) items.push(['transfer', 'Tawaran masuk untuk ' + state.pendingOffer.playerName, 'transfer']);
     var injured = state.clubs[state.userClubId].squad.filter(function (pl) { return pl.injury > 0 || pl.suspension > 0; });
     if (injured.length) items.push(['medical', injured.length + ' pemain cedera/skorsing', 'skuat']);
-    var expiring = state.clubs[state.userClubId].squad.filter(function (pl) { return pl.contract <= 1; });
+    var expiring = MG.expiringContracts ? MG.expiringContracts(state)
+      : state.clubs[state.userClubId].squad.filter(function (pl) { return pl.contract <= 1; });
     if (expiring.length) items.push(['scroll', expiring.length + ' kontrak habis musim ini', 'skuat']);
     if (MG.emptyCommercialSlots) {
       var emptySlots = MG.emptyCommercialSlots(state);
@@ -618,9 +622,26 @@
     var squad = state.clubs[state.userClubId].squad.slice().sort(function (a, b) {
       return MG.POS_ORDER[a.pos] - MG.POS_ORDER[b.pos] || b.rating - a.rating;
     });
+    var expiring = MG.expiringContracts ? MG.expiringContracts(state) : [];
+    var expiringHtml = '<div class="card contract-card"><h2>' + ic('scroll',20) +
+      ' Kontrak Akan Habis (' + expiring.length + ')</h2>' +
+      (expiring.length
+        ? '<p class="small muted mb">Pemain di bawah ini kontraknya tersisa 1 musim atau kurang. ' +
+          'Sekali diperpanjang, namanya langsung hilang dari daftar ini dan baru muncul lagi saat kontraknya mau habis.</p>' +
+          expiring.map(function (p) {
+            return '<div class="listrow contract-row"><div class="grow"><b>' + esc(p.name) + '</b> ' +
+              '<span class="badge red">Kontrak habis</span><br><span class="small muted">' + p.pos +
+              ' • rating ' + p.rating + ' • ' + p.age + ' th • kontrak ' + p.contract +
+              ' musim • gaji ' + MG.fmtRp(p.wage) + '/bln</span></div>' +
+              '<div class="contract-actions"><button class="btn small" data-act="extend" data-id="' + p.id +
+              '">Perpanjang +2 musim</button>' +
+              '<button class="btn secondary small" data-act="player" data-id="' + p.id + '">Detail</button></div></div>';
+          }).join('')
+        : '<p class="small muted">Tidak ada kontrak yang akan habis musim ini, bos. Semua aman.</p>') + '</div>';
     var rows = squad.map(function (p) {
       var status = p.injury > 0 ? '<span class="badge red">Cedera ' + p.injury + ' pkn</span>'
         : p.suspension > 0 ? '<span class="badge red">Skorsing</span>'
+        : p.contract <= 1 ? '<span class="badge red">Kontrak habis</span>'
         : p.loanFrom ? '<span class="badge gold">Pinjaman</span>' : '';
       return '<tr><td><b>' + esc(p.name) + '</b>' + (p.homegrown ? ' ' + ic('sprout',16) + '' : '') + '<br><span class="small muted">' + p.pos + (p.number ? ' #' + p.number : '') + ' • ' + p.age + ' th • ' + esc(p.nat || 'IDN') + ' • kontrak ' + p.contract + ' musim</span></td>' +
         '<td>' + ratingBadge(p.rating) + '<br><span class="small muted">pot ' + p.potential + '</span></td>' +
@@ -629,7 +650,7 @@
         '<td class="col-secondary">' + MG.fmtRp(p.wage) + '/bln<br><span class="small muted">nilai ' + MG.fmtRp(p.value) + '</span></td>' +
         '<td>' + status + '<br><button class="btn secondary small" data-act="player" data-id="' + p.id + '">Detail</button></td></tr>';
     }).join('');
-    return '<div class="card"><h2>' + ic('users',20) + ' Skuat (' + squad.length + ' pemain)</h2>' +
+    return expiringHtml + '<div class="card"><h2>' + ic('users',20) + ' Skuat (' + squad.length + ' pemain)</h2>' +
       '<p class="small muted mb">Binaan akademi ditandai ikon tunas.  Rating Super League realistis 62–82. Klik Detail untuk perpanjang kontrak, jual, atau lepas.</p>' +
       '<div class="tablewrap"><table><tr><th>Pemain</th><th>Rating</th><th class="col-secondary">Statistik</th><th class="col-secondary">Kondisi</th><th class="col-secondary">Gaji/Nilai</th><th></th></tr>' + rows + '</table></div></div>';
   }
@@ -654,7 +675,11 @@
       '<p class="small muted mt">' + p.apps + ' penampilan, ' + p.goals + ' gol, ' + p.minutes + ' menit musim ini.' +
       (p.injury > 0 ? ' Cedera ±' + p.injury + ' pekan.' : '') + (p.loanFrom ? ' Pinjaman dari ' + esc(club(p.loanFrom).name) + ', opsi beli ' + MG.fmtRp(p.loanOption) + '.' : '') + '</p>' +
       '<div class="grid mt">' +
-      '<button class="btn" data-act="extend" data-id="' + p.id + '">Perpanjang Kontrak +2 Musim (gaji +15%)</button>' +
+      (p.contract <= 2
+        ? '<button class="btn" data-act="extend" data-id="' + p.id + '">Perpanjang Kontrak +2 Musim (gaji +15%)</button>'
+        : '<button class="btn secondary" disabled aria-disabled="true">' +
+          (p.contractRenewedSeason === state.season ? 'Sudah diperpanjang' : 'Kontrak aman') +
+          ' — kontrak ' + p.contract + ' musim</button>') +
       (p.loanFrom ? '<button class="btn gold" data-act="buy-loan" data-id="' + p.id + '">Tebus Opsi Beli ' + MG.fmtRp(p.loanOption) + '</button>' : '') +
       '<button class="btn secondary" data-act="list-player" data-id="' + p.id + '">' + (p.listed ? 'Batalkan Daftar Jual' : 'Masukkan Daftar Jual') + '</button>' +
       '<button class="btn danger" data-act="release" data-id="' + p.id + '">Lepas Gratis (pesangon 3 bulan gaji)</button></div>';
@@ -1492,8 +1517,8 @@
           'Heatmap MOTM: ' + motm.name + ' (' + motm.rating.toFixed(1) + ')');
       }
     }
-    html += '<button class="btn mt" data-act="close-modal">Lanjut</button>';
-    modal = { title: 'Laporan Pertandingan', html: html };
+    modal = { title: 'Laporan Pertandingan', html: html,
+      footer: '<button class="btn" data-act="close-modal">Lanjut</button>' };
   }
 
   // ---------- Render & aksi ----------
@@ -1743,8 +1768,15 @@
       var pb = state.clubs[state.userClubId].squad.find(function (x) { return x.id === document.getElementById('compare-sel').value; });
       if (pa && pb) { compareModal(pa, pb); render(); }
     } else if (act === 'extend') {
-      var p2 = state.clubs[state.userClubId].squad.find(function (x) { return x.id === id; });
-      if (p2) { p2.contract += 2; p2.wage = Math.round(p2.wage * 1.15 / 1e6) * 1e6; p2.morale = Math.min(99, p2.morale + 6); save(); playerModal(p2); render(); toast('Kontrak ' + p2.name + ' diperpanjang.'); }
+      var wasModal = !!modal;
+      var ext = MG.extendContract ? MG.extendContract(state, id) : { ok: false, msg: 'Perpanjangan tidak tersedia.' };
+      if (ext.ok) {
+        save();
+        // Dari modal: tampilkan status baru. Dari daftar Kontrak Akan
+        // Habis: render ulang skuat, pemain langsung hilang dari daftar.
+        if (wasModal && ext.player) playerModal(ext.player); else modal = null;
+        render(); toast(ext.msg);
+      } else toast(ext.msg, true);
     } else if (act === 'list-player') {
       var p3 = state.clubs[state.userClubId].squad.find(function (x) { return x.id === id; });
       if (p3) { p3.listed = !p3.listed; save(); playerModal(p3); render(); }

@@ -62,6 +62,34 @@
     };
   };
 
+  // ---- Kontrak pemain V2.4.3 ---------------------------------------------
+  // List "Kontrak Akan Habis" hanya berisi kontrak <=1 musim. Sekali
+  // diperpanjang (+2 musim) pemain langsung keluar dari list dan baru
+  // muncul lagi bila kontraknya kembali <=1 musim. Perpanjangan ditolak
+  // bila kontrak masih aman (>2 musim) agar tidak bisa klik berulang.
+  MG.expiringContracts = function (state) {
+    var squad = (state.clubs[state.userClubId] || {}).squad || [];
+    return squad.filter(function (p) { return p.contract <= 1; })
+      .slice().sort(function (a, b) { return a.contract - b.contract || b.rating - a.rating; });
+  };
+  MG.extendContract = function (state, playerId) {
+    var squad = (state.clubs[state.userClubId] || {}).squad || [];
+    var p = squad.find(function (x) { return x.id === playerId; });
+    if (!p) return { ok: false, msg: 'Pemain tidak ditemukan di skuat.' };
+    if (p.contract > 2) {
+      return { ok: false, player: p, msg: 'Kontrak ' + p.name + ' masih aman (' + p.contract +
+        ' musim). Perpanjangan dibuka lagi saat kontrak tersisa 2 musim.' };
+    }
+    p.contract += 2;
+    p.wage = Math.max(1e6, Math.round(p.wage * 1.15 / 1e6) * 1e6);
+    p.morale = Math.min(99, p.morale + 6);
+    p.contractRenewedSeason = state.season;
+    var msg = 'Kontrak ' + p.name + ' diperpanjang. Kontrak baru: ' + p.contract +
+      ' musim, gaji ' + MG.fmtRp(p.wage) + '/bulan.';
+    if (MG.addNews) MG.addNews(state, msg, 'good');
+    return { ok: true, player: p, msg: msg };
+  };
+
   function nextIdFactory(state) {
     return function (p) { state.nextId = (state.nextId || 1) + 1; return p + state.nextId; };
   }
