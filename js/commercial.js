@@ -393,6 +393,7 @@
     var c = MG.ensureCommercial(state);
     var wages = MG.monthlyWageBill ? MG.monthlyWageBill(state, state.userClubId) : 0;
     var ops = MG.monthlyOpsCost(state);
+    var academy = MG.academyMonthlyCost ? MG.academyMonthlyCost(state) : { total: 0, wages: 0, ops: 0, sponsorCover: 0 };
     var fx = MG.staffEffects ? MG.staffEffects(state) : { merchMult: 1 };
     var club = MG.clubData(state.userClubId);
     var merchMonthly = Math.round((club ? club.fan : 5) * 40e6 *
@@ -403,7 +404,7 @@
     // Estimasi tiket: ~2 laga kandang/bulan, okupansi kasar 35%.
     var ticketMonthly = Math.round((club ? club.cap : 10000) * 0.35 * c.ticketPrices.liga * 2);
     var income = merchMonthly + commercialMonthly + tvMonthly + ticketMonthly;
-    var expense = wages + ops;
+    var expense = wages + ops + academy.total;
     var empty = MG.emptyCommercialSlots(state);
     var suggestions = [];
     if (empty.length) suggestions.push('Isi ' + empty.length + ' slot komersial kosong (' +
@@ -413,7 +414,9 @@
       'naikkan harga tiket secara wajar, atau strategi merchandise premium.');
     if (state.balance < 0) suggestions.push('Saldo minus: pinjaman dewan tersedia sekali semusim di menu Keuangan.');
     return {
-      wages: wages, ops: ops, merchMonthly: merchMonthly,
+      wages: wages, ops: ops, academyMonthly: academy.total,
+      academyWages: academy.wages, academyOps: academy.ops,
+      academySponsorCover: academy.sponsorCover, merchMonthly: merchMonthly,
       commercialMonthly: commercialMonthly, tvMonthly: tvMonthly,
       ticketMonthly: ticketMonthly, incomeMonthly: income,
       expenseMonthly: expense, netMonthly: income - expense,

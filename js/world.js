@@ -448,6 +448,9 @@
       data.economyV242 = true;
     }
     if (MG.ensureCommercial) MG.ensureCommercial(data);
+    // V2.5.0: akademi U19/U23 disemai dari pemain muda existing +
+    // intake awal; tidak ada pemain yang hilang (lihat academy.js).
+    if (MG.ensureAcademy) MG.ensureAcademy(data);
     if (MG.crud && MG.crud.applyClubOverrides) MG.crud.applyClubOverrides(data);
     return data;
   };
