@@ -74,7 +74,8 @@
     var club = MG.allClubData()[opts.clubId];
     state.ticketPrice = club.ticket;
     // Dana awal mengikuti ukuran klub: klub besar 35-50 Miliar, kecil 12-20 Miliar.
-    state.balance = Math.round((8 + club.fan * 2.2 + (club.strength - 66) * 0.8) * 1e9 * diff.money);
+    var divisionBudgetScale = state.division === 1 ? 1 : state.division === 2 ? 0.48 : 0.22;
+    state.balance = Math.round((8 + club.fan * 2.2 + (club.strength - 66) * 0.8) * 1e9 * diff.money * divisionBudgetScale);
 
     // Tidak ada sponsor otomatis saat membuat karier. Manajer akan menerima dan
     // menegosiasikan penawaran melalui menu Komersial di dalam game.
