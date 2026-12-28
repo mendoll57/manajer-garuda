@@ -282,3 +282,13 @@ atau PSSI.
   (osilator) di perangkat pemain, getaran memakai navigator.vibrate.
   Drag-and-drop/tap-to-swap pitch hanya mengubah susunan pemain yang
   sudah ada di save pemain.
+
+## V2.6.0 — Copa Libertadores & Sudamericana (28 Des 2026)
+
+- Tidak ada sumber data eksternal baru: peserta adalah klub Amerika
+  Selatan yang sudah ada di database (logo/skuad Wikipedia V2.5.2).
+  Format turnamen adalah adaptasi game: jatah per negara disesuaikan
+  ke 5 negara playable (Brasil, Argentina, Uruguay, Chile, Kolombia),
+  bukan jatah CONMEBOL asli untuk 10 negara; hadiah uang, undian, dan
+  kalender tengah pekan adalah kalibrasi game, bukan data resmi
+  CONMEBOL. Nama turnamen dipakai sebagai label kompetisi.

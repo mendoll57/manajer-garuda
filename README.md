@@ -686,15 +686,57 @@ Tidak ada kode yang disalin; algoritma umum diimplementasikan ulang.
 - `tests/crud-world.js` — uji CRUD/dunia/migrasi/PWA (`node tests/crud-world.js`)
 - `tests/shots/` — screenshot uji portrait & desktop
 
+
+## Manajer Garuda V2.6.0 (Copa Libertadores & Sudamericana Playable)
+
+Bagian pertama V2.6 pilihan user; Piala Dunia dimainkan +
+Apertura/Clausura menyusul di V2.6.1.
+
+- **Copa Libertadores playable**: 32 klub Amerika Selatan (jatah
+  Brasil 8, Argentina 8, Kolombia 6, Uruguay 5, Chile 5 — disesuaikan
+  jujur ke 5 negara playable, bukan 10 negara CONMEBOL asli), 8 grup
+  isi 4 kandang-tandang, undian pot kekuatan menghindari sesama negara,
+  2 besar lolos ke 16 besar. Knockout kandang-tandang perempat +
+  semifinal, final satu laga di tempat netral. Tanpa gol tandang:
+  agregat imbang ditentukan adu penalti.
+- **Copa Sudamericana playable**: 32 klub tier kedua (Brasil 7,
+  Argentina 7, Kolombia 6, Uruguay 6, Chile 6), format grup yang sama,
+  peringkat 3 grup Libertadores turun ke **playoff** melawan runner-up
+  grup Sudamericana untuk tiket 16 besar.
+- **Kualifikasi nyata**: dari posisi akhir liga tier-1 musim
+  sebelumnya, juara bertahan Libertadores/Sudamericana dapat jatah
+  Libertadores musim depan. Musim pertama/save lama tanpa data musim
+  lalu memakai peringkat kekuatan klub dan dilabeli apa adanya; save
+  lama di tengah musim mulai musim berikutnya (berita migrasi).
+- **Kalender & ekonomi**: 14 ronde tengah pekan tersisip di sela jadwal
+  liga tanpa menggandakan gaji/termin/akademi; kelelahan/cedera nyata,
+  hadiah partisipasi/kemenangan grup/lolos babak/juara diskalakan
+  ekonomi (Libertadores jauh lebih besar dari Sudamericana), tiket
+  memakai harga tiket kontinental existing, final netral memberi bagian
+  tiket finalis. Lawan adalah klub asli database dengan logo/skuad
+  yang sudah ada.
+- **UI**: menu Kompetisi menampilkan grup (grup user penuh + hasil),
+  bracket knockout dengan agregat, juara, dan sumber kualifikasi;
+  klasemen liga Amerika Selatan menandai zona Libertadores (hijau) dan
+  Sudamericana (biru); strip perhatian laga kontinental dekat; trofi
+  tercatat di ringkasan musim, sejarah, pencapaian, rating manajer,
+  dan kepercayaan dewan. Klub di luar Amerika Selatan / tidak lolos:
+  turnamen berjalan sebagai dunia latar dengan berita juara ringkas.
+- Perbaikan terkait: karier di luar Indonesia tidak lagi macet di FIFA
+  matchday latar bila pool pemain Indonesia di database kosong (Garuda
+  memakai skuad generated berlabel).
+- Cache-bust `20261228-19`, cache SW `manajer-garuda-v3-16`, modul
+  baru `js/continental.js`, test baru `tests/v260.js` 9/9 (kualifikasi,
+  undian, Sudamericana, dunia latar + playoff, juara bertahan, migrasi,
+  semusim Brasil + kontinental + ekonomi, hadiah, guard UI).
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
   (hanya inisial + warna).
 - ~~Klub AI tidak transfer antar-mereka~~ — selesai di V2 (lihat di atas).
 - Save `localStorage` sekitar 2 MB; ekspor JSON disarankan untuk cadangan.
-- Sisa gap jujur setelah penutup 2.5 (V2.5.5): Copa
-  Libertadores/Sudamericana belum playable (baru liga dunia latar +
-  label kualifikasi kontinental), turnamen Piala Dunia belum
+- Sisa gap jujur setelah V2.6.0: turnamen Piala Dunia belum
   dimainkan (baru kualifikasi bertahap + playoff + label lolos),
   Liga 4 masih 20 logo dummy dan 46 skuad generated berlabel, nilai
   pasar pemain rating sangat tinggi masih eksponensial sehingga
@@ -740,7 +782,8 @@ pekerjaan bertahap:
 | V2.5.3 (Fase E) | Timnas Indonesia playable: pemanggilan, kualifikasi Piala Dunia bertahap, Piala Asia, Piala AFF, ranking/federasi | selesai |
 | V2.5.4 (Fase F) | Konferensi pers/media, cuaca/lapangan/travel fatigue transparan | selesai |
 | V2.5.5 (Fase G) | Drag-and-drop + tap-to-swap pitch, bangku cadangan seret masuk, suara WebAudio + getaran dengan toggle mute, audit UI menyeluruh 7 lebar, polish penutup 2.5 | selesai |
-| V2.6 (usulan) | Copa Libertadores/Sudamericana playable, turnamen Piala Dunia dimainkan (bukan hanya kualifikasi), format Apertura/Clausura Argentina/Uruguay/Kolombia | 10–16 jam |
+| V2.6.0 | Copa Libertadores + Sudamericana playable (grup, playoff peringkat 3, knockout dua leg, final netral, kualifikasi posisi liga) | selesai |
+| V2.6.1 (usulan) | Turnamen Piala Dunia dimainkan (bukan hanya kualifikasi), format Apertura/Clausura Argentina/Uruguay/Kolombia | 6–10 jam |
 | V2.7 (usulan) | Lengkapi data Liga 4 (20 logo dummy + 46 skuad generated), kalibrasi ulang nilai pasar bintang top yang masih eksponensial, update skuad musim berjalan | 8–14 jam + kurasi data |
 | V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
