@@ -36,5 +36,7 @@ jobs:
         run: node tests/crud-world.js
       - name: Run season simulation tests
         run: node tests/sim-season.js
+      - name: Run live match tests
+        run: node tests/live-match.js
       - name: Check patch whitespace
         run: git diff --check
