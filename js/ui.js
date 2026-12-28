@@ -2100,7 +2100,9 @@
       esc(MG.dataStatusLabel(cd)) + '</p></div></div>' +
       (info.preview
         ? '<p class="small muted mt">' + ic('info', 14) + ' Skuad pratinjau (' +
-          (info.realData ? 'data asli' : 'generated berlabel') +
+          (info.realData ? 'data asli' : info.partialData
+            ? 'sebagian pemain asli (bintang) + generated berlabel'
+            : 'generated berlabel') +
           '), rating samar sampai di-scout. Klub masuk save saat Bid/Pinjam/Shortlist.</p>'
         : '<p class="small muted mt">' + ic('check', 14) + ' Klub aktif di save kamu.</p>') +
       '<label class="grow">Cari pemain<span class="flex"><input id="browse-player-q" class="grow" ' +

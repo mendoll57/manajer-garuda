@@ -200,6 +200,11 @@
   // langsung). Callback selalu dipanggil, termasuk bila file tidak ada
   // (klub tanpa data asli memakai pemain generated berlabel generated).
   var squadDataLoaded = {};
+  // V2.9.3.1: versi data untuk cache-bust file data pemain (naikkan
+  // bersama entry index.html tiap rilis). Tanpa ini, 404 lama (file liga
+  // baru belum ter-deploy) bisa ter-cache HTTP dan pencarian bintang
+  // liga itu kosong terus meski production sudah diperbaiki.
+  MG.DATA_VERSION = '20261229-33';
   MG.loadSquadData = function (leagueIds, done) {
     var ids = (leagueIds || []).filter(function (id) { return id && !squadDataLoaded[id]; });
     if (typeof document === 'undefined' || !ids.length) { if (done) done(); return; }
@@ -207,8 +212,15 @@
     ids.forEach(function (id) {
       squadDataLoaded[id] = true;
       var script = document.createElement('script');
-      script.src = 'data/players/' + id + '.js';
-      script.onload = script.onerror = function () { if (--pending <= 0 && done) done(); };
+      script.src = 'data/players/' + id + '.js?v=' + MG.DATA_VERSION;
+      script.onload = function () { if (--pending <= 0 && done) done(); };
+      script.onerror = function () {
+        // Gagal muat (mis. file belum ada di production) TIDAK mengunci
+        // sesi: pencarian berikutnya mencoba lagi, bukan diam kosong
+        // selamanya seperti bug Messi V2.9.3.
+        delete squadDataLoaded[id];
+        if (--pending <= 0 && done) done();
+      };
       document.head.appendChild(script);
     });
   };

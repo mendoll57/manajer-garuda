@@ -606,7 +606,13 @@
         realData: inst.squad.some(function (p) { return p.real; }) };
     }
     var real = MG.realSquadFor ? MG.realSquadFor(cd) : null;
-    var key = browseSeed(state, clubId) + '|' + clubId + '|' + (real ? 'real' : 'gen');
+    // V2.9.3.1: klub skuad-asli-parsial (bintang MLS <12 tuple) juga
+    // membedakan kunci cache. Tanpa ini pratinjau generated yang dibuat
+    // sebelum data liga termuat dipakai terus dan bintangnya (mis. Son
+    // di LAFC) tidak pernah muncul di sesi itu.
+    var partial = !real && MG.partialRealSquadFor ? MG.partialRealSquadFor(cd) : null;
+    var key = browseSeed(state, clubId) + '|' + clubId + '|' +
+      (real ? 'real' : partial ? 'partial' : 'gen');
     if (!previewCache[key]) {
       if (Object.keys(previewCache).length > 40) previewCache = {};
       var rng = new MG.RNG(browseSeed(state, clubId));
@@ -617,7 +623,7 @@
       previewCache[key] = squad;
     }
     return { club: cd, players: previewCache[key].slice(), instantiated: false, preview: true,
-      realData: !!real };
+      realData: !!real, partialData: !!partial };
   };
   // Instansiasi tertunda: dipanggil hanya saat aksi nyata (Bid/Pinjam/
   // Shortlist). Skuad identik pratinjau karena seed RNG sama.
