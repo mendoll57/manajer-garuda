@@ -29,6 +29,59 @@
   // V2.5.5: pilihan tap-to-swap di pitch taktik + mesin suara/getaran.
   var tapSelection = null; // {type:'slot', idx} | {type:'bench', playerId}
   var suppressClickUntil = 0; // klik sesudah drag selesai tidak dianggap tap
+  // V2.6.3: perbaikan scroll-jump. Dulu render() selalu window.scrollTo(0,0)
+  // sehingga klik tombol setelah scroll ke bawah melempar user ke atas.
+  // Sekarang: posisi dipertahankan pada aksi di layar yang sama (dijangkar
+  // ke elemen/kartu yang diklik), reset hanya saat pindah menu/layar utama,
+  // ganti langkah onboarding, atau mulai karier/laga (screen berubah).
+  var lastRenderedKey = null; // 'screen:<id>' | 'draft:<step>'
+  var pendingAnchor = null; // {act,id,occurrence,top,cardIndex,cardTop,scrollY,at}
+  document.addEventListener('click', function (ev) {
+    var el = ev.target && ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if (!el || el.closest('.nav-mobile,.nav-desktop')) { pendingAnchor = null; return; }
+    var act = el.getAttribute('data-act'), id = el.getAttribute('data-id');
+    var same = Array.prototype.slice.call(document.querySelectorAll('[data-act="' + act + '"]'))
+      .filter(function (x) { return x.getAttribute('data-id') === id; });
+    var card = el.closest('.card');
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.wrap .card'));
+    pendingAnchor = {
+      act: act, id: id, occurrence: Math.max(0, same.indexOf(el)),
+      top: el.getBoundingClientRect().top,
+      cardIndex: card ? cards.indexOf(card) : -1,
+      cardTop: card ? card.getBoundingClientRect().top : 0,
+      scrollY: window.scrollY || window.pageYOffset || 0, at: Date.now()
+    };
+  }, true);
+  // Dipanggil sebelum innerHTML diganti; mengembalikan fungsi pemulih.
+  function captureScroll(key) {
+    var sameScreen = lastRenderedKey === key;
+    var y = window.scrollY || window.pageYOffset || 0;
+    var mb = document.querySelector('.modal-body');
+    var modalY = mb ? mb.scrollTop : 0;
+    var anchor = (sameScreen && pendingAnchor && Date.now() - pendingAnchor.at < 3000)
+      ? pendingAnchor : null;
+    pendingAnchor = null;
+    lastRenderedKey = key;
+    return function restoreScroll() {
+      var nmb = document.querySelector('.modal-body');
+      if (nmb && modalY) nmb.scrollTop = modalY;
+      if (!sameScreen) { window.scrollTo(0, 0); return; }
+      var target = y;
+      if (anchor) {
+        var cands = Array.prototype.slice.call(
+          document.querySelectorAll('[data-act="' + anchor.act + '"]'))
+          .filter(function (x) { return x.getAttribute('data-id') === anchor.id; });
+        var el = cands[anchor.occurrence] || cands[0];
+        if (el) target = y + (el.getBoundingClientRect().top - anchor.top);
+        else if (anchor.cardIndex >= 0) {
+          var cards = document.querySelectorAll('.wrap .card');
+          var card = cards[Math.min(anchor.cardIndex, cards.length - 1)];
+          if (card) target = y + (card.getBoundingClientRect().top - anchor.cardTop);
+        }
+      }
+      window.scrollTo(0, Math.max(0, target));
+    };
+  }
   var audioCtx = null;
   var audioUnlocked = false;
   function unlockAudio() {
@@ -375,7 +428,10 @@
     html += '<div class="card"><h2>Impor Save</h2><p class="small muted mb">Punya file ekspor JSON? Impor ke slot aktif (' + activeSlot + '), migrasi versi lama otomatis.</p>' +
       '<label class="btn secondary" style="cursor:pointer">Impor Save (JSON)<input type="file" accept="application/json,.json" class="import-file" hidden></label></div>';
     html += '<p class="small muted" style="text-align:center">Gratis, tanpa akun, tersimpan otomatis di perangkat ini. Bisa dipasang sebagai PWA dan dimainkan offline.</p></div>';
+    var restore = captureScroll('draft:' + draft.step);
+    app.className = '';
     app.innerHTML = html;
+    restore();
   }
 
   // ---------- Kerangka utama ----------
@@ -427,8 +483,10 @@
         '<div class="modal-body">' + modal.html + '</div>' +
         (modal.footer ? '<div class="modal-footer">' + modal.footer + '</div>' : '') + '</div></div>';
     }
+    var restore = captureScroll('screen:' + screen);
+    app.className = 'has-shell';
     app.innerHTML = html;
-    window.scrollTo(0, 0);
+    restore();
   }
   function moreSheetHtml() {
     var secondary = NAV.filter(function (n) { return NAV_PRIMARY.indexOf(n[0]) < 0; });
@@ -1415,7 +1473,7 @@
         ['Biaya Stamina/Laga', Math.round(power.staminaCost) + ' poin']
       ]) + '</div>' +
       '<button class="btn mt" data-act="save-tactics">Simpan Taktik</button></div>' +
-      '<div class="card"><div class="flex"><div class="grow"><h2>Starting XI</h2><p class="small muted">Seret pemain antar posisi, atau ketuk pemain lalu ketuk posisi tujuan. Pemain bangku cadangan juga bisa diseret/diketuk masuk. Setiap posisi menampilkan rating efektif.</p></div><span class="badge">' + picked.xi.length + '/11</span></div>' +
+      '<div class="card card-wide"><div class="flex"><div class="grow"><h2>Starting XI</h2><p class="small muted">Seret pemain antar posisi, atau ketuk pemain lalu ketuk posisi tujuan. Pemain bangku cadangan juga bisa diseret/diketuk masuk. Setiap posisi menampilkan rating efektif.</p></div><span class="badge">' + picked.xi.length + '/11</span></div>' +
       (tapSelection ? '<p class="small mt tap-hint" aria-live="polite">Terpilih: <b>' +
         esc(tapSelection.type === 'slot'
           ? (picked.xi[tapSelection.idx] ? picked.xi[tapSelection.idx].player.name : '')
@@ -2517,7 +2575,7 @@
   }
   function viewLive() {
     if (!live) return viewBeranda();
-    return '<div class="card"><h2>' + ic('play', 20) + ' Live Match</h2><div id="live-body">' + liveBodyHtml() + '</div></div>';
+    return '<div class="card card-wide"><h2>' + ic('play', 20) + ' Live Match</h2><div id="live-body">' + liveBodyHtml() + '</div></div>';
   }
 
   // ---------- Laporan laga ----------
