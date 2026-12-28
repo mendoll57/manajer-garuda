@@ -10,6 +10,58 @@
     sulit: { label: 'Sulit', money: 0.65, aiBonus: 1.2, boardPatience: 0.7 }
   };
 
+  // ---- Kepercayaan dewan V2.4.2 -------------------------------------------
+  // Adil & terbaca: hasil laga dinilai terhadap ekspektasi lawan (Elo),
+  // posisi vs target dievaluasi berkala (bukan hukuman dobel tiap pekan),
+  // keuangan komponen terpisah. boardPatience: mudah = dewan sabar
+  // (turun diperkecil, naik diperbesar), sulit sebaliknya.
+  MG.boardTargetFor = function (state, clubId, leagueIds) {
+    var ids = (leagueIds && leagueIds.length ? leagueIds : state.leagueIds || [clubId]).slice();
+    var sorted = ids.map(function (id) { return MG.clubData(id); }).filter(Boolean)
+      .sort(function (a, b) { return b.strength - a.strength; });
+    var expected = sorted.findIndex(function (c) { return c.id === clubId; }) + 1;
+    if (expected <= 0) expected = Math.ceil(sorted.length / 2);
+    var shift = state.difficulty === 'mudah' ? 2 : state.difficulty === 'sulit' ? -2 : 0;
+    return clamp(expected + shift, 1, Math.max(1, sorted.length - 1));
+  };
+  MG.applyConfidence = function (state, delta, reason) {
+    var patience = (MG.DIFFICULTY[state.difficulty] || MG.DIFFICULTY.normal).boardPatience;
+    var adjusted = delta >= 0 ? delta * patience : delta / patience;
+    var before = state.confidence == null ? 70 : state.confidence;
+    state.confidence = clamp(before + adjusted, 0, 100);
+    state.confidenceLog = state.confidenceLog || [];
+    state.confidenceLog.unshift({
+      season: state.season, md: state.matchdayIndex,
+      delta: Math.round((state.confidence - before) * 10) / 10,
+      reason: reason || '', total: Math.round(state.confidence)
+    });
+    state.confidenceLog = state.confidenceLog.slice(0, 30);
+    if (state.confidence >= 45 && state.warnings) {
+      state.warnings = 0;
+      MG.addNews(state, 'Kepercayaan dewan pulih ke ' + Math.round(state.confidence) + '%. Peringatan dewan dicabut.', 'good');
+    }
+    return state.confidence - before;
+  };
+  MG.matchConfidenceDelta = function (state, match, res) {
+    var userHome = match.homeId === state.userClubId;
+    var oppId = userHome ? match.awayId : match.homeId;
+    var userElo = state.clubs[state.userClubId] ? state.clubs[state.userClubId].elo : 1500;
+    var oppElo = state.clubs[oppId] ? state.clubs[oppId].elo : 1500;
+    var eloDiff = userElo - oppElo + (userHome ? 60 : -60);
+    var expected = 1 / (1 + Math.pow(10, -eloDiff / 400));
+    var gf = userHome ? res.homeGoals : res.awayGoals;
+    var ga = userHome ? res.awayGoals : res.homeGoals;
+    var score = gf > ga ? 1 : gf === ga ? 0.5 : 0;
+    var derby = MG.clubData(match.homeId).rival === match.awayId || MG.clubData(match.awayId).rival === match.homeId;
+    var mult = derby ? 1.2 : (res.type === 'piala' || res.type === 'asean') ? 1.15 : 1;
+    return {
+      delta: (score - expected) * 6.5 * mult,
+      reason: (gf > ga ? 'Menang' : gf === ga ? 'Imbang' : 'Kalah') + ' vs ' +
+        MG.clubData(oppId).name + (expected < 0.38 ? ' (lawan lebih kuat)' : expected > 0.62 ? ' (lawan lebih lemah)' : '') +
+        (derby ? ' — derby' : '')
+    };
+  };
+
   function nextIdFactory(state) {
     return function (p) { state.nextId = (state.nextId || 1) + 1; return p + state.nextId; };
   }
@@ -142,7 +194,7 @@
       facilityQueue: [], sponsor: null, sponsorOffers: [], apparel: null, board: null,
       financeLog: [], transferLog: [], seasonOver: false, sacked: false, jobOffer: null,
       youthMinutes: 0, lastReport: null, transferWindowNote: '',
-      matchMode: 'key', liveSpeed: 1, setPieceTakers: null,
+      matchMode: 'key', liveSpeed: 1, setPieceTakers: null, economyV242: true, commercial: null,
       worldLeagues: [], scouting: [], aiManagers: {}, clubOverrides: {}
     };
     var nextId = nextIdFactory(state);
@@ -176,7 +228,7 @@
       : state.divisionPools[state.division] ||
         MG.clubsInLeague(state.leagueId).map(function (c) { return c.id; })).slice();
     state.staff = MG.makeStaffTeam(rng, MG.allClubData()[opts.clubId], nextId);
-    state.staffMarket = MG.makeStaffMarket(rng, nextId);
+    state.staffMarket = MG.makeStaffMarket(rng, nextId, state.financeScale);
     for (var i = 0; i < 14; i++) {
       var pos = rng.pick(['GK','DF','DF','MF','MF','FW']);
       var faStrength = isID ? rng.range(64, 74) : rng.range(startClub.strength - 8, startClub.strength + 2);
@@ -187,10 +239,15 @@
 
     var club = MG.allClubData()[opts.clubId];
     state.ticketPrice = club.ticket;
-    // Dana awal mengikuti ukuran klub: klub besar 35-50 Miliar, kecil 12-20 Miliar.
+    // Dana awal mengikuti ukuran klub, dan minimal menutup sekitar
+    // 3,5 bulan gaji+operasional agar klub kecil tidak langsung minus
+    // sebelum pemasukan termin pertama cair (V2.4.2).
     var divisionBudgetScale = isID ? (state.division === 1 ? 1 : state.division === 2 ? 0.48 : state.division === 3 ? 0.22 : 0.08) : state.financeScale;
     var modeBoost = MG.modeRules ? MG.modeRules(state).budgetBoost : 1;
     state.balance = Math.round((8 + club.fan * 2.2 + (club.strength - 66) * 0.8) * 1e9 * diff.money * divisionBudgetScale * modeBoost);
+    var earlyWageBill = MG.monthlyWageBill(state, opts.clubId);
+    var earlyOps = MG.monthlyOpsCost ? MG.monthlyOpsCost(state) : 0;
+    state.balance = Math.max(state.balance, Math.round(4 * (earlyWageBill + earlyOps) * diff.money * modeBoost));
 
     // Tidak ada sponsor otomatis saat membuat karier. Manajer akan menerima dan
     // menegosiasikan penawaran melalui menu Komersial di dalam game.
@@ -203,7 +260,7 @@
     var expected = sorted.findIndex(function (c) { return c.id === opts.clubId; }) + 1;
     var wageBill = MG.monthlyWageBill(state, opts.clubId);
     state.board = {
-      targetPos: (isID && state.division === 4) ? 2 : (isID && state.division > 1) ? 3 : clamp(expected + (state.difficulty === 'mudah' ? 2 : state.difficulty === 'sulit' ? -1 : 0), 1, Math.max(1, state.leagueIds.length - 1)),
+      targetPos: MG.boardTargetFor(state, opts.clubId, state.leagueIds),
       wageBudget: Math.round(wageBill * 1.25),
       youthTarget: 900 // menit pemain U-21 semusim
     };
@@ -215,7 +272,8 @@
       state.clubs[cid].squad.forEach(function (p) { if (p.scouted == null) p.scouted = cid === state.userClubId ? 100 : 30; });
     });
     MG.buildSeason(state, rng);
-    state.sponsorOffers = MG.createSponsorOffers(state, rng);
+    if (MG.ensureCommercial) MG.ensureCommercial(state);
+    state.sponsorOffers = MG.createSponsorOffers ? MG.createSponsorOffers(state, rng) : [];
     MG.addNews(state, 'Selamat datang di ' + club.name + ', ' + state.manager + '! Target dewan musim ini: finis peringkat ' + state.board.targetPos + ' atau lebih baik, jaga gaji di bawah ' + MG.fmtRp(state.board.wageBudget) + '/bulan, dan beri ' + state.board.youthTarget + ' menit untuk pemain U-21.');
     MG.addNews(state, 'Belum ada sponsor utama. Direktur Komersial akan mencari penawaran; manajer dapat menegosiasikan kontrak melalui menu Komersial. Hak siar liga cair bertahap.');
     if (MG.GAME_MODES) MG.addNews(state, 'Mode karier: ' + MG.GAME_MODES[state.gameMode].label + '. Rating manajer awal ' + Math.round(state.managerProfile.rating) + ' (' + MG.managerGrade(state.managerProfile.rating) + ') — hasil bagus menaikkan rating dan kualitas tawaran klub.', 'info');
@@ -528,18 +586,38 @@
     });
     var opp = MG.clubData(match.awayId);
     var derby = club.rival === match.awayId;
-    var priceFactor = clamp(club.ticket / Math.max(state.ticketPrice, 1000), 0.55, 1.5);
+    var compType = res.type || match.type || 'liga';
+    var compLabel = compType === 'piala' ? 'Piala' : compType === 'asean' ? 'ASEAN/Kontinental' : 'Liga';
+    var ticketPrice = MG.ticketPriceFor ? MG.ticketPriceFor(state, compType) : state.ticketPrice;
+    var referencePrice = club.ticket * (compType === 'piala' ? 0.9 : compType === 'asean' ? 1.35 : 1);
+    var priceFactor = clamp(referencePrice / Math.max(ticketPrice, 1000), 0.5, 1.45);
+    var compBoost = compType === 'asean' ? 0.10 : compType === 'piala' ? 0.04 : 0;
     var occupancy = clamp(0.06 + club.fan * 0.013 + (19 - pos) * 0.003 + formBoost + fx.occupancyBonus
-      + state.facilities.stadium * 0.012 + (derby ? 0.16 : 0) + (opp.fan >= 8 ? 0.06 : 0), 0.06, 0.97) * priceFactor;
+      + state.facilities.stadium * 0.012 + (derby ? 0.16 : 0) + (opp.fan >= 8 ? 0.06 : 0) + compBoost, 0.06, 0.97) * priceFactor;
     occupancy = clamp(occupancy, 0.04, 0.98);
     var attendance = Math.round(club.cap * occupancy);
-    var ticketIncome = attendance * state.ticketPrice;
-    var merch = Math.round(attendance * 7000 * (state.financeScale || 1) * fx.merchMult * (0.7 + state.facilities.commercial * 0.12));
-    var opsCost = Math.round((180e6 + club.cap * 4000) * Math.max(0.5, state.financeScale || 1) * fx.opsCostMult);
+    // Pemegang tiket musiman sudah membayar di muka: kursi mereka tidak
+    // menghasilkan tiket reguler lagi, tapi menjamin kehadiran.
+    var seasonSeats = 0;
+    if (compType === 'liga' && MG.ensureCommercial) {
+      var com = MG.ensureCommercial(state);
+      if (com.seasonTicket && com.seasonTicket.season === state.season) {
+        seasonSeats = Math.min(com.seasonTicket.sold, attendance);
+      }
+    }
+    var ticketIncome = Math.max(0, attendance - seasonSeats) * ticketPrice;
+    var merchMult = MG.merchMultiplier ? MG.merchMultiplier(state) : 1;
+    var merch = Math.round(attendance * 7000 * Math.pow(Math.max(0.02, state.financeScale || 1), 0.7) *
+      fx.merchMult * (0.7 + state.facilities.commercial * 0.12) * merchMult);
+    var opsCost = Math.round((90e6 + club.cap * 2200) *
+      (MG.opsScaleFor ? MG.opsScaleFor(state.financeScale || 1) : 1) * fx.opsCostMult);
     var net = ticketIncome + merch - opsCost;
     state.balance += net;
-    MG.logFinance(state, 'Laga kandang vs ' + opp.name + ' (' + MG.fmtNum(attendance) + ' penonton, okupansi ' + Math.round(occupancy * 100) + '%)', net);
-    return { attendance: attendance, occupancy: occupancy, ticketIncome: ticketIncome, merch: merch, opsCost: opsCost, net: net, derby: derby };
+    MG.logFinance(state, 'Laga kandang ' + compLabel + ' vs ' + opp.name + ' (tiket ' + MG.fmtRp(ticketIncome) +
+      ', merch ' + MG.fmtRp(merch) + ', ops ' + MG.fmtRp(opsCost) + '; ' + MG.fmtNum(attendance) +
+      ' penonton, okupansi ' + Math.round(occupancy * 100) + '%)', net);
+    return { attendance: attendance, occupancy: occupancy, ticketIncome: ticketIncome, merch: merch,
+      opsCost: opsCost, net: net, derby: derby, compType: compType, ticketPrice: ticketPrice };
   };
 
   MG.logFinance = function (state, label, amount) {
@@ -594,52 +672,78 @@
       var wages = MG.monthlyWageBill(state, state.userClubId);
       state.balance -= wages;
       MG.logFinance(state, 'Gaji pemain + staff (bulanan)', -wages);
-      var ops = Math.round((850e6 + state.facilities.training * 80e6 + state.facilities.academy * 50e6) * Math.max(0.5, state.financeScale || 1) * fx.opsCostMult);
+      var ops = MG.monthlyOpsCost ? MG.monthlyOpsCost(state) : 0;
       state.balance -= ops;
       MG.logFinance(state, 'Operasional klub, akademi, perjalanan', -ops);
-      var merchMonthly = Math.round(MG.clubData(state.userClubId).fan * 40e6 * (state.financeScale || 1) * fx.merchMult * (0.7 + state.facilities.commercial * 0.12));
+      var merchMonthly = Math.round(MG.clubData(state.userClubId).fan * 40e6 *
+        (MG.opsScaleFor ? MG.opsScaleFor(state.financeScale || 1) : 1) * fx.merchMult *
+        (0.7 + state.facilities.commercial * 0.12) * (MG.merchMultiplier ? MG.merchMultiplier(state) : 1));
       state.balance += merchMonthly;
-      MG.logFinance(state, 'Merchandise & lisensi (Direktur Komersial)', merchMonthly);
-      if (wages > state.board.wageBudget) {
-        state.confidence = clamp(state.confidence - 3, 0, 100);
+      MG.logFinance(state, 'Merchandise & lisensi online (Direktur Komersial)', merchMonthly);
+      if (wages > state.board.wageBudget * 1.15) {
+        MG.applyConfidence(state, -1, 'Gaji melewati anggaran dewan');
         MG.addNews(state, 'Dewan mengingatkan: gaji ' + MG.fmtRp(wages) + '/bulan melewati anggaran ' + MG.fmtRp(state.board.wageBudget) + '.', 'warn');
       }
+      if (state.balance < 0) MG.applyConfidence(state, -1.5, 'Saldo klub minus');
     }
-    // Termin sponsor/apparel/hak siar tiap 8 matchday (4 termin semusim).
-    if (md > 0 && md % 8 === 0 && md <= 32) {
-      if (state.sponsor && state.sponsor.status === 'active') {
-        var spPay = Math.round(state.sponsor.perSeason / 4);
-        state.balance += spPay; state.sponsor.paidThisSeason += spPay;
-        MG.logFinance(state, 'Termin sponsor ' + state.sponsor.name, spPay);
+    // Termin komersial + hak siar: 4 termin proporsional terhadap panjang
+    // musim (liga pendek tetap menerima 4 termin penuh).
+    if (MG.ensureCommercial && state.fixtures && state.fixtures.length) {
+      var com2 = MG.ensureCommercial(state);
+      var dueTermin = Math.min(4, Math.floor(4 * md / state.fixtures.length));
+      while (com2.terminPaid < dueTermin) {
+        com2.terminPaid++;
+        MG.COMMERCIAL_SLOTS.forEach(function (def) {
+          var contract = com2.slots[def.key];
+          if (contract && contract.status === 'active') {
+            var pay = Math.round(contract.perSeason / 4);
+            state.balance += pay; contract.paidThisSeason += pay;
+            MG.logFinance(state, 'Termin ' + def.label + ' (' + contract.name + ')', pay);
+          }
+        });
       }
-      var tvTotal = MG.isIndonesia(state)
-        ? (state.division === 1 ? (10 + MG.clubData(state.userClubId).fan * 0.6) * 1e9 : state.division === 2 ? 3.5e9 : 1.2e9)
-        : (10 + MG.clubData(state.userClubId).fan * 0.6) * 1e9 * (state.financeScale || 1);
-      var tvPay = Math.round(tvTotal / 4);
-      state.balance += tvPay;
-      MG.logFinance(state, 'Termin hak siar liga', tvPay);
+      while (com2.tvTerminPaid < dueTermin) {
+        com2.tvTerminPaid++;
+        var tvPay = Math.round((MG.tvIncomePerSeason ? MG.tvIncomePerSeason(state) : 0) / 4);
+        state.balance += tvPay;
+        MG.logFinance(state, 'Termin hak siar liga', tvPay);
+      }
     }
     // Tawaran masuk untuk pemain user yang dilist / bintang.
     if (MG.transferWindowOpen(state) && rng.chance(0.45)) MG.generateIncomingOffer(state, rng);
     // Tawaran kerja berbasis rating manajer (paruh musim & menjelang akhir).
     if ((md === 14 || md === 26) && MG.refreshJobOffers) MG.refreshJobOffers(state, rng, true);
-    // Kepercayaan dewan mengikuti posisi vs target.
+    // Evaluasi posisi vs target BERKALA (tiap 4 pekan), bukan hukuman
+    // dobel tiap pekan. Tren 5 laga terakhir ikut dinilai.
     var table2 = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }));
     var pos2 = table2.findIndex(function (t) { return t.id === state.userClubId; }) + 1;
-    if (pos2 > 0 && table2[0] && table2[0].p >= 6) {
-      var delta = pos2 <= state.board.targetPos ? 1.2 : pos2 <= state.board.targetPos + 3 ? -0.6 : -2.2;
-      state.confidence = clamp(state.confidence + delta * MG.DIFFICULTY[state.difficulty].boardPatience, 0, 100);
-      if (state.confidence < 30 && state.warnings === 0) { state.warnings = 1; MG.addNews(state, 'Dewan memberi peringatan pertama: hasil harus membaik atau posisi Anda terancam.', 'warn'); }
-      if (state.confidence < 15 && state.warnings === 1) { state.warnings = 2; MG.addNews(state, 'Peringatan terakhir dari dewan. Kekalahan berikutnya bisa berujung pemecatan.', 'warn'); }
-      if (state.confidence <= 2) {
-        if (MG.modeRules && !MG.modeRules(state).canBeSacked) {
-          state.confidence = 25;
-          MG.addNews(state, 'Mode Sandbox: dewan sangat kecewa, tetapi Anda tidak bisa dipecat. Rating manajer tetap terdampak.', 'warn');
-        } else {
-          state.sacked = true;
-          if (MG.ensureManager) { MG.ensureManager(state).sackings++; MG.adjustManagerRating(state, -5 * MG.modeRules(state).ratingSwing, 'Dipecat dewan'); }
-          MG.addNews(state, 'Dewan memecat Anda. Karier di klub ini berakhir.', 'bad');
-        }
+    if (pos2 > 0 && table2[0] && table2[0].p >= 6 && md % 4 === 0) {
+      var recentPts = state.results.filter(function (r) {
+        return r.type === 'liga' && (r.homeId === state.userClubId || r.awayId === state.userClubId);
+      }).slice(-5).reduce(function (sum, r) {
+        var gf = r.homeId === state.userClubId ? r.homeGoals : r.awayGoals;
+        var ga = r.homeId === state.userClubId ? r.awayGoals : r.homeGoals;
+        return sum + (gf > ga ? 3 : gf === ga ? 1 : 0);
+      }, 0);
+      var posDelta = pos2 <= state.board.targetPos ? 1.5 : pos2 <= state.board.targetPos + 3 ? 0 : -1.5;
+      var trendDelta = recentPts >= 10 ? 1 : recentPts <= 3 ? -1 : 0;
+      if (posDelta) MG.applyConfidence(state, posDelta,
+        'Evaluasi dewan: posisi ' + pos2 + ' vs target ' + state.board.targetPos);
+      if (trendDelta) MG.applyConfidence(state, trendDelta,
+        'Tren 5 laga terakhir: ' + recentPts + ' poin');
+    }
+    // Peringatan & pemecatan: hanya tekanan berkelanjutan.
+    if (state.confidence < 30 && state.warnings === 0) { state.warnings = 1; MG.addNews(state, 'Dewan memberi peringatan pertama: hasil harus membaik atau posisi Anda terancam.', 'warn'); }
+    if (state.confidence < 15 && state.warnings === 1) { state.warnings = 2; MG.addNews(state, 'Peringatan terakhir dari dewan. Tekanan berkelanjutan bisa berujung pemecatan.', 'warn'); }
+    state.lowConfidenceWeeks = state.confidence <= 5 ? (state.lowConfidenceWeeks || 0) + 1 : 0;
+    if (state.confidence <= 2 && state.warnings >= 2 && state.lowConfidenceWeeks >= 4) {
+      if (MG.modeRules && !MG.modeRules(state).canBeSacked) {
+        state.confidence = 25; state.lowConfidenceWeeks = 0;
+        MG.addNews(state, 'Mode Sandbox: dewan sangat kecewa, tetapi Anda tidak bisa dipecat. Rating manajer tetap terdampak.', 'warn');
+      } else {
+        state.sacked = true;
+        if (MG.ensureManager) { MG.ensureManager(state).sackings++; MG.adjustManagerRating(state, -5 * MG.modeRules(state).ratingSwing, 'Dipecat dewan'); }
+        MG.addNews(state, 'Dewan memecat Anda setelah tekanan berkelanjutan. Karier di klub ini berakhir.', 'bad');
       }
     }
     // Dunia latar: transfer AI, scouting fog-of-war, dinamika liga dunia.
@@ -737,30 +841,38 @@
         userReport = { match: match, res: res, label: md.label, date: match.date || md.date, finance: null };
         if (match.homeId === state.userClubId) userReport.finance = MG.matchdayFinance(state, rng, match, res);
         else {
-          var travelCost = Math.round(160e6 * MG.staffEffects(state).opsCostMult * (MG.clubData(match.homeId).island !== MG.clubData(match.awayId).island ? 1.8 : 1));
+          var travelCost = Math.round(90e6 * Math.pow(Math.max(0.02, state.financeScale || 1), 0.8) * MG.staffEffects(state).opsCostMult * (MG.clubData(match.homeId).island !== MG.clubData(match.awayId).island ? 1.8 : 1));
           state.balance -= travelCost;
           MG.logFinance(state, 'Perjalanan tandang ke ' + MG.clubData(match.homeId).city, -travelCost);
           userReport.travelCost = travelCost;
         }
         var userWon = (match.homeId === state.userClubId && res.homeGoals > res.awayGoals) || (match.awayId === state.userClubId && res.awayGoals > res.homeGoals);
         var userDrew = res.homeGoals === res.awayGoals;
-        state.confidence = clamp(state.confidence + (userWon ? 2.5 : userDrew ? 0.3 : -2), 0, 100);
+        var confDelta = MG.matchConfidenceDelta(state, match, res);
+        MG.applyConfidence(state, confDelta.delta, confDelta.reason);
         if (derby) MG.addNews(state, userWon ? 'Menang derby! Suporter berpesta, moral tim melambung.' : userDrew ? 'Derby berakhir imbang, suporter kecewa tapi tidak marah.' : 'Kalah di derby. Tekanan suporter dan dewan meningkat.', userWon ? 'good' : 'warn');
       }
     });
 
     if (md.type === 'piala' || md.type === 'asean') {
       var comp2 = md.type === 'piala' ? state.cup : state.asean;
+      // Hadiah partisipasi per babak untuk user (makin jauh makin besar).
+      if (md.matches.some(function (m) { return m.homeId === state.userClubId || m.awayId === state.userClubId; }) &&
+          MG.competitionPrize) {
+        var roundPrize = MG.competitionPrize(state, md.type, md.round || 1, false);
+        state.balance += roundPrize;
+        MG.logFinance(state, 'Hadiah ' + comp2.name + ' babak ' + (md.round || 1), roundPrize);
+      }
       comp2.alive = winners;
       comp2.results = comp2.results.concat(md.matches.map(function (m) { return { homeId: m.homeId, awayId: m.awayId, homeGoals: m.result.homeGoals, awayGoals: m.result.awayGoals }; }));
       if (winners.length === 1) {
         comp2.winner = winners[0];
-        var prize = (md.type === 'piala' ? 6e9 : 9e9) * (state.financeScale || 1);
+        var prize = MG.competitionPrize ? MG.competitionPrize(state, md.type, md.round || 4, true) : 0;
         if (winners[0] === state.userClubId) {
           state.balance += prize;
           MG.logFinance(state, 'Hadiah juara ' + comp2.name, prize);
           MG.addNews(state, 'JUARA ' + comp2.name.toUpperCase() + '! Hadiah ' + MG.fmtRp(prize) + ' masuk kas klub.', 'good');
-          state.confidence = clamp(state.confidence + 15, 0, 100);
+          MG.applyConfidence(state, 10, 'Juara ' + comp2.name);
         } else if (md.matches.some(function (m) { return m.homeId === state.userClubId || m.awayId === state.userClubId; })) {
           MG.addNews(state, MG.clubData(winners[0]).name + ' menjuarai ' + comp2.name + '.', 'info');
         }
@@ -844,22 +956,18 @@
     state.history.unshift(summary);
     // Hadiah posisi liga.
     var prizeBase = !isID ? (state.division === 2 ? 3 : 8) : state.division === 1 ? 8 : state.division === 2 ? 5 : state.division === 3 ? 2.2 : 0.7;
-    var prize = Math.max(0.25, prizeBase - pos * (isID && state.division === 3 ? 0.045 : 0.3)) * 1e9 * (state.financeScale || 1);
+    var prizeDec = isID && state.division === 4 ? 0.03 : isID && state.division === 3 ? 0.045 : 0.3;
+    var prize = Math.max(prizeBase * 0.25, prizeBase - pos * prizeDec) * 1e9 *
+      (MG.incomeScaleFor ? MG.incomeScaleFor(state.financeScale || 1) : 1);
     state.balance += prize;
     MG.logFinance(state, 'Hadiah posisi akhir liga (peringkat ' + pos + ')', prize);
     if (targetMet) {
-      var boardBonus = Math.round(Math.max(250e6, Math.min(2.5e9, prize * 0.18)));
+      var boardBonus = Math.round(Math.max(120e6 * (MG.incomeScaleFor ? MG.incomeScaleFor(state.financeScale || 1) : 1), Math.min(2.5e9 * (MG.incomeScaleFor ? MG.incomeScaleFor(state.financeScale || 1) : 1), prize * 0.18)));
       state.balance += boardBonus;
       MG.logFinance(state, 'Bonus dewan: target musim tercapai', boardBonus);
       MG.addNews(state, 'Dewan memberikan bonus ' + MG.fmtRp(boardBonus) + ' karena target musim tercapai.', 'good');
     }
-    if (state.sponsor && state.sponsor.status === 'active') {
-      var sponsorTargetMet = state.sponsor.target === 'Finis 10 besar' ? pos <= 10 : state.sponsor.target === 'Lolos ke kompetisi kontinental' ? pos <= 3 : true;
-      if (sponsorTargetMet && state.sponsor.bonus > 0) {
-        state.balance += state.sponsor.bonus;
-        MG.logFinance(state, 'Bonus performa sponsor ' + state.sponsor.name, state.sponsor.bonus);
-      }
-    }
+    if (MG.commercialSeasonEnd) MG.commercialSeasonEnd(state, pos);
     if (!targetMet) state.failedSeasons++; else state.failedSeasons = 0;
     if (MG.managerSeasonEnd) MG.managerSeasonEnd(state, summary);
     if (state.failedSeasons >= 2) {
@@ -874,7 +982,10 @@
     }
     if (continental) MG.addNews(state, 'Finis ' + pos + ' besar: ' + MG.clubData(state.userClubId).name + ' lolos ke kompetisi kontinental musim depan (label kualifikasi).', 'good');
     if (!state.sacked && MG.refreshJobOffers) MG.refreshJobOffers(state, rng, true);
-    state.confidence = clamp(state.confidence + (targetMet ? 18 : -16) + (wageOk ? 4 : -6) + (youthOk ? 4 : -3), 0, 100);
+    MG.applyConfidence(state, targetMet ? 14 : -10,
+      'Akhir musim: finis ' + pos + ' vs target ' + state.board.targetPos);
+    MG.applyConfidence(state, wageOk ? 3 : -4, wageOk ? 'Gaji dalam anggaran' : 'Gaji melewati anggaran');
+    MG.applyConfidence(state, youthOk ? 3 : -2, youthOk ? 'Target menit U-21 tercapai' : 'Target menit U-21 belum tercapai');
     MG.addNews(state, 'Musim ' + state.season + ' selesai: finis peringkat ' + pos + ' (target ' + state.board.targetPos + '), juara ' + (champion ? MG.clubData(champion).name : '-') + '.', targetMet ? 'good' : 'warn');
   };
 
@@ -1066,6 +1177,8 @@
         }
         if (p.loanFrom) { p.loanFrom = null; p.loanOption = 0; if (clubId === state.userClubId) MG.addNews(state, 'Masa pinjaman ' + p.name + ' selesai, ia kembali ke klub asalnya.', 'info'); return clubId !== state.userClubId; }
         p.wage = MG.wageFor(p.rating, p.age); p.value = MG.valueFor(p);
+        var clubDataForWage = MG.clubData(clubId);
+        if (clubDataForWage) MG.scaleSquadFinance([p], clubDataForWage);
         return true;
       });
       // Isi ulang skuat AI yang menipis.
@@ -1097,22 +1210,16 @@
         else state.staff[key].contract = 1;
       }
     });
-    state.staffMarket = MG.makeStaffMarket(rng, nextId);
-    // Sponsor hanya diperpanjang melalui negosiasi manajer; tidak ada auto-renew.
-    if (state.sponsor && state.sponsor.status === 'active') {
-      state.sponsor.years--;
-      state.sponsor.paidThisSeason = 0;
-      if (state.sponsor.years <= 0) {
-        MG.addNews(state, 'Kontrak sponsor ' + state.sponsor.name + ' berakhir. Cari atau negosiasikan kontrak baru di menu Komersial.', 'warn');
-        state.sponsor.status = 'expired';
-      }
-    }
-    state.sponsorOffers = MG.createSponsorOffers(state, rng);
+    state.staffMarket = MG.makeStaffMarket(rng, nextId, state.financeScale);
+    // Slot komersial hanya diperpanjang melalui negosiasi; tidak ada auto-renew.
+    if (MG.repayBoardLoan) MG.repayBoardLoan(state);
+    if (MG.commercialNextSeason) MG.commercialNextSeason(state, rng);
+    state.sponsorOffers = MG.createSponsorOffers ? MG.createSponsorOffers(state, rng) : [];
     // Target dewan baru.
     var sorted = state.leagueIds.map(function (id) { return MG.clubData(id); }).sort(function (a, b) { return b.strength - a.strength; });
     var expected = sorted.findIndex(function (c) { return c.id === state.userClubId; }) + 1;
     state.board = {
-      targetPos: (isID && state.division === 4) ? 2 : (isID && state.division > 1) || (!isID && state.division === 2) ? Math.min(3, Math.max(1, expected)) : clamp(expected, 1, Math.max(1, state.leagueIds.length - 1)),
+      targetPos: MG.boardTargetFor(state, state.userClubId, state.leagueIds),
       wageBudget: Math.round(MG.monthlyWageBill(state, state.userClubId) * 1.22),
       youthTarget: 900
     };
@@ -1123,36 +1230,7 @@
   };
 
 
-  // Penawaran sponsor in-game; nilai dibatasi oleh reputasi, fanbase dan staf komersial.
-  MG.createSponsorOffers = function (state, rng) {
-    var club = MG.clubData(state.userClubId), commercial = MG.staffEffects(state).commercial;
-    return MG.SPONSORS.map(function (sp, i) {
-      var base = sp.base * (state.financeScale || 1) * (0.45 + club.fan * 0.06) * (0.8 + commercial / 250);
-      return {
-        id: 'offer-' + state.season + '-' + state.matchdayIndex + '-' + i,
-        name: sp.name, years: sp.years,
-        baseValue: Math.round(base),
-        bonus: Math.round(base * (0.08 + (i % 3) * 0.04)),
-        target: ['Finis 10 besar','Lolos ke kompetisi kontinental','Rata-rata kehadiran stadion meningkat'][i % 3],
-        difficulty: i % 3 === 0 ? 'mudah' : i % 3 === 1 ? 'sedang' : 'tinggi',
-        status: 'offered'
-      };
-    }).filter(function (offer) { return !state.sponsor || state.sponsor.status !== 'active'; });
-  };
-
-  MG.signSponsorOffer = function (state, offerId, negotiatedValue) {
-    if (state.sponsor && state.sponsor.status === 'active') return { ok:false, msg:'Kontrak sponsor aktif masih berjalan.' };
-    var offer = (state.sponsorOffers || []).find(function (x) { return x.id === offerId && x.status === 'offered'; });
-    if (!offer) return { ok:false, msg:'Penawaran tidak ditemukan atau sudah kedaluwarsa.' };
-    var min = Math.round(offer.baseValue * 0.75), max = Math.round(offer.baseValue * 1.3);
-    var value = Math.round(Number(negotiatedValue) || offer.baseValue);
-    if (value < min || value > max) return { ok:false, msg:'Nilai negosiasi di luar batas yang dapat diterima sponsor.' };
-    offer.status = 'accepted';
-    state.sponsor = { name:offer.name, years:offer.years, perSeason:value, bonus:offer.bonus, target:offer.target, paidThisSeason:0, status:'active' };
-    state.sponsorOffers.forEach(function (x) { if (x.id !== offerId) x.status = 'declined'; });
-    MG.addNews(state, 'Kontrak sponsor ' + offer.name + ' disepakati senilai ' + MG.fmtRp(value) + '/musim. Target: ' + offer.target + '.', 'good');
-    return { ok:true, msg:'Kontrak sponsor berhasil ditandatangani.' };
-  };
+  // Penawaran & tanda tangan sponsor/slot komersial: js/commercial.js
 
   // Pindah klub (terima tawaran): instansiasi liga tujuan bila belum ada,
   // bangun ulang kalender/dewan/staff. Sejarah & rating manajer dipertahankan.
@@ -1198,23 +1276,24 @@
       if (state.leagueIds.indexOf(club.id) < 0) state.leagueIds.push(club.id);
     }
     state.staff = MG.makeStaffTeam(rng, club, nextId);
-    state.staffMarket = MG.makeStaffMarket(rng, nextId);
+    state.staffMarket = MG.makeStaffMarket(rng, nextId, state.financeScale);
     state.balance = offer.budget || state.balance;
     state.ticketPrice = club.ticket;
-    state.sponsor = null; state.apparel = null;
+    state.sponsor = null; state.apparel = null; state.commercial = null; state.boardLoan = null;
     state.confidence = 72; state.warnings = 0; state.failedSeasons = 0;
     state.sacked = false; state.seasonOver = false; state.seasonSummary = null;
     state.lineupOverride = {}; state.setPieceTakers = null; state.youthMinutes = 0;
     state.pendingOffer = null; state.lastReport = null;
     var wageBill = MG.monthlyWageBill(state, club.id);
-    state.board = { targetPos: offer.targetPos || 4, wageBudget: Math.round(wageBill * 1.25), youthTarget: 900 };
+    state.board = { targetPos: MG.boardTargetFor(state, club.id, state.leagueIds), wageBudget: Math.round(wageBill * 1.25), youthTarget: 900 };
     Object.keys(state.clubs).forEach(function (cid) {
       state.clubs[cid].squad.forEach(function (p) { if (p.scouted == null) p.scouted = cid === club.id ? 100 : 30; });
     });
     if (MG.ensureManager) MG.ensureManager(state);
     if (MG.ensureMatchSettings) MG.ensureMatchSettings(state);
     MG.buildSeason(state, rng);
-    state.sponsorOffers = MG.createSponsorOffers(state, rng);
+    if (MG.ensureCommercial) MG.ensureCommercial(state);
+    state.sponsorOffers = MG.createSponsorOffers ? MG.createSponsorOffers(state, rng) : [];
     MG.addNews(state, 'Anda pindah dari ' + fromName + ' ke ' + club.name + ' (' + MG.leagueNameOf(state) + '). Gaji manajer ' +
       MG.fmtRp(offer.salary || 0) + '/bulan, dana klub ' + MG.fmtRp(state.balance) + ', target peringkat ' + state.board.targetPos + '.', 'good');
     if (!rngOpt) MG.saveRng(state, rng);

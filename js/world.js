@@ -394,6 +394,60 @@
         (MG.STAFF_SKILL_CATALOG || []).forEach(function (skill) { st.skills[skill] = st.rating || 50; });
       }
     });
+    // V2.4.2 ekonomi + komersial: gaji/nilai lama diskalakan ulang ke
+    // kurva sublinear (sekali saja, ditandai economyV242), slot komersial
+    // diinisialisasi dari sponsor/apparel/tiket lama, dan karier yang
+    // sudah terlanjur minus dalam direstrukturisasi dewan sekali agar
+    // bisa pulih (hutang dipotong 70% + suntikan 2 bulan gaji+ops).
+    if (!data.economyV242 && MG.wageScaleFor) {
+      Object.keys(data.clubs || {}).forEach(function (clubId) {
+        var cd = MG.clubData ? MG.clubData(clubId) : null;
+        var oldScale = cd && cd.financeScale ? cd.financeScale : (data.financeScale || 1);
+        var wageRatio = MG.wageScaleFor(oldScale) / Math.max(0.02, oldScale);
+        var valueRatio = MG.valueScaleFor ? MG.valueScaleFor(oldScale) / Math.max(0.02, oldScale) : 1;
+        (data.clubs[clubId].squad || []).forEach(function (pl) {
+          if (pl.wage) pl.wage = Math.max(1e6, Math.round(pl.wage * wageRatio / 1e6) * 1e6);
+          if (pl.value) pl.value = Math.round(pl.value * valueRatio / 50e6) * 50e6;
+          if (pl.releaseClause) pl.releaseClause = Math.round(pl.value * 2 / 50e6) * 50e6;
+        });
+      });
+      var staffRatio = MG.wageScaleFor(data.financeScale || 1);
+      Object.keys(data.staff || {}).forEach(function (key) {
+        var st = data.staff[key];
+        if (st && st.wage) st.wage = Math.max(1e6, Math.round(st.wage * staffRatio / 1e6) * 1e6);
+      });
+      (data.staffMarket || []).forEach(function (st) {
+        if (st && st.wage) st.wage = Math.max(1e6, Math.round(st.wage * staffRatio / 1e6) * 1e6);
+      });
+      (data.freeAgents || []).forEach(function (pl) {
+        var faRatio = MG.wageScaleFor(data.financeScale || 1) / Math.max(0.02, data.financeScale || 1);
+        if (pl.wage) pl.wage = Math.max(1e6, Math.round(pl.wage * faRatio / 1e6) * 1e6);
+      });
+      if (data.board && MG.monthlyWageBill) {
+        data.board.wageBudget = Math.round(MG.monthlyWageBill(data, data.userClubId) * 1.25);
+      }
+      if (data.balance < 0 && MG.addNews) {
+        var wageBillNow = MG.monthlyWageBill ? MG.monthlyWageBill(data, data.userClubId) : 0;
+        var opsNow = MG.monthlyOpsCost ? MG.monthlyOpsCost(data) : 0;
+        data.balance = Math.round(data.balance * 0.3 + 2 * (wageBillNow + opsNow));
+        MG.addNews(data, 'Restrukturisasi keuangan V2.4.2: dewan memotong 70% hutang lama dan menyuntikkan dana operasional agar klub bisa pulih. Saldo sekarang ' + MG.fmtRp(data.balance) + '.', 'good');
+      }
+      // Kepercayaan dewan save lama: target dihitung ulang realistis dan
+      // confidence yang terlanjur hancur oleh rumus lama diberi lantai
+      // pemulihan, agar tidak langsung dipecat setelah update.
+      if (data.board && MG.boardTargetFor) {
+        data.board.targetPos = MG.boardTargetFor(data, data.userClubId, data.leagueIds);
+      }
+      if (data.confidence != null && data.confidence < 40) {
+        data.confidence = 40;
+        data.warnings = 0;
+        data.lowConfidenceWeeks = 0;
+        if (MG.addNews) MG.addNews(data, 'Dewan memberi kesempatan pemulihan setelah evaluasi ulang target musim ini. Kepercayaan dewan sekarang 40%.', 'info');
+      }
+      data.confidenceLog = data.confidenceLog || [];
+      data.economyV242 = true;
+    }
+    if (MG.ensureCommercial) MG.ensureCommercial(data);
     if (MG.crud && MG.crud.applyClubOverrides) MG.crud.applyClubOverrides(data);
     return data;
   };

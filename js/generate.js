@@ -163,24 +163,30 @@
     return squad2;
   };
 
-  // Gaji/nilai diskalakan ke ekonomi liga (Premier League jauh di atas Liga Nusantara).
+  // Gaji/nilai diskalakan ke ekonomi liga secara sublinear (V2.4.2):
+  // rating pemain sudah mencerminkan kekuatan liga, jadi mengalikan
+  // financeScale penuh membuat gaji Eropa meledak dan gaji divisi bawah
+  // terlalu kecil. wageScaleFor/valueScaleFor ada di js/commercial.js;
+  // fallback lokal bila file itu belum dimuat.
   MG.scaleSquadFinance = function (squad, club) {
     var scale = club.financeScale || 1;
-    if (scale === 1) return squad;
+    var wageScale = MG.wageScaleFor ? MG.wageScaleFor(scale) : Math.pow(scale, 0.55);
+    var valueScale = MG.valueScaleFor ? MG.valueScaleFor(scale) : Math.pow(scale, 0.65);
     squad.forEach(function (p) {
-      p.wage = Math.round(p.wage * scale / 1e6) * 1e6;
-      p.value = Math.round(p.value * scale / 50e6) * 50e6;
+      p.wage = Math.max(1e6, Math.round(p.wage * wageScale / 1e6) * 1e6);
+      p.value = Math.round(p.value * valueScale / 50e6) * 50e6;
       p.releaseClause = Math.round(p.value * 2 / 50e6) * 50e6;
       p.nat = p.nat || club.country;
     });
     return squad;
   };
 
-  MG.makeStaff = function (rng, roleKey, quality, nextId) {
+  MG.makeStaff = function (rng, roleKey, quality, nextId, financeScale) {
     // quality: target rating staff 45-92
     var rating = Math.round(clamp(rng.gauss(quality || 62, 6), 40, 92));
     var age = rng.int(30, 62);
-    var wage = Math.round((6e6 * Math.pow(1.09, rating - 45)) / 1e6) * 1e6; // 60→~22jt, 80→~125jt/bln
+    var wageScale = MG.wageScaleFor ? MG.wageScaleFor(financeScale || 1) : Math.pow(financeScale || 1, 0.55);
+    var wage = Math.max(1e6, Math.round((6e6 * Math.pow(1.09, rating - 45) * wageScale) / 1e6) * 1e6); // skala 1: 60→~22jt, 80→~125jt/bln
     return {
       id: nextId('s'), role: roleKey,
       name: rng.pick(MG.STAFF_FIRST) + ' ' + rng.pick(MG.STAFF_LAST),
@@ -192,15 +198,15 @@
   MG.makeStaffTeam = function (rng, club, nextId) {
     var team = {};
     MG.STAFF_ROLES.forEach(function (r) {
-      team[r.key] = MG.makeStaff(rng, r.key, 48 + (club.strength - 62) * 1.1, nextId);
+      team[r.key] = MG.makeStaff(rng, r.key, 48 + (club.strength - 62) * 1.1, nextId, club.financeScale);
     });
     return team;
   };
   // Pasar staff: 3 kandidat per peran.
-  MG.makeStaffMarket = function (rng, nextId) {
+  MG.makeStaffMarket = function (rng, nextId, financeScale) {
     var list = [];
     MG.STAFF_ROLES.forEach(function (r) {
-      for (var i = 0; i < 3; i++) list.push(MG.makeStaff(rng, r.key, rng.range(52, 84), nextId));
+      for (var i = 0; i < 3; i++) list.push(MG.makeStaff(rng, r.key, rng.range(52, 84), nextId, financeScale));
     });
     return list;
   };
