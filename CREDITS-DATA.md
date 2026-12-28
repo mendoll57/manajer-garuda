@@ -170,3 +170,22 @@ atau PSSI.
   (kekuatan klub + posisi + umur), bukan data resmi. Teks Wikipedia
   CC BY-SA 4.0 — atribusi: "Data klub, logo, dan skuad dari Wikipedia
   (en.wikipedia.org / id.wikipedia.org), diambil 28 Desember 2026".
+
+## V2.4 — Liga 4 Indonesia (28 Des 2026)
+
+- **Komposisi**: 32 klub dikurasi dari fase nasional Liga 4 2024-25
+  (Wikipedia, 66 peserta ter-parse; pool 59 setelah mengeluarkan klub
+  yang sudah di Liga Nusantara), dipilih prioritas logo + skuad tersedia
+  dan keseimbangan region: Grup Barat 16 (Sumatra + Jawa), Grup Timur 16
+  (Kalimantan, Sulawesi, Bali/Nusa Tenggara, Papua). Maluku tidak
+  terwakili (klub pool-nya tanpa logo/skuad). Ini kurasi game berlabel
+  `semi-real`, bukan daftar resmi peserta musim berjalan.
+- **Logo asli: 30/32 klub** dari infobox Wikipedia (en, fallback id),
+  maks 128px, model lisensi sama seperti V2.3 (umumnya non-free/fair-use
+  milik klub, takedown -> badge prosedural). Tanpa logo: Tri Brata
+  Rafflesia, PS Kab. Tapin.
+- **Pemain asli: 13/32 klub, 337 pemain** dari template skuad Wikipedia
+  (hanya klub >=15 pemain; PS Kwarta 14 pemain -> generated). Umur
+  diketahui hanya 8/337. Skuad PS Palembang berasal dari seksi
+  "Players (2021)" — snapshot lama. 19 klub lain generated berlabel
+  generated. Rating/atribut tetap model game, bukan data resmi.

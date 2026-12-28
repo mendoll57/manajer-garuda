@@ -188,9 +188,56 @@ tersalin). Service worker butuh HTTPS atau localhost.
   dan network-first untuk `index.html`, jadi pengguna lama tidak nyangkut di
   UI versi lama; offline tetap jalan dari cache.
 
+## Manajer Garuda V2.4 (Liga 4, UI/UX, Berita inbox, scouting region)
+
+- **Liga 4 Indonesia playable**: 32 klub asli fase nasional 2024-25
+  (kurasi dari pool 59 klub, prioritas logo + skuad tersedia), dibagi
+  2 grup regional Barat/Timur x16. Pirami Indonesia jadi 4 tier:
+  4 spot promosi Liga 4 -> Liga Nusantara (2 per grup) dan 4 degradasi
+  sebaliknya; karier bisa dimulai di Liga 4 dengan finansial skala kecil
+  (target dewan 2 besar grup). Onboarding Indonesia menampilkan 4 liga.
+  Katalog total 18 negara / 29 liga / 520 klub. Ini **bukan** daftar resmi
+  peserta musim berjalan (Liga 4 formatnya fase provinsi Asprov lalu fase
+  nasional, pesertanya berubah tiap musim) — label data `semi-real`.
+  Arsip regional Jatim/Jateng 2025/26 tetap ada sebagai data historis,
+  bukan karier playable.
+- **Logo & skuad Liga 4**: logo asli Wikipedia 30/32 klub (Tri Brata
+  Rafflesia & PS Kab. Tapin tidak punya gambar infobox -> badge
+  prosedural). Skuad asli Wikipedia 13/32 klub (337 pemain, umur hanya
+  8/337 diketahui); 19 klub lain pemain generated berlabel generated.
+  Skuad PS Palembang dari seksi "Players (2021)" Wikipedia — snapshot
+  lama, dicatat apa adanya di `CREDITS-DATA.md`.
+- **UI/UX dirapikan**: design tokens spacing/radius/type scale, nav HP
+  5 tab (Beranda, Skuat, Taktik, Kompetisi, Berita + badge belum dibaca)
+  + sheet "Lainnya", nav desktop tergrup per kategori, Beranda dengan
+  strip "Perlu Perhatian" yang bisa diklik (cedera, dewan, tawaran,
+  kontrak habis, berita belum dibaca) + hero laga berikutnya dengan CTA,
+  kartu/list/chip/empty-state seragam, tabel HP menyembunyikan kolom
+  sekunder (bukan scroll horizontal), onboarding 5 langkah dengan kartu
+  klub berisi kekuatan/target/tiket + halaman Ringkasan sebelum mulai.
+- **Berita jadi inbox**: kategori Hasil/Transfer/Dewan/Media/Dunia/Story/
+  Klub/Scout, judul + isi, logo klub, musim/matchday, penting, sudah/
+  belum dibaca, filter chip dengan hitungan, detail modal dengan tombol
+  aksi ke layar terkait, "tandai semua dibaca", badge unread di nav.
+  Save lama termigrasi otomatis (kategori ditebak dari teks, dianggap
+  sudah dibaca). Generator berita lama (hasil, dewan, transfer AI, rumor,
+  story, tawaran kerja, scout) kini terkategori.
+- **Scouting tidak hanya klub**: penugasan per klub / liga / negara /
+  region (ASEAN, Asia Timur, Asia Barat, Oseania, Eropa Barat/Selatan/
+  Tengah, Dunia; Amerika Selatan jujur kosong karena belum ada di
+  katalog) / seluruh dunia, dengan filter posisi, umur maks, potensi
+  min, status kontrak. Biaya & durasi naik sesuai cakupan (2-8 pekan).
+  Fog-of-war terungkap bertahap, laporan selesai masuk Berita kategori
+  Scout dengan logo klub, pemain terbaik masuk Shortlist di menu
+  Transfer. Penugasan scout save lama termigrasi ke scope klub.
+- **Paket aset**: aset baru V2.4 (30 logo Liga 4 + data skuad) dikemas di
+  `v24-assets.zip`; workflow validate/deploy mengekstrak `v23-assets.zip`
+  lalu `v24-assets.zip`. Cache-bust `20261228-9`, cache SW
+  `manajer-garuda-v3-6`.
+
 ## Sistem yang jalan
 
-- **Piramida karier Indonesia (branch ekspansi)**: karier dapat dimulai dari 18 klub Super League, 18 Championship, atau 24 peserta Liga Nusantara 2026/27. Tiap tier punya kalender dan skuad AI. Tiga klub promosi/degradasi saat musim berganti; untuk divisi tetangga yang tidak sedang dimainkan, slot pergerakan ditentukan dari kekuatan klub. Liga 4 masih berupa snapshot historis Jatim/Jateng 2025/26 dan belum playable.
+- **Piramida karier Indonesia (branch ekspansi)**: karier dapat dimulai dari 18 klub Super League, 18 Championship, atau 24 peserta Liga Nusantara 2026/27. Tiap tier punya kalender dan skuad AI. Tiga klub promosi/degradasi saat musim berganti; untuk divisi tetangga yang tidak sedang dimainkan, slot pergerakan ditentukan dari kekuatan klub. Sejak V2.4 Liga 4 playable (32 klub, 2 grup regional); snapshot historis Jatim/Jateng 2025/26 tetap disimpan sebagai arsip.
 
 - **Super League (18 klub, komposisi 2026-27) / Championship**: 34 pekan double round-robin (metode
   lingkaran/Berger), promosi-degradasi 3 tim, kalender Agustus–Mei dengan
@@ -324,7 +371,8 @@ pekerjaan bertahap:
 | V2.1 | Live match menit-per-menit (play/pause/speed), highlight modes, heatmap & rating pemain per laga, set-piece taker editor | selesai |
 | V2.2 | Katalog negara/liga/klub, onboarding bertahap, badge prosedural, mode Sandbox/Normal/Story, rating manajer & tawaran kerja | selesai |
 | V2.3 | Logo asli Wikipedia semua klub katalog, bendera negara, divisi kedua Eropa playable (promosi/degradasi, tim B/Jong tidak bisa promosi), pemain asli Wikipedia per liga, fix update service worker | selesai |
-| V2.4 | Transfer lanjutan: counter-offer dua arah, klausul sell-on/buy-back, deadline day dramatis, agen & loyalitas | 8-12 jam |
+| V2.4 | Liga 4 Indonesia playable, UI/UX redesign (nav 5 tab, perhatian, tokens), Berita inbox berkategori, scouting klub/liga/negara/region/dunia | selesai |
+| V2.5a | Transfer lanjutan: counter-offer dua arah, klausul sell-on/buy-back, deadline day dramatis, agen & loyalitas | 8-12 jam |
 | V2.5 | Akademi U19/U23 sebagai tim terpisah + kompetisi muda, mentoring, latihan per atribut | 10-16 jam |
 | V2.6 | Kalender visual + cuaca/lapangan/travel fatigue per laga, konferensi pers & media | 8-12 jam |
 | V3 | Timnas playable (pemanggilan, kualifikasi, turnamen), koefisien liga memengaruhi slot Asia secara nyata | 16-24 jam |
