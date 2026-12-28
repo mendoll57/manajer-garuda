@@ -1,9 +1,9 @@
-// data-world.js — katalog negara/liga/klub dunia V2.2 + badge prosedural.
-// Sumber nama klub/liga: pengetahuan umum snapshot musim 2025-26 (semi-real,
-// lihat CREDITS-DATA.md). Logo klub asing & Liga Nusantara mayoritas non-free
-// di Wikipedia, jadi TIDAK diunduh: badge SVG prosedural (perisai + warna
-// klub + inisial + tahun/city) dibuat di sini. Pemain liga asing = generated
-// dengan generator nama per negara (js/generate.js), bukan pemain asli.
+// data-world.js — katalog negara/liga/klub dunia V2.2 + V2.3.
+// V2.3: logo asli semua klub dari infobox Wikipedia (assets/logos/<id>.png,
+// fair-use, lihat CREDITS-DATA.md), bendera negara assets/flags/, pemain asli
+// Wikipedia per liga di data/players/<leagueId>.js (lazy-load). Badge SVG
+// prosedural di sini hanya fallback bila logo gagal dimuat. Divisi kedua Eropa
+// ada di js/data-lower.js.
 (function (root) {
   'use strict';
   var MG = root.MG = root.MG || {};
@@ -311,8 +311,16 @@
   function slug(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 
   MG.COUNTRIES = Object.keys(COUNTRY_NAMES).map(function (id) {
-    return { id: id, name: COUNTRY_NAMES[id], region: REGIONS[id] };
+    return { id: id, name: COUNTRY_NAMES[id], region: REGIONS[id],
+      flag: 'assets/flags/' + id.toLowerCase() + '.png' };
   });
+  MG.flagImg = function (countryId, size) {
+    var c = MG.countryById ? MG.countryById(countryId) : null;
+    var w = size || 40;
+    return '<img class="flag-img" src="assets/flags/' + String(countryId || '').toLowerCase() +
+      '.png" alt="Bendera ' + (c ? c.name : countryId) + '" width="' + w + '" height="' +
+      Math.round(w * 0.67) + '" loading="lazy">';
+  };
   MG.LEAGUES = [
     { id:'id-super', country:'ID', name:'Super League', tier:1, coef:0.68, financeScale:1, pyramid:true, dataStatus:'real' },
     { id:'id-championship', country:'ID', name:'Championship', tier:2, coef:0.60, financeScale:0.48, pyramid:true, dataStatus:'real' },
@@ -331,8 +339,8 @@
         strength: Math.round(L[5] + (L[6] - L[5]) * t),
         fan: Math.max(2, Math.min(10, Math.round(c[4] / 9000) + (i < 3 ? 2 : 0))),
         ticket: Math.round(40000 * L[4]), rival: '', coef: L[3], financeScale: L[4],
-        dataStatus: 'semi-real', logoType: c[8] ? 'wikipedia-nonfree' : 'procedural',
-        playerData: 'generated'
+        dataStatus: 'semi-real', logoType: 'wikipedia-nonfree',
+        playerData: 'real-squad'
       });
     });
   });
@@ -356,7 +364,7 @@
         c.color2 = i % 3 === 0 ? '#facc15' : '#ffffff';
         if (L3_CITY[c.name]) c.city = L3_CITY[c.name];
         if (!c.stadium || c.stadium === 'Belum diverifikasi') c.stadium = 'Stadion ' + (c.city || 'Indonesia');
-        c.dataStatus = 'semi-real'; c.logoType = 'procedural';
+        c.dataStatus = 'semi-real'; c.logoType = 'wikipedia-nonfree'; c.playerData = 'real-squad';
       }
       if (!c.color2) c.color2 = '#ffffff';
     });
@@ -410,11 +418,14 @@
       (club.founded ? '<text x="24" y="40" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="7.5" fill="#ffffff">' + club.founded + '</text>' : '') +
       '</svg>';
   };
-  MG.hasRealLogo = function (club) { return !!club && club.logoType === 'wikipedia-nonfree'; };
+  // V2.3: logo asli Wikipedia untuk semua klub katalog (assets/logos/<id>.png);
+  // badge prosedural hanya fallback onerror bila file tidak ada/gagal dimuat.
+  MG.hasRealLogo = function (club) { return !!club; };
   MG.dataStatusLabel = function (club) {
     if (!club) return '';
-    if (club.dataStatus === 'real') return 'Data asli (Wikipedia)';
-    if (club.dataStatus === 'semi-real') return 'Data semi-real • badge prosedural';
+    if (club.reserve) return 'Tim B/reserve • tidak bisa promosi • logo asli Wikipedia';
+    if (club.dataStatus === 'real') return 'Klub, logo & pemain asli (Wikipedia)';
+    if (club.dataStatus === 'semi-real') return 'Klub & logo asli Wikipedia • pemain asli bila tersedia';
     return 'Data generated';
   };
 

@@ -27,8 +27,8 @@
   function badge(id, size) {
     var c = club(id); var s = size || 38;
     if (!c) return '<span class="club-badge" style="width:' + s + 'px;height:' + s + 'px">?</span>';
-    // Logo asli hanya untuk klub yang memang punya file logo (tier 1/2 ID +
-    // ASEAN, fair-use tercatat di CREDITS-DATA). Sisanya badge SVG prosedural.
+    // V2.3: logo asli Wikipedia untuk semua klub katalog, lazy-load.
+    // Badge SVG prosedural hanya fallback onerror (fair-use: CREDITS-DATA).
     if (MG.hasRealLogo && MG.hasRealLogo(c)) {
       var src = (MG.LOGO_DATA && MG.LOGO_DATA[id]) || ('assets/logos/' + id + '.png');
       return '<span class="club-badge" style="width:' + s + 'px;height:' + s + 'px" title="' + esc(c.name) + '">' +
@@ -187,20 +187,20 @@
             var leagues = MG.leaguesInCountry(c.id);
             var clubCount = leagues.reduce(function (n, l) { return n + MG.clubsInLeague(l.id).length; }, 0);
             return '<button class="clubpick' + (draft.countryId === c.id ? ' selected' : '') + '" data-act="pick-country" data-id="' + c.id + '">' +
-              '<div class="country-code">' + c.id + '</div><div style="font-weight:800;margin-top:6px">' + esc(c.name) + '</div>' +
+              MG.flagImg(c.id, 52) + '<div style="font-weight:800;margin-top:6px">' + esc(c.name) + '</div>' +
               '<div class="small muted">' + leagues.length + ' liga • ' + clubCount + ' klub</div></button>';
           }).join('') + '</div>';
       });
       html += '<div class="flex mt"><button class="btn secondary" data-act="draft-back">Kembali</button></div>';
     } else if (draft.step === 3) {
       var country = MG.countryById(draft.countryId);
-      html += '<h3>Liga di ' + esc(country ? country.name : draft.countryId) + '</h3><div class="grid">' +
+      html += '<h3 class="flex">' + MG.flagImg(draft.countryId, 40) + ' Liga di ' + esc(country ? country.name : draft.countryId) + '</h3><div class="grid">' +
         MG.leaguesInCountry(draft.countryId).map(function (l) {
           var clubs = MG.clubsInLeague(l.id);
           var top = clubs.slice().sort(function (a, b) { return b.strength - a.strength; })[0];
           return '<button class="clubpick leaguepick' + (draft.leagueId === l.id ? ' selected' : '') + '" data-act="pick-league" data-id="' + l.id + '">' +
             '<div class="flex">' + (top ? badge(top.id, 40) : '') + '<div class="grow"><div style="font-weight:800">' + esc(l.name) + '</div>' +
-            '<div class="small muted">' + clubs.length + ' klub • koefisien liga ' + l.coef.toFixed(2) +
+            '<div class="small muted">Tier ' + l.tier + ' • ' + clubs.length + ' klub • koefisien liga ' + l.coef.toFixed(2) +
             (l.pyramid ? ' • promosi/degradasi antardivisi' : ' • juara + kualifikasi kontinental') +
             '<br>Status data: ' + esc(l.dataStatus || 'semi-real') + (l.season ? ' • snapshot ' + esc(l.season) : '') + '</div></div></div></button>';
         }).join('') + '</div>' +
@@ -210,11 +210,11 @@
       var clubs = MG.clubsInLeague(draft.leagueId)
         .filter(function (c) { return !draft.clubQ || c.name.toLowerCase().indexOf(draft.clubQ.toLowerCase()) >= 0 || (c.city || '').toLowerCase().indexOf(draft.clubQ.toLowerCase()) >= 0; })
         .sort(function (a, b) { return b.strength - a.strength; });
-      html += '<h3>Pilih Klub — ' + esc(league ? league.name : '') + '</h3>' +
+      html += '<h3 class="flex">' + (league ? MG.flagImg(league.country, 40) : '') + ' Pilih Klub — ' + esc(league ? league.name : '') + '</h3>' +
         '<div class="flex"><input id="in-clubq" class="grow" placeholder="Cari klub / kota..." value="' + esc(draft.clubQ) + '">' +
         '<button class="btn secondary" style="width:auto" data-act="club-search">Cari</button></div>' +
         '<p class="small muted mt">Mode: <b>' + esc(MG.GAME_MODES[draft.gameMode].label) + '</b> • Manajer: <b>' + esc(draft.manager || '-') + '</b>. ' +
-        'Badge prosedural dipakai untuk klub tanpa logo berlisensi bebas; status data ditampilkan apa adanya.</p>' +
+        'Logo klub asli dari Wikipedia; pemain asli Wikipedia bila tersedia (rating dimodelkan). Status data ditampilkan apa adanya.</p>' +
         '<div class="clubgrid mt">' + clubs.map(function (c) {
           return '<button class="clubpick' + (draft.clubId === c.id ? ' selected' : '') + '" data-act="pick-club" data-id="' + c.id + '">' +
             badge(c.id, 48) + '<div style="font-weight:800;margin-top:8px">' + esc(c.name) + '</div>' +
@@ -245,7 +245,7 @@
     var playLabel = state.sacked ? 'Karier Berakhir' : state.seasonOver ? 'Musim Selesai' : 'Main Laga';
     var html = '<div class="topbar"><div class="topbar-in">' + badge(c.id) +
       '<div class="grow"><div class="clubname">' + esc(c.name) + '</div>' +
-      '<div class="small muted">Musim ' + state.season + ' • ' + MG.leagueNameOf(state) +
+      '<div class="small muted">Musim ' + state.season + ' • ' + MG.flagImg(state.countryId || 'ID', 18) + ' ' + MG.leagueNameOf(state) +
       ' • Posisi ' + userPos() + ' • ' + MG.fmtRp(state.balance) + '</div></div>' +
       '<button class="btn playbtn" data-act="play" ' + (state.sacked || screen === 'live' ? 'disabled' : '') + '>' + ic('play', 18) + ' ' + playLabel + '</button></div></div>' +
       '<nav class="nav">' + NAV.map(function (n) {
@@ -1194,6 +1194,16 @@
     if (tf) tf.addEventListener('change', function () { transferFilter = tf.value; render(); });
   }
 
+  function startCareerNow() {
+    var seedNum = draft.seed
+      ? String(draft.seed).split('').reduce(function (h, ch) { return (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0; }, 2166136261)
+      : undefined;
+    state = MG.newCareer({ manager: String(draft.manager).trim(), difficulty: draft.difficulty,
+      gameMode: draft.gameMode, clubId: draft.clubId, seed: seedNum });
+    screen = 'beranda'; save(); render();
+    toast('Karier ' + MG.GAME_MODES[draft.gameMode].label + ' dimulai di ' + club(state.userClubId).name + '. Semangat, bos!');
+  }
+
   document.addEventListener('click', function (ev) {
     var el = ev.target.closest('[data-act]');
     if (!el) return;
@@ -1237,13 +1247,10 @@
       if (!String(draft.manager || '').trim()) { draft.step = 1; render(); toast('Isi nama manajer dulu, bos.', true); return; }
       if (!club(draft.clubId)) { toast('Pilih klub dulu, bos.', true); return; }
       activeSlot = draft.slot;
-      var seedNum = draft.seed
-        ? String(draft.seed).split('').reduce(function (h, ch) { return (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0; }, 2166136261)
-        : undefined;
-      state = MG.newCareer({ manager: String(draft.manager).trim(), difficulty: draft.difficulty,
-        gameMode: draft.gameMode, clubId: draft.clubId, seed: seedNum });
-      screen = 'beranda'; save(); render();
-      toast('Karier ' + MG.GAME_MODES[draft.gameMode].label + ' dimulai di ' + club(state.userClubId).name + '. Semangat, bos!');
+      var startClub = club(draft.clubId);
+      toast('Memuat data pemain asli ' + startClub.name + '...');
+      MG.loadSquadData(MG.squadLeagueIdsForClub(startClub), function () { startCareerNow(); });
+      return;
     } else if (act === 'continue') {
       activeSlot = Number(id || activeSlot);
       state = load(activeSlot);
@@ -1305,9 +1312,14 @@
       toast(result.ok ? 'Data tersimpan.' : 'Validasi gagal: ' + result.errors.join('; '), !result.ok);
     } else if (act === 'accept-job') {
       if (!confirm('Terima tawaran ini dan pindah klub sekarang? Kalender musim dibangun ulang di klub tujuan.')) return;
-      var jr = MG.acceptJobOffer(state, id);
-      if (jr.ok) { screen = 'beranda'; save(); }
-      render(); toast(jr.msg, !jr.ok);
+      var offerClub = club(id) || (state.jobOffers || []).map(function (o) { return club(o.clubId); })[0];
+      var doAccept = function () {
+        var jr = MG.acceptJobOffer(state, id);
+        if (jr.ok) { screen = 'beranda'; save(); }
+        render(); toast(jr.msg, !jr.ok);
+      };
+      if (offerClub && MG.loadSquadData) MG.loadSquadData(MG.squadLeagueIdsForClub(offerClub), doAccept);
+      else doAccept();
     }
     else if (act === 'decline-job') {
       var dr2 = MG.declineJobOffer(state, id);
@@ -1383,9 +1395,10 @@
       if (mode !== 'instant' && report) { startLive(report, mode); }
       else { render(); showReport(report); render(); }
     } else if (act === 'next-season' || act === 'next-season-job') {
-      MG.nextSeason(state, act === 'next-season-job');
-      screen = 'beranda'; save(); render();
-      toast('Musim ' + state.season + ' dimulai!');
+      var nsClub = club(state.userClubId);
+      var doNext = function () { MG.nextSeason(state, act === 'next-season-job'); screen = 'beranda'; save(); render(); toast('Musim ' + state.season + ' dimulai!'); };
+      if (nsClub && MG.loadSquadData) { MG.loadSquadData(MG.squadLeagueIdsForClub(nsClub), doNext); return; }
+      doNext(); return;
     } else if (act === 'player') {
       var p = state.clubs[state.userClubId].squad.find(function (x) { return x.id === id; });
       if (p) { playerModal(p); render(); }

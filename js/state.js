@@ -51,6 +51,42 @@
     return c ? (c.tier || 1) : null;
   };
 
+  // Piramida negara: Indonesia 3 tier; Eropa 8 negara tier1+tier2 (V2.3);
+  // negara asing lain satu liga. Pool = {tier: [clubId]}.
+  MG.countryLeagues = function (countryId) {
+    return (MG.leaguesInCountry ? MG.leaguesInCountry(countryId) : [])
+      .slice().sort(function (a, b) { return a.tier - b.tier; });
+  };
+  MG.pyramidPools = function (countryId) {
+    var pools = {};
+    MG.countryLeagues(countryId).forEach(function (l) {
+      pools[l.tier] = MG.clubsInLeague(l.id).map(function (c) { return c.id; });
+    });
+    return pools;
+  };
+  MG.hasPyramid = function (countryId) { return MG.countryLeagues(countryId).length > 1; };
+  MG.leagueForTier = function (countryId, tier) {
+    return MG.countryLeagues(countryId).find(function (l) { return l.tier === tier; }) || null;
+  };
+  // Promosi dari tabel tier-2: 3 teratas yang BUKAN tim B/Jong/reserve.
+  MG.promotedFromTable = function (table, spots) {
+    var out = [];
+    for (var i = 0; i < table.length && out.length < (spots || 3); i++) {
+      var c = MG.clubData(table[i].id);
+      if (c && c.reserve) continue;
+      out.push(table[i].id);
+    }
+    return out;
+  };
+  // Simulasi latar tier lain (hasil saja): peringkat dari kekuatan + varians
+  // seed, untuk menentukan promosi/degradasi tier yang tidak dimainkan user.
+  MG.backgroundTable = function (rng, clubIds) {
+    return clubIds.map(function (id) {
+      var c = MG.clubData(id);
+      return { id: id, pts: (c ? c.strength : 70) * 1.6 + rng.gauss(0, 9) };
+    }).sort(function (a, b) { return b.pts - a.pts; });
+  };
+
   // Buat karier baru. Sponsor dinegosiasikan setelah karier berjalan.
   MG.newCareer = function (opts) {
     var startClub = MG.allClubData()[opts.clubId];
@@ -82,11 +118,14 @@
     var nextId = nextIdFactory(state);
     var diff = MG.DIFFICULTY[state.difficulty];
 
-    // Indonesia: seluruh piramida + ASEAN. Liga asing: hanya liga itu yang
-    // diinstansiasi (save tetap ramping; liga lain dibuat saat pindah klub).
+    // Indonesia: seluruh piramida + ASEAN. Negara asing berpiramida (Eropa
+    // tier1+tier2): kedua tier diinstansiasi agar promosi/degradasi nyata.
+    // Negara asing satu liga: hanya liga itu (save tetap ramping).
     var instantiate = isID
       ? MG.CLUBS_L1.concat(MG.CLUBS_L2).concat(MG.CLUBS_L3 || []).concat(MG.CLUBS_ASEAN)
-      : MG.clubsInLeague(state.leagueId);
+      : MG.countryLeagues(state.countryId).reduce(function (acc, l) {
+          return acc.concat(MG.clubsInLeague(l.id));
+        }, []);
     instantiate.forEach(function (c) {
       state.clubs[c.id] = {
         id: c.id, elo: 1500 + (c.strength - 70) * 14,
@@ -98,9 +137,9 @@
       1: MG.CLUBS_L1.map(function (club) { return club.id; }),
       2: MG.CLUBS_L2.map(function (club) { return club.id; }),
       3: (MG.CLUBS_L3 || []).map(function (club) { return club.id; })
-    } : {};
-    state.leagueIds = isID ? state.divisionPools[state.division].slice()
-      : MG.clubsInLeague(state.leagueId).map(function (c) { return c.id; });
+    } : MG.pyramidPools(state.countryId);
+    state.leagueIds = (state.divisionPools[state.division] ||
+      MG.clubsInLeague(state.leagueId).map(function (c) { return c.id; })).slice();
     state.staff = MG.makeStaffTeam(rng, MG.allClubData()[opts.clubId], nextId);
     state.staffMarket = MG.makeStaffMarket(rng, nextId);
     for (var i = 0; i < 14; i++) {
@@ -674,9 +713,12 @@
     var pos = table.findIndex(function (t) { return t.id === state.userClubId; }) + 1;
     var champion = table[0] ? table[0].id : null;
     var isID = MG.isIndonesia(state);
-    var promoted = isID && state.division > 1 ? table.slice(0, 3).map(function (t) { return t.id; }) : [];
-    var relegated = isID && state.division < 3 ? table.slice(-3).map(function (t) { return t.id; }) : [];
-    var continental = !isID && pos <= 4;
+    var foreignPyramid = !isID && MG.hasPyramid(state.countryId);
+    var promoted = isID && state.division > 1 ? table.slice(0, 3).map(function (t) { return t.id; })
+      : foreignPyramid && state.division === 2 ? MG.promotedFromTable(table, 3) : [];
+    var relegated = isID && state.division < 3 ? table.slice(-3).map(function (t) { return t.id; })
+      : foreignPyramid && state.division === 1 ? table.slice(-3).map(function (t) { return t.id; }) : [];
+    var continental = !isID && state.division === 1 && pos <= 4;
     var targetMet = pos <= state.board.targetPos;
     var wageOk = MG.monthlyWageBill(state, state.userClubId) <= state.board.wageBudget * 1.1;
     var youthOk = state.youthMinutes >= state.board.youthTarget;
@@ -698,7 +740,7 @@
     summary.awards = MG.calculateSeasonAwards(state, table);
     state.history.unshift(summary);
     // Hadiah posisi liga.
-    var prizeBase = !isID ? 8 : state.division === 1 ? 8 : state.division === 2 ? 5 : 2.2;
+    var prizeBase = !isID ? (state.division === 2 ? 3 : 8) : state.division === 1 ? 8 : state.division === 2 ? 5 : 2.2;
     var prize = Math.max(0.25, prizeBase - pos * (isID && state.division === 3 ? 0.045 : 0.3)) * 1e9 * (state.financeScale || 1);
     state.balance += prize;
     MG.logFinance(state, 'Hadiah posisi akhir liga (peringkat ' + pos + ')', prize);
@@ -741,8 +783,11 @@
     var oldDivision = state.division;
     var table = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }));
     var isID = MG.isIndonesia(state);
-    var promoted = isID && oldDivision > 1 ? table.slice(0, 3).map(function (x) { return x.id; }) : [];
-    var relegated = isID && oldDivision < 3 ? table.slice(-3).map(function (x) { return x.id; }) : [];
+    var foreignPyramid = !isID && MG.hasPyramid(state.countryId);
+    var promoted = isID && oldDivision > 1 ? table.slice(0, 3).map(function (x) { return x.id; })
+      : foreignPyramid && oldDivision === 2 ? MG.promotedFromTable(table, 3) : [];
+    var relegated = isID && oldDivision < 3 ? table.slice(-3).map(function (x) { return x.id; })
+      : foreignPyramid && oldDivision === 1 ? table.slice(-3).map(function (x) { return x.id; }) : [];
     var userPromoted = promoted.indexOf(state.userClubId) >= 0;
     var userRelegated = relegated.indexOf(state.userClubId) >= 0;
 
@@ -755,13 +800,46 @@
     }
     if (userPromoted) {
       state.division = oldDivision - 1;
-      MG.addNews(state, 'PROMOSI! ' + MG.clubData(state.userClubId).name + ' naik ke ' + MG.divisionName(state.division) + '.', 'good');
+      var upLeague = MG.leagueForTier(state.countryId, state.division);
+      MG.addNews(state, 'PROMOSI! ' + MG.clubData(state.userClubId).name + ' naik ke ' +
+        (upLeague ? upLeague.name : MG.divisionName(state.division)) + '.', 'good');
     } else if (userRelegated) {
       state.division = oldDivision + 1;
-      MG.addNews(state, 'Degradasi: ' + MG.clubData(state.userClubId).name + ' turun ke ' + MG.divisionName(state.division) + '.', 'bad');
+      var downLeague = MG.leagueForTier(state.countryId, state.division);
+      MG.addNews(state, 'Degradasi: ' + MG.clubData(state.userClubId).name + ' turun ke ' +
+        (downLeague ? downLeague.name : MG.divisionName(state.division)) + '.', 'bad');
     }
 
-    if (!isID) {
+    if (foreignPyramid) {
+      // Tukar pool tier1/tier2: tier user dari tabel nyata, tier lain dari
+      // simulasi latar. Tim B/Jong/reserve tidak pernah promosi.
+      if (!state.divisionPools || !state.divisionPools[1] || !state.divisionPools[2]) {
+        state.divisionPools = MG.pyramidPools(state.countryId);
+        state.divisionPools[oldDivision] = state.leagueIds.slice();
+      }
+      var pool1 = state.divisionPools[1].slice(), pool2 = state.divisionPools[2].slice();
+      var downIds = oldDivision === 1 ? relegated
+        : MG.backgroundTable(rng, pool1).slice(-3).map(function (t) { return t.id; });
+      var upIds = oldDivision === 2 ? promoted
+        : MG.promotedFromTable(MG.backgroundTable(rng, pool2), 3);
+      state.divisionPools[1] = pool1.filter(function (id) { return downIds.indexOf(id) < 0; }).concat(upIds);
+      state.divisionPools[2] = pool2.filter(function (id) { return upIds.indexOf(id) < 0; }).concat(downIds);
+      // Instansiasi klub yang belum ada (save lama satu liga / pindahan).
+      state.divisionPools[1].concat(state.divisionPools[2]).forEach(function (cid) {
+        if (!state.clubs[cid]) {
+          var cd = MG.clubData(cid);
+          state.clubs[cid] = { id: cid, elo: 1500 + (cd.strength - 70) * 14,
+            squad: MG.makeSquad(rng, cd, nextId), form: [] };
+        }
+      });
+      var newLeague = MG.leagueForTier(state.countryId, state.division);
+      if (newLeague) { state.leagueId = newLeague.id; state.financeScale = newLeague.financeScale; }
+      state.leagueIds = state.divisionPools[state.division].slice();
+      if (state.leagueIds.indexOf(state.userClubId) < 0) state.leagueIds.push(state.userClubId);
+      MG.addNews(state, 'Promosi ke ' + (MG.leagueForTier(state.countryId, 1) || {}).name + ': ' +
+        upIds.map(function (id) { return MG.clubData(id).name; }).join(', ') +
+        '. Degradasi: ' + downIds.map(function (id) { return MG.clubData(id).name; }).join(', ') + '.', 'info');
+    } else if (!isID) {
       state.leagueIds = MG.clubsInLeague(state.leagueId).map(function (c) { return c.id; });
     } else if (!state.divisionPools) {
       state.divisionPools = {
@@ -881,7 +959,7 @@
     var sorted = state.leagueIds.map(function (id) { return MG.clubData(id); }).sort(function (a, b) { return b.strength - a.strength; });
     var expected = sorted.findIndex(function (c) { return c.id === state.userClubId; }) + 1;
     state.board = {
-      targetPos: isID && state.division > 1 ? 3 : clamp(expected, 1, Math.max(1, state.leagueIds.length - 1)),
+      targetPos: (isID && state.division > 1) || (!isID && state.division === 2) ? Math.min(3, Math.max(1, expected)) : clamp(expected, 1, Math.max(1, state.leagueIds.length - 1)),
       wageBudget: Math.round(MG.monthlyWageBill(state, state.userClubId) * 1.22),
       youthTarget: 900
     };
@@ -934,7 +1012,9 @@
     var isID = !club.country || club.country === 'ID' || club.country === 'IDN';
     var pool = isID
       ? MG.CLUBS_L1.concat(MG.CLUBS_L2).concat(MG.CLUBS_L3 || []).concat(MG.CLUBS_ASEAN)
-      : MG.clubsInLeague(club.leagueId);
+      : MG.countryLeagues(club.country).reduce(function (acc, l) {
+          return acc.concat(MG.clubsInLeague(l.id));
+        }, []);
     pool.forEach(function (c) {
       if (!state.clubs[c.id]) {
         state.clubs[c.id] = { id: c.id, elo: 1500 + (c.strength - 70) * 14, squad: MG.makeSquad(rng, c, nextId), form: [] };
@@ -955,7 +1035,10 @@
       state.leagueIds = state.divisionPools[state.division].slice();
       if (state.leagueIds.indexOf(club.id) < 0) state.leagueIds[state.leagueIds.length - 1] = club.id;
     } else {
-      state.leagueIds = MG.clubsInLeague(club.leagueId).map(function (c) { return c.id; });
+      state.divisionPools = MG.pyramidPools(club.country);
+      state.leagueIds = (state.divisionPools[state.division] ||
+        MG.clubsInLeague(club.leagueId).map(function (c) { return c.id; })).slice();
+      if (state.leagueIds.indexOf(club.id) < 0) state.leagueIds.push(club.id);
     }
     state.staff = MG.makeStaffTeam(rng, club, nextId);
     state.staffMarket = MG.makeStaffMarket(rng, nextId);

@@ -70,20 +70,63 @@
     return p;
   };
 
+  // Skuat asli Wikipedia V2.3: data-real.js (Indonesia/ASEAN) atau file
+  // per-liga data/players/<leagueId>.js yang di-lazy-load (tuple
+  // [nama,pos,nat,umur,nomor]). Nama/posisi/nat/umur asli; rating & atribut
+  // dimodelkan deterministik dari kekuatan klub + umur (lihat CREDITS-DATA).
+  MG.realSquadFor = function (club) {
+    var direct = (MG.REAL_SQUADS || {})[club.id];
+    if (direct && direct.length >= 15) return direct;
+    var byLeague = (MG.REAL_SQUADS_BY_LEAGUE || {})[club.leagueId];
+    var tuples = byLeague && byLeague[club.id];
+    if (tuples && tuples.length >= 15) {
+      return tuples.map(function (t) {
+        return { name: t[0], pos: t[1], nat: t[2] || null, age: t[3] || null, number: t[4] || null };
+      });
+    }
+    return null;
+  };
+  var NAT_HOME = { ID:'IDN', MY:'MAS', TH:'THA', VN:'VIE', SG:'SIN', PH:'PHI', JP:'JPN', KR:'KOR',
+    SA:'KSA', AU:'AUS', EN:'ENG', ES:'ESP', IT:'ITA', DE:'GER', FR:'FRA', NL:'NED', PT:'POR', BE:'BEL' };
+  MG.homeNatFor = function (countryId) { return NAT_HOME[countryId] || countryId || 'IDN'; };
+
+  // Lazy-load data pemain asli per liga (browser saja; Node/test memuat file
+  // langsung). Callback selalu dipanggil, termasuk bila file tidak ada
+  // (klub tanpa data asli memakai pemain generated berlabel generated).
+  var squadDataLoaded = {};
+  MG.loadSquadData = function (leagueIds, done) {
+    var ids = (leagueIds || []).filter(function (id) { return id && !squadDataLoaded[id]; });
+    if (typeof document === 'undefined' || !ids.length) { if (done) done(); return; }
+    var pending = ids.length;
+    ids.forEach(function (id) {
+      squadDataLoaded[id] = true;
+      var script = document.createElement('script');
+      script.src = 'data/players/' + id + '.js';
+      script.onload = script.onerror = function () { if (--pending <= 0 && done) done(); };
+      document.head.appendChild(script);
+    });
+  };
+  MG.squadLeagueIdsForClub = function (club) {
+    if (!club || !MG.leaguesInCountry) return club ? [club.leagueId] : [];
+    return MG.leaguesInCountry(club.country || 'ID').map(function (l) { return l.id; });
+  };
+
   // Skuat 25 pemain: 3 GK, 8 DF, 8 MF, 6 FW (2 bintang, 11 inti, sisanya pelapis/muda).
-  // Skuat asli Wikipedia (js/data-real.js) bila tersedia; rating kalibrasi kita:
-  // asing +2,5, umur prima +, dibatasi rentang realistis per kekuatan klub.
+  // Skuat asli Wikipedia bila tersedia (lihat di atas).
   MG.makeSquad = function (rng, club, nextId) {
-    var real = (MG.REAL_SQUADS || {})[club.id];
-    if (real && real.length >= 15) {
-      var cap = club.island === 'ASEAN' ? 86 : 84;
+    var real = MG.realSquadFor(club);
+    if (real) {
+      var homeNat = MG.homeNatFor(club.country);
+      var cap = club.strength >= 85 ? 91 : club.strength >= 80 ? 88 : 86;
       var squad = real.map(function (rp) {
         var age = rp.age || rng.int(20, 32);
-        var foreign = rp.nat && rp.nat !== 'IDN';
-        var rating = clamp(Math.round(rng.gauss(club.strength - 4.2, 3.4) + (foreign ? 2.5 : 0) + (age >= 24 && age <= 30 ? 1 : 0)), 54, cap);
-        var pot = clamp(rating + (age <= 21 ? rng.int(4, 12) : age <= 25 ? rng.int(1, 6) : rng.int(0, 2)), rating, 87);
+        var nat = rp.nat || homeNat;
+        var foreign = nat !== homeNat && !(club.country === 'EN' && ['ENG','SCO','WAL','NIR','GBR'].indexOf(nat) >= 0);
+        var rating = clamp(Math.round(rng.gauss(club.strength - 5.5, 4) +
+          (age >= 24 && age <= 30 ? 1 : age <= 20 ? -2 : age >= 34 ? -2 : 0)), 48, cap);
+        var pot = clamp(rating + (age <= 21 ? rng.int(4, 12) : age <= 25 ? rng.int(1, 6) : rng.int(0, 2)), rating, Math.max(87, cap));
         var p = MG.makePlayer(rng, { id: nextId('p'), name: rp.name, pos: rp.pos, role: 'squad', strength: club.strength, homegrown: !foreign });
-        p.age = age; p.rating = rating; p.potential = pot; p.nat = rp.nat || 'IDN';
+        p.age = age; p.rating = rating; p.potential = pot; p.nat = nat;
         Object.keys(p.attributes || {}).forEach(function (key) { p.attributes[key] = Math.round(clamp(rng.gauss(rating, 9), 25, 96)); });
         p.positionFamiliarity = p.positionFamiliarity || {}; p.positionFamiliarity[rp.pos] = 100;
         p.number = rp.number || null; p.real = true;
@@ -96,10 +139,11 @@
       Object.keys(need).forEach(function (pos) {
         var have = squad.filter(function (p) { return p.pos === pos; }).length;
         while (have < need[pos]) {
-          squad.push(MG.makePlayer(rng, { id: nextId('p'), name: MG.playerName(rng), pos: pos, role: 'squad', strength: club.strength }));
+          squad.push(MG.makePlayer(rng, { id: nextId('p'), name: MG.playerName(rng, null, club.country), pos: pos, role: 'squad', strength: club.strength }));
           have++;
         }
       });
+      MG.scaleSquadFinance(squad, club);
       return squad;
     }
     var used = {}, squad2 = [];
