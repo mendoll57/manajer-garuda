@@ -501,7 +501,7 @@
         : '<p class="muted">Klub belum memiliki sponsor utama. Direktur Komersial telah menyiapkan penawaran untuk dinegosiasikan.</p>') +
       '<p class="small muted">Rating Direktur Komersial: ' + fx.commercial + '. Kemampuan negosiasi dan reputasi staff akan memengaruhi kualitas penawaran.</p>' +
       ((state.sponsorOffers || []).filter(function (o) { return o.status === 'offered'; }).map(function (o) {
-        return '<div class="flex" style="gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)"><div class="grow"><b>' + esc(o.name) + '</b><div class="small muted">' + o.years + ' musim • Target: ' + esc(o.target) + '<br>Penawaran: ' + MG.fmtRp(o.baseValue) + '/musim + bonus potensi ' + MG.fmtRp(o.bonus) + '</div></div><button class="btn small" data-act="sign-sponsor" data-id="' + esc(o.id) + '">Negosiasikan</button></div>';
+        return '<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="flex"><div class="grow"><b>' + esc(o.name) + '</b><div class="small muted">' + o.years + ' musim • Target: ' + esc(o.target) + '<br>Penawaran awal: ' + MG.fmtRp(o.baseValue) + '/musim • Bonus: ' + MG.fmtRp(o.bonus) + '</div></div></div><div class="flex mt"><input id="sponsor-offer-' + esc(o.id) + '" type="number" min="' + Math.round(o.baseValue * 0.75) + '" max="' + Math.round(o.baseValue * 1.3) + '" step="50000000" value="' + o.baseValue + '"><button class="btn small" data-act="sign-sponsor" data-id="' + esc(o.id) + '">Ajukan kontrak</button></div><p class="small muted">Rentang negosiasi: ' + MG.fmtRp(Math.round(o.baseValue * 0.75)) + '–' + MG.fmtRp(Math.round(o.baseValue * 1.3)) + '/musim.</p></div>';
       }).join('') || '<p class="small muted">Belum ada penawaran baru.</p>') + '</div>';
     html += financeChartHtml();
     html += '<div class="card"><h2>Arus Kas Terakhir</h2>' +
@@ -793,7 +793,8 @@
     } else if (act === 'sign-sponsor') {
       var offer = (state.sponsorOffers || []).find(function (o) { return o.id === id; });
       if (!offer) { toast('Penawaran sponsor tidak ditemukan.', true); return; }
-      var result = MG.signSponsorOffer(state, id, offer.baseValue);
+      var proposed = document.getElementById('sponsor-offer-' + id);
+      var result = MG.signSponsorOffer(state, id, proposed ? Number(proposed.value) : offer.baseValue);
       toast(result.msg, !result.ok); if (result.ok) { save(); render(); }
     } else if (act === 'set-ticket') {
       var price = parseFloat(document.getElementById('ticket-price').value) || state.ticketPrice;
