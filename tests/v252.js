@@ -226,12 +226,12 @@ test('migrasi save lama: katalog bertambah, karier lama utuh', () => {
   assert.ok(inst.squad.some(p => p.real), 'skuad asli ikut terinstansiasi');
 });
 
-test('guard file fase D: script, cache-bust 17, SW v3-14, zip & workflow', () => {
+test('guard file fase D: script, cache-bust 18, SW v3-15, zip & workflow', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(index, /js\/data-southamerica\.js\?v=20261228-17/, 'data-southamerica dimuat');
+  assert.match(index, /js\/data-southamerica\.js\?v=20261228-18/, 'data-southamerica dimuat');
   assert.ok(!index.includes('20261228-14'), 'cache-bust lama bersih');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /manajer-garuda-v3-14/, 'SW v3-14');
+  assert.match(sw, /manajer-garuda-v3-15/, 'SW v3-15');
   assert.match(sw, /js\/data-southamerica\.js/, 'data-southamerica di precache');
   for (const cc of ['br', 'ar', 'uy', 'cl', 'co'])
     assert.ok(sw.includes('assets/flags/' + cc + '.png'), 'bendera ' + cc + ' di precache');

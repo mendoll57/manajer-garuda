@@ -311,13 +311,13 @@ test('migrasi save lama: media dibuat, kompaksi save tetap jalan', () => {
     'skuad utuh setelah migrasi');
 });
 
-test('guard file fase F: script, cache-bust 17, SW v3-14, UI media/lingkungan', () => {
+test('guard file fase F: script, cache-bust 18, SW v3-15, UI media/lingkungan', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   const validate = fs.readFileSync(path.join(root, '.github/workflows/validate.yml'), 'utf8');
-  assert.match(index, /js\/media\.js\?v=20261228-17/, 'media.js dimuat cache-bust 17');
-  assert.match(sw, /manajer-garuda-v3-14/, 'SW v3-14');
+  assert.match(index, /js\/media\.js\?v=20261228-18/, 'media.js dimuat cache-bust 18');
+  assert.match(sw, /manajer-garuda-v3-15/, 'SW v3-15');
   assert.match(sw, /js\/media\.js/, 'media.js di precache SW');
   assert.match(ui, /function pressModal/, 'modal konferensi pers ada');
   assert.match(ui, /function envCardHtml/, 'kartu kondisi laga ada');
