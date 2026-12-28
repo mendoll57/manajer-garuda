@@ -219,13 +219,13 @@ test('siklus turnamen 4 musim berjalan end-to-end', () => {
   assert.ok(s.national.results.length >= 20, 'hasil timnas terakumulasi');
 });
 
-test('guard file fase E: script, cache-bust 20, SW v3-17, UI timnas', () => {
+test('guard file fase E: script, cache-bust 21, SW v3-18, UI timnas', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   const validate = fs.readFileSync(path.join(root, '.github/workflows/validate.yml'), 'utf8');
-  assert.match(index, /js\/national\.js\?v=20261228-20/, 'national.js dimuat cache-bust 20');
-  assert.match(sw, /manajer-garuda-v3-17/, 'SW v3-17');
+  assert.match(index, /js\/national\.js\?v=20261228-21/, 'national.js dimuat cache-bust 21');
+  assert.match(sw, /manajer-garuda-v3-18/, 'SW v3-18');
   assert.match(sw, /js\/national\.js/, 'national.js di precache SW');
   assert.match(ui, /\['timnas', 'flag', 'Timnas'\]/, 'menu Timnas di nav');
   assert.match(ui, /function viewTimnas/, 'layar Timnas ada');
