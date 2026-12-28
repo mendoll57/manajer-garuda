@@ -1049,6 +1049,33 @@ auto zoom".
 - Cache-bust `20261229-30`, cache SW `manajer-garuda-v3-27`, test
   baru `tests/v291.js`.
 
+## Manajer Garuda V2.9.2 (Heatmap visual, gol per posisi, taktik dropdown)
+
+- **Heatmap jadi peta panas sungguhan**: gradasi warna halus
+  (kuning → oranye → merah) di atas lapangan dengan garis lapangan dan
+  legenda Sedikit → Banyak. Angka per kotak dihapus.
+- **Pencetak gol realistis per posisi**: akar bug-nya bobot gol lama
+  memeriksa slot generik FW/MF/DF padahal slot formasi spesifik
+  (ST/CMF/LCB), jadi semua pemain termasuk kiper berbobot sama.
+  Sekarang bobot per posisi slot: penyerang tertinggi, gelandang
+  menengah, bek rendah (naik saat sepak pojok untuk sundulan), kiper
+  nyaris nol dan tidak pernah jadi eksekutor penalti/tendangan bebas
+  atau pemain pengganti outfield. Gol berulang bek/kiper dalam satu
+  laga makin langka. Bukti simulasi 1.980 laga / 5.372 gol:
+  FW 66,0%, MF 25,2%, DF 8,8%, GK 0; hattrick hanya penyerang (48).
+  Akademi memakai bobot yang sama.
+- **Taktik tanpa drag-and-drop**: kartu pemain di pitch statis, pemain
+  dipilih lewat dropdown per posisi yang **hanya berisi pemain yang
+  memang bermain di posisi itu** (utama/sekunder). Bila tidak ada yang
+  cocok dan fit, opsi darurat tampil terpisah agar tidak soft-lock.
+- **Posisi slot formasi bisa diubah** per slot lewat dropdown pilihan
+  area yang masuk akal, mis. RW → SS atau DMF → CMF, **kecuali kiper
+  terkunci GK**. Chip pitch pindah ke koordinat posisi baru, dropdown
+  pemain mengikuti posisi baru, pilihan tersimpan per formasi di save,
+  dan save lama aman dengan posisi bawaan.
+- Cache-bust `20261229-31`, cache SW `manajer-garuda-v3-28`, test
+  baru `tests/v292.js`.
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -1111,13 +1138,15 @@ pekerjaan bertahap:
 | V2.8.4 | Transfer scout Jelajahi Negara > Klub > Pemain dengan Bid/Pinjam/Shortlist langsung (instansiasi tertunda, pratinjau skuad tanpa menggelembungkan save) + Marketplace Pemain berfilter usia/posisi/status/negara/liga/nilai dengan paginasi | selesai |
 | V2.9.0 | Aturan UI global: tanpa form angka mentah (rectangle nilai + button), button seragam, dropdown terdesain, Beranda simple, filter Berita satu dropdown, teks dipangkas | selesai |
 | V2.9.1 | Halaman Scouting sendiri (terutama pemain muda) + halaman Marketplace Pemain sendiri | selesai |
-| V2.9.2 | Nama staff sesuai negara klub (rekrut lintas negara tetap bisa) + undangan melatih timnas banyak negara sesuai rating manajer & peringkat FIFA | berikutnya |
-| V2.9.3 | Kompetisi luar liga (UCL/ACL/CWC dll) halaman sendiri: bracket + klasemen + top skor/assist, dropdown kompetisi lain di halaman Kompetisi | berikutnya |
-| V2.9.4 | Sponsor redesign: slot komersial berkartu berbatas jelas + sponsor lebih banyak | berikutnya |
-| V2.9.5 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | berikutnya |
-| V2.9.6 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran di skuad, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan | berikutnya |
-| V2.9.7 | Bahasa Inggris opsional | berikutnya |
-| V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
+| V2.9.2 | Perbaikan bug: heatmap peta panas visual tanpa angka kotak, pencetak gol realistis per posisi (FW>>MF>>DF>GK~0), taktik tanpa drag-and-drop dengan dropdown pemain sesuai posisi + posisi slot formasi bisa diubah kecuali GK | selesai |
+| V2.9.3 | Nama staff sesuai negara klub (rekrut lintas negara tetap bisa) + undangan melatih timnas banyak negara sesuai rating manajer & peringkat FIFA | berikutnya |
+| V2.9.4 | Kompetisi luar liga (UCL/ACL/CWC dll) halaman sendiri: bracket + klasemen + top skor/assist, dropdown kompetisi lain di halaman Kompetisi | berikutnya |
+| V2.9.5 | Sponsor redesign: slot komersial berkartu berbatas jelas + sponsor lebih banyak | berikutnya |
+| V2.9.6 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | berikutnya |
+| V2.9.7 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran di skuad, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan | berikutnya |
+| V2.9.8 | Bahasa Inggris opsional | berikutnya |
+| V3.0 | Identitas pelatih: avatar bisa dipilih & di-customise, kewarganegaraan, tier lisensi pelatih, Story Mode mulai di negara pilihan, drama story diperbanyak, cutscene penyambutan dewan/suporter sesuai rating/lisensi/pamor, cutscene tanda tangan kontrak, kartu pelatih share sosmed seperti KTP + lisensi + riwayat achievement | berikutnya |
+| V3.1+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
 Wikipedia dengan rating kalibrasi game; status `real/semi-real/generated`
