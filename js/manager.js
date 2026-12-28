@@ -153,9 +153,12 @@
     state.balance += reward;
     if (MG.logFinance) MG.logFinance(state, 'Reward Story: ' + chapter.title, reward);
     pushRating(state, 3, 'Bab Story selesai: ' + chapter.title);
-    MG.addNews(state, 'BAB SELESAI — ' + chapter.title + '. Media menyorot perjalanan Anda; dewan memberi bonus ' + MG.fmtRp(reward) + '.', 'good');
+    MG.addNews(state, { cat:'story', kind:'good', importance:'penting', clubId: state.userClubId,
+      title:'Bab selesai — ' + chapter.title,
+      body:'Media menyorot perjalanan Anda; dewan memberi bonus ' + MG.fmtRp(reward) + '.' });
     var next = MG.storyChapter(state);
-    if (next) MG.addNews(state, 'Bab berikutnya: ' + next.title + ' — ' + next.desc, 'info');
+    if (next) MG.addNews(state, { cat:'story', clubId: state.userClubId,
+      title:'Bab berikutnya: ' + next.title, body: next.desc });
   }
   MG.storySeasonCheck = function (state, summary) {
     if (state.gameMode !== 'story') return;
@@ -190,7 +193,8 @@
       'Suporter membentangkan spanduk dukungan. Dewan mencatat atmosfer positif di stadion.',
       'Analis TV menilai gaya main tim Anda; reputasi Anda di mata klub lain ikut bergerak.'
     ];
-    MG.addNews(state, msgs[md % msgs.length], 'info');
+    MG.addNews(state, { cat:'media', clubId: state.userClubId,
+      title:'Sorotan media', body: msgs[md % msgs.length] });
   };
 
   // ---- Tawaran kerja berbasis rating ----
@@ -251,8 +255,11 @@
     if (fresh.length) {
       state.jobOffers = fresh;
       state.jobOffer = fresh[0];
-      MG.addNews(state, fresh.length + ' tawaran kerja masuk berdasarkan rating manajer Anda (' +
-        Math.round(state.managerProfile.rating) + '). Terbesar: ' + fresh[0].clubName + ' (' + fresh[0].leagueName + '). Lihat menu Karier.', 'offer');
+      MG.addNews(state, { cat:'transfer', kind:'offer', importance:'penting', clubId: fresh[0].clubId,
+        title: fresh.length + ' tawaran kerja masuk',
+        body: 'Berdasarkan rating manajer Anda (' + Math.round(state.managerProfile.rating) +
+          '). Terbesar: ' + fresh[0].clubName + ' (' + fresh[0].leagueName + ').',
+        action: { screen:'karier', label:'Lihat Tawaran' } });
     }
     return state.jobOffers;
   };

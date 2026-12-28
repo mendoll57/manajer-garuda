@@ -33,6 +33,7 @@
       state.worldLeagues = MG.WORLD_LEAGUES.map(function (l) { return Object.assign({}, l); });
     }
     if (!Array.isArray(state.scouting)) state.scouting = [];
+    if (!Array.isArray(state.shortlist)) state.shortlist = [];
     if (!state.aiManagers) state.aiManagers = {};
     if (!state.clubOverrides) state.clubOverrides = {};
     return state;
@@ -51,40 +52,185 @@
     if (level >= 45) return Math.max(30, player.rating - 3) + '-' + Math.min(99, player.rating + 3);
     return '??';
   };
-  MG.assignScout = function (state, targetClubId) {
-    MG.initWorld(state);
-    if (!state.clubs[targetClubId]) return { ok: false, msg: 'Klub target tidak ditemukan.' };
-    if (targetClubId === state.userClubId) return { ok: false, msg: 'Tidak perlu men-scout klub sendiri.' };
-    if (state.scouting.some(function (s) { return s.clubId === targetClubId && s.status === 'active'; })) {
-      return { ok: false, msg: 'Scout sudah ditugaskan ke klub itu.' };
-    }
-    state.nextId = (state.nextId || 1) + 1;
-    var task = { id: 'sc' + state.nextId, clubId: targetClubId, progress: 0, status: 'active',
-                 season: state.season, md: state.matchdayIndex };
-    state.scouting.push(task);
-    return { ok: true, msg: 'Scout ditugaskan memantau ' + MG.clubData(targetClubId).name + '. Atribut terungkap bertahap tiap pekan.' };
+  // ---- Scouting scope V2.4: klub / liga / negara / region / dunia -------
+  MG.SCOUT_REGIONS = {
+    asean: { label: 'ASEAN', countries: ['ID','MY','TH','VN','SG','PH'] },
+    'asia-timur': { label: 'Asia Timur', countries: ['JP','KR'] },
+    'asia-barat': { label: 'Asia Barat', countries: ['SA'] },
+    oceania: { label: 'Oseania', countries: ['AU'] },
+    'eropa-barat': { label: 'Eropa Barat', countries: ['EN','FR','NL','BE'] },
+    'eropa-selatan': { label: 'Eropa Selatan', countries: ['ES','IT','PT'] },
+    'eropa-tengah': { label: 'Eropa Tengah', countries: ['DE'] },
+    dunia: { label: 'Seluruh Dunia', countries: null }
   };
+  // Amerika Selatan belum ada di katalog negara; region itu jujur kosong
+  // sampai katalognya ditambah (tidak dikarang klubnya).
+  MG.SCOUT_REGIONS['amerika-selatan'] = { label: 'Amerika Selatan (belum ada di katalog)', countries: [] };
+  MG.SCOUT_SCOPES = {
+    club: { label: 'Klub', weeks: 2, cost: 150e6 },
+    league: { label: 'Liga', weeks: 3, cost: 400e6 },
+    country: { label: 'Negara', weeks: 4, cost: 700e6 },
+    region: { label: 'Region', weeks: 6, cost: 1.4e9 },
+    world: { label: 'Dunia', weeks: 8, cost: 2.5e9 }
+  };
+  MG.scoutScopeClubs = function (state, scope, target) {
+    var catalog = MG.catalogClubs ? MG.catalogClubs() : [];
+    var clubs;
+    if (scope === 'club') {
+      clubs = catalog.filter(function (c) { return c.id === target; });
+      // Fallback: katalog dunia belum dimuat (mis. tes lama) tapi klub
+      // target sudah terinstansiasi di state.
+      if (!clubs.length && state.clubs && state.clubs[target])
+        clubs = [{ id: target, name: state.clubs[target].name, leagueId: state.leagueId, country: state.countryId }];
+    }
+    else if (scope === 'league') clubs = catalog.filter(function (c) { return c.leagueId === target; });
+    else if (scope === 'country') clubs = catalog.filter(function (c) { return c.country === target; });
+    else if (scope === 'region') {
+      var reg = MG.SCOUT_REGIONS[target];
+      clubs = !reg ? [] : reg.countries === null ? catalog.slice()
+        : catalog.filter(function (c) { return reg.countries.indexOf(c.country) >= 0; });
+    } else clubs = catalog.slice();
+    return clubs.filter(function (c) { return c.id !== state.userClubId; });
+  };
+  MG.scoutScopeLabel = function (scope, target) {
+    if (scope === 'club') { var c = MG.clubData(target); return 'Klub ' + (c ? c.name : target); }
+    if (scope === 'league') { var l = MG.leagueById(target); return 'Liga ' + (l ? l.name : target); }
+    if (scope === 'country') { var co = MG.countryById(target); return 'Negara ' + (co ? co.name : target); }
+    if (scope === 'region') return 'Region ' + ((MG.SCOUT_REGIONS[target] || {}).label || target);
+    return 'Seluruh Dunia';
+  };
+  function scoutFilterMatch(p, f) {
+    f = f || {};
+    if (f.pos && f.pos !== 'semua' && p.pos !== f.pos) return false;
+    if (f.ageMin && p.age < f.ageMin) return false;
+    if (f.ageMax && p.age > f.ageMax) return false;
+    if (f.minPotential && p.potential < f.minPotential) return false;
+    if (f.contract === 'expiring' && p.contract > 1) return false;
+    if (f.contract === 'free' && p.contract > 0) return false;
+    return true;
+  }
+  MG.scoutFilterMatch = scoutFilterMatch;
+  MG.assignScoutScope = function (state, opts) {
+    MG.initWorld(state);
+    opts = opts || {};
+    var scope = MG.SCOUT_SCOPES[opts.scope] ? opts.scope : 'club';
+    var target = opts.target || opts.clubId;
+    if (scope === 'world') target = 'world';
+    var clubs = MG.scoutScopeClubs(state, scope, target);
+    if (!clubs.length) return { ok: false, msg: 'Tidak ada klub di cakupan itu dalam katalog saat ini.' };
+    if (scope === 'club' && target === state.userClubId)
+      return { ok: false, msg: 'Tidak perlu men-scout klub sendiri.' };
+    if (state.scouting.some(function (t) {
+      return t.status === 'active' && t.scope === scope && t.target === target;
+    })) return { ok: false, msg: 'Scout sudah ditugaskan ke cakupan itu.' };
+    var scale = state.financeScale || 1;
+    var cost = Math.round(MG.SCOUT_SCOPES[scope].cost * Math.max(0.08, Math.min(3, scale)));
+    if (state.balance < cost)
+      return { ok: false, msg: 'Dana tidak cukup untuk penugasan scout ' + MG.SCOUT_SCOPES[scope].label +
+        ' (butuh ' + MG.fmtRp(cost) + ').' };
+    state.balance -= cost;
+    if (MG.logFinance) MG.logFinance(state, 'Penugasan scout ' + MG.scoutScopeLabel(scope, target), -cost);
+    state.nextId = (state.nextId || 1) + 1;
+    var task = {
+      id: 'sc' + state.nextId, scope: scope, target: target,
+      clubId: scope === 'club' ? target : null,
+      label: MG.scoutScopeLabel(scope, target),
+      filters: {
+        pos: opts.pos || 'semua',
+        ageMin: opts.ageMin ? Number(opts.ageMin) : null,
+        ageMax: opts.ageMax ? Number(opts.ageMax) : null,
+        minPotential: opts.minPotential ? Number(opts.minPotential) : null,
+        contract: opts.contract || 'any'
+      },
+      weeks: MG.SCOUT_SCOPES[scope].weeks, cost: cost,
+      progress: 0, status: 'active', season: state.season, md: state.matchdayIndex,
+      report: null
+    };
+    state.scouting.push(task);
+    return { ok: true, task: task, msg: 'Scout ditugaskan: ' + task.label + ' (' + clubs.length +
+      ' klub, ±' + task.weeks + ' pekan, biaya ' + MG.fmtRp(cost) + '). Laporan masuk Berita kategori Scout.' };
+  };
+  // Kompatibilitas lama: scout per klub.
+  MG.assignScout = function (state, targetClubId) {
+    return MG.assignScoutScope(state, { scope: 'club', target: targetClubId });
+  };
+  function scoutCandidates(state, task) {
+    var clubs = MG.scoutScopeClubs(state, task.scope || 'club', task.target || task.clubId);
+    var out = [];
+    clubs.forEach(function (c) {
+      var inst = state.clubs[c.id];
+      if (inst && inst.squad) {
+        inst.squad.forEach(function (pl) {
+          if (scoutFilterMatch(pl, task.filters)) out.push({ player: pl, clubId: c.id, real: !!pl.real });
+        });
+      } else {
+        // Klub katalog belum terinstansiasi (negara/region lain): kandidat
+        // dari skuad asli per-liga bila datanya sudah dimuat, rating dimodelkan.
+        var tuples = ((MG.REAL_SQUADS_BY_LEAGUE || {})[c.leagueId] || {})[c.id] || [];
+        tuples.forEach(function (t, i) {
+          var age = t[3] || 24;
+          var rating = Math.max(48, Math.min(90, Math.round(c.strength - 5 + ((i * 7) % 11) - 5)));
+          var cand = { id: null, name: t[0], pos: t[1], age: age, rating: rating,
+            potential: Math.min(92, rating + (age <= 21 ? 9 : age <= 25 ? 4 : 1)),
+            contract: 2, nat: t[2] || null };
+          if (scoutFilterMatch(cand, task.filters)) out.push({ player: cand, clubId: c.id, real: true });
+        });
+      }
+    });
+    return out.sort(function (a, b) {
+      return (b.player.potential - a.player.potential) || (b.player.rating - a.player.rating);
+    });
+  }
+  MG.scoutCandidates = scoutCandidates;
 
   function scoutingTick(state, rng) {
-    var fx = MG.staffEffects ? MG.staffEffects(state) : {};
     var scoutRating = (state.staff && state.staff.scout && state.staff.scout.rating) || 55;
     state.scouting.forEach(function (task) {
       if (task.status !== 'active') return;
-      task.progress = clamp(task.progress + rng.int(16, 30) + Math.round((scoutRating - 55) / 4), 0, 100);
-      var squad = (state.clubs[task.clubId] || {}).squad || [];
-      squad.forEach(function (p) {
-        p.scouted = clamp((p.scouted == null ? 30 : p.scouted) + rng.int(8, 22), 0, 100);
+      if (!task.scope) { task.scope = 'club'; task.target = task.clubId; task.weeks = 2; task.filters = {}; }
+      var step = Math.round(100 / (task.weeks || 2)) + Math.round((scoutRating - 55) / 5);
+      task.progress = clamp(task.progress + Math.max(8, step) + rng.int(0, 6), 0, 100);
+      // Fog-of-war terungkap bertahap di klub terinstansiasi dalam cakupan.
+      MG.scoutScopeClubs(state, task.scope, task.target).forEach(function (c) {
+        var squad = (state.clubs[c.id] || {}).squad || [];
+        squad.forEach(function (pl) {
+          if (scoutFilterMatch(pl, task.filters))
+            pl.scouted = clamp((pl.scouted == null ? 30 : pl.scouted) + rng.int(10, 26), 0, 100);
+        });
       });
       if (task.progress >= 100) {
         task.status = 'done';
-        squad.forEach(function (p) { p.scouted = clamp(Math.max(p.scouted || 0, 80), 0, 100); });
-        var gems = squad.filter(function (p) { return p.potential >= 82; }).slice(0, 3);
-        MG.addNews(state, 'Laporan scout ' + MG.clubData(task.clubId).name + ' selesai.' +
-          (gems.length ? ' Wonderkid terdeteksi: ' + gems.map(function (g) { return g.name + ' (pot. ' + g.potential + ')'; }).join(', ') + '.'
-                       : ' Tidak ada wonderkid menonjol.'), 'info');
+        var cands = scoutCandidates(state, task);
+        cands.forEach(function (x) {
+          if (x.player.id) x.player.scouted = clamp(Math.max(x.player.scouted || 0, 85), 0, 100);
+        });
+        var top = cands.slice(0, 8).map(function (x) {
+          return { playerId: x.player.id || null, name: x.player.name, pos: x.player.pos,
+            age: x.player.age, rating: x.player.rating, potential: x.player.potential,
+            clubId: x.clubId, clubName: MG.clubData(x.clubId).name, real: !!x.real };
+        });
+        task.report = top;
+        state.shortlist = state.shortlist || [];
+        top.slice(0, 5).forEach(function (r) {
+          if (!state.shortlist.some(function (x) { return x.name === r.name && x.clubId === r.clubId; }))
+            state.shortlist.unshift(Object.assign({ source: task.label, season: state.season }, r));
+        });
+        state.shortlist = state.shortlist.slice(0, 40);
+        var gems = top.filter(function (r) { return r.potential >= 82; }).slice(0, 3);
+        MG.addNews(state, {
+          cat: 'scout', kind: 'info', importance: gems.length ? 'penting' : 'rutin',
+          clubId: task.clubId || (top[0] && top[0].clubId) || null,
+          title: 'Laporan scout ' + task.label + ' selesai',
+          body: top.length
+            ? 'Ditemukan ' + cands.length + ' pemain sesuai filter. Teratas: ' +
+              top.slice(0, 5).map(function (r) {
+                return r.name + ' (' + r.pos + ', ' + r.age + ' th, pot. ' + r.potential + ', ' + r.clubName + ')';
+              }).join('; ') + '. Masuk shortlist di menu Transfer.'
+            : 'Tidak ada pemain yang cocok dengan filter di cakupan ini. Longgarkan filter atau coba region lain.',
+          action: { screen: 'transfer', label: 'Lihat Shortlist' }
+        });
       }
     });
-    void fx;
   }
 
   // ---- Transfer antar-klub AI + dinamika dunia ------------------------------
@@ -94,8 +240,8 @@
         var rumorClub = rng.pick(state.leagueIds.filter(function (id) { return id !== state.userClubId; }));
         var rumorSquad = (state.clubs[rumorClub] || {}).squad || [];
         if (rumorSquad.length) {
-          MG.addNews(state, 'Rumor transfer: ' + MG.clubData(rumorClub).name + ' dikabarkan memantau ' +
-            rng.pick(rumorSquad).name + ' untuk jendela berikutnya.', 'info');
+          MG.addNews(state, { cat:'transfer', title:'Rumor transfer', body:'Rumor transfer: ' + MG.clubData(rumorClub).name + ' dikabarkan memantau ' +
+            rng.pick(rumorSquad).name + ' untuk jendela berikutnya.', clubId: rumorClub });
         }
       }
       return;
@@ -125,8 +271,10 @@
         note: MG.clubData(sellerId).name + ' → ' + MG.clubData(buyerId).name,
         fee: fee, season: state.season
       });
-      MG.addNews(state, 'Transfer AI: ' + p.name + ' pindah dari ' + MG.clubData(sellerId).name +
-        ' ke ' + MG.clubData(buyerId).name + ' senilai ' + MG.fmtRp(fee) + '.', 'info');
+      MG.addNews(state, { cat: 'transfer', clubId: buyerId,
+        title: p.name + ' pindah ke ' + MG.clubData(buyerId).name,
+        body: 'Transfer AI: ' + p.name + ' pindah dari ' + MG.clubData(sellerId).name +
+          ' ke ' + MG.clubData(buyerId).name + ' senilai ' + MG.fmtRp(fee) + '.' });
     }
   }
 
@@ -137,8 +285,9 @@
     });
     if (state.matchdayIndex > 0 && state.matchdayIndex % 6 === 0) {
       var league = rng.pick(state.worldLeagues);
-      MG.addNews(state, 'Kabar ' + league.name + ': ' + league.leader +
-        ' masih memimpin (koefisien liga ' + league.coefficient + '). Kompetisi lain tetap berjalan di latar belakang.', 'info');
+      MG.addNews(state, { cat: 'dunia', title: 'Kabar ' + league.name,
+        body: league.leader + ' masih memimpin (koefisien liga ' + league.coefficient +
+          '). Kompetisi lain tetap berjalan di latar belakang.' });
     }
     // Pergantian pelatih AI.
     if (rng.chance(0.1)) {
@@ -185,7 +334,16 @@
     data.sponsorOffers = data.sponsorOffers || [];
     data.financeLog = data.financeLog || [];
     data.transferLog = data.transferLog || [];
-    data.news = data.news || [];
+    data.news = (data.news || []).map(function (n, i) {
+      return MG.normalizeNewsItem ? MG.normalizeNewsItem(data, n, i) : n;
+    });
+    data.shortlist = data.shortlist || [];
+    (data.scouting || []).forEach(function (t) {
+      if (!t.scope) { t.scope = 'club'; t.target = t.clubId; t.weeks = 2; t.filters = t.filters || {}; }
+      if (!t.label && MG.scoutScopeLabel) t.label = MG.scoutScopeLabel(t.scope, t.target);
+    });
+    if (MG.isIndonesia(data) && data.divisionPools && !data.divisionPools[4])
+      data.divisionPools[4] = (MG.CLUBS_L4_PLAYABLE || []).map(function (c) { return c.id; });
     data.history = data.history || [];
     data.freeAgents = data.freeAgents || [];
     data.staffMarket = data.staffMarket || [];
