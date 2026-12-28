@@ -98,7 +98,10 @@
     { name:'Bank Artha', tier:'utama', base: 11e9, years:1, note:'Nilai terbesar, 1 musim, target tinggi' },
     { name:'OjekKu', tier:'utama', base: 7.5e9, years:3, note:'Stabil 3 musim' },
     { name:'Mie SedapRasa', tier:'utama', base: 6e9, years:2, note:'Aman, tanpa tekanan' },
-    { name:'TokoOnlineID', tier:'utama', base: 8.5e9, years:2, note:'Bonus okupansi stadion' }
+    { name:'TokoOnlineID', tier:'utama', base: 8.5e9, years:2, note:'Bonus okupansi stadion' },
+    { name:'Telko Raya', tier:'utama', base: 10e9, years:3, note:'Operator seluler, target menengah' },
+    { name:'Energi Khatulistiwa', tier:'utama', base: 12e9, years:2, note:'Nilai tinggi, menuntut papan atas' },
+    { name:'AirNusa', tier:'utama', base: 8e9, years:2, note:'Maskapai, cocok untuk tur tandang' }
   ];
   MG.APPAREL = [
     { name:'GarudaSport', base: 1.8e9, note:'Merchandise kuat' },

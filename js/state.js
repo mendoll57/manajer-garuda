@@ -347,7 +347,7 @@
     return state.clubs[clubId].squad.filter(function (p) { return p.nat && p.nat !== nat; }).length;
   };
 
-  function teamForMatch(state, rng, clubId, isUser, opponentId) {
+  function teamForMatch(state, rng, clubId, isUser, opponentId, compType) {
     var club = MG.clubData(clubId);
     ensureSquad(state, rng, clubId);
     var squad = state.clubs[clubId].squad;
@@ -356,8 +356,10 @@
     var league = MG.LEAGUE_REG[club.leagueId];
     var country = MG.COUNTRY_REG[club.countryId];
     var xiOpts = league ? { maxForeign: league.reg.foreignPlay, homeNat: country.natCode, u23Min: league.reg.u23Min } : {};
-    var picked = MG.pickXI(squad, tactics.formation, xiOpts);
-    if (isUser) picked = MG.applyLineupOverride(state, picked, tactics.formation);
+    var team = isUser && MG.teamFor ? MG.teamFor(state, compType) : 'A';
+    var picked = MG.pickXI(isUser && MG.teamPool ? MG.teamPool(state, squad, team, tactics.formation) : squad, tactics.formation, xiOpts);
+    if (isUser && team === 'A') picked = MG.applyLineupOverride(state, picked, tactics.formation);
+    if (MG.SHAPES) picked.xi.forEach(function (e, i) { var sh = MG.SHAPES[tactics.formation][i]; if (sh && sh[0] && e.slot === MG.FORMATIONS[tactics.formation][i]) e.detail = sh[0]; });
     var bonusAtt = 0, bonusDef = 0, injuryRisk = 1;
     if (isUser) {
       var fx = MG.staffEffects(state);
@@ -564,12 +566,12 @@
       }
     }
     if (md > 0 && md % 8 === 0 && md <= 40) {
-      var spPay = Math.round(state.sponsor.perSeason / 4);
-      state.balance += spPay; state.sponsor.paidThisSeason += spPay;
-      MG.logFinance(state, 'Termin sponsor ' + state.sponsor.name, spPay);
-      var apPay = Math.round(state.apparel.perSeason / 4);
-      state.balance += apPay; state.apparel.paidThisSeason += apPay;
-      MG.logFinance(state, 'Termin apparel ' + state.apparel.name, apPay);
+      ['sponsor', 'apparel'].forEach(function (k) {
+        var c = state[k]; if (!c) return;
+        var pay = Math.round(c.perSeason / 4);
+        state.balance += pay; c.paidThisSeason += pay;
+        MG.logFinance(state, 'Termin ' + k + ' ' + c.name, pay);
+      });
       var league = MG.userLeague(state);
       var tvTotal = league.reg.tvPool * (0.7 + club.fan * 0.05);
       var tvPay = Math.round(tvTotal / 4);
@@ -681,8 +683,8 @@
     var winners = [];
     md.matches.forEach(function (match) {
       var isUser = match.homeId === state.userClubId || match.awayId === state.userClubId;
-      var home = teamForMatch(state, rng, match.homeId, match.homeId === state.userClubId, match.awayId);
-      var away = teamForMatch(state, rng, match.awayId, match.awayId === state.userClubId, match.homeId);
+      var home = teamForMatch(state, rng, match.homeId, match.homeId === state.userClubId, match.awayId, md.type);
+      var away = teamForMatch(state, rng, match.awayId, match.awayId === state.userClubId, match.homeId, md.type);
       var hc = MG.clubData(match.homeId), ac = MG.clubData(match.awayId);
       away.travelFatigue = hc.countryId !== ac.countryId ? 0.045 * (match.awayId === state.userClubId ? MG.staffEffects(state).travelMult : 1)
         : hc.island !== ac.island ? 0.035 : 0;
@@ -696,6 +698,7 @@
           text: 'Skor imbang, adu penalti dimenangkan ' + MG.clubData(res.penaltyWinner).name + ' ' + res.penalties + '.' });
       }
       applyMatchConsequences(state, rng, match, res);
+      if (md.type === 'liga' && MG.cardTally) MG.cardTally(state, res);
       res.type = md.type; res.label = md.label; res.date = match.date || md.date;
       if (match.group != null) res.group = match.group;
       if (!isUser) {
@@ -930,9 +933,13 @@
       var club = state.clubs[clubId];
       var data = MG.clubData(clubId);
       club.squad = club.squad.filter(function (p) {
+        MG.seasonGrowth(state, p, rng, clubId);
         p.age++; p.contract--; p.apps = 0; p.goals = 0; p.minutes = 0; p.yellow = 0; p.injury = 0; p.suspension = 0;
         p.fitness = rng.int(85, 100); p.morale = clamp(p.morale + 5, 40, 85); p.form = 65;
-        if (p.age >= 37 || (p.age >= 35 && rng.chance(0.5))) return false;
+        if (p.age >= MG.retireAge(p)) {
+          if (clubId === state.userClubId) MG.addNews(state, p.name + ' pensiun di usia ' + p.age + '.', 'info');
+          return false;
+        }
         if (p.contract <= 0) {
           if (clubId === state.userClubId) {
             MG.addNews(state, 'Kontrak ' + p.name + ' habis dan ia pergi gratis.', 'warn');
@@ -978,14 +985,12 @@
       }
     });
     state.staffMarket = MG.makeStaffMarket(rng, nextId, userClub.econ);
-    state.sponsor.years--; state.sponsor.paidThisSeason = 0; state.apparel.paidThisSeason = 0;
-    if (state.sponsor.years <= 0) {
-      var sp = rng.pick(MG.SPONSORS);
-      state.sponsor = { name: sp.name, years: sp.years,
-        perSeason: Math.round(sp.base * Math.pow(userClub.econ, 0.8) * (0.45 + userClub.fan * 0.06) * MG.staffEffects(state).sponsorMult),
-        paidThisSeason: 0 };
-      MG.addNews(state, 'Sponsor baru: ' + sp.name + ' senilai ' + MG.fmtRp(state.sponsor.perSeason) + '/musim.', 'good');
-    }
+    ['sponsor', 'apparel'].forEach(function (k) {
+      var c = state[k]; if (!c) return;
+      c.years--; c.paidThisSeason = 0;
+      if (c.years <= 0) { MG.addNews(state, 'Kontrak ' + c.name + ' habis. Pilih pengganti di Klub > Sponsor.', 'offer'); state[k] = null; }
+    });
+    state.fairPlay = {};
     var sorted = repOrder(state.leagueIds);
     var expected = sorted.indexOf(state.userClubId) + 1;
     var league = MG.userLeague(state);

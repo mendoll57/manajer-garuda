@@ -33,3 +33,22 @@ const saved = JSON.stringify(s); MG.syncLeagues(null); MG.syncLeagues(MG.parseSa
 assert.strictEqual(MG.clubData(moved).leagueId, 'idn2', 'divisi bertahan setelah reload');
 assert.strictEqual(MG.parseSave('{"version":1}'), null);
 console.log('SEMUA TES LOLOS');
+
+// Fitur tambahan
+s = nc(5);
+assert(!s.sponsor && !s.apparel, 'sponsor tidak dipilih di awal');
+assert(MG.signSponsor(s, 'sponsor', MG.sponsorOffers(s, 'sponsor')[0].idx).ok);
+assert(!MG.signSponsor(s, 'sponsor', 0).ok, 'tidak bisa dobel sponsor');
+for (const f of Object.keys(MG.FORMATIONS)) {
+  assert.strictEqual(MG.SHAPES[f].length, 11, f);
+  MG.SHAPES[f].forEach((sh, i) => assert(MG.DPOS[MG.FORMATIONS[f][i]].includes(sh[0]), f + ' slot ' + i));
+}
+for (const t of ['B', 'C']) assert(MG.teamPool(s, me(s), t, '4-3-3').length >= 16, 'tim ' + t);
+for (let i = 0; i < 3 && !s.sacked; i++) {
+  play(s);
+  assert(s.awards.some(a => a.season === s.season), 'ada penghargaan');
+  assert(Number.isFinite(s.balance));
+  if (!s.sacked) MG.nextSeason(s, false);
+  assert(me(s).every(p => p.age < 42 && p.rating <= 99));
+}
+console.log('FITUR TAMBAHAN LOLOS', 'musim', s.season, 'penghargaan', s.awards.length);

@@ -87,7 +87,7 @@
   MG.teamPower = function (xi, tactics) {
     var att = 0, attN = 0, def = 0, defN = 0, all = 0;
     xi.forEach(function (e) {
-      var r = MG.effRating(e.player, e.slot); all += r;
+      var r = MG.effRating(e.player, e.slot, e.detail); all += r;
       if (e.slot === 'FW' || e.slot === 'MF') { att += r; attN++; }
       if (e.slot === 'DF' || e.slot === 'GK' || e.slot === 'MF') { def += r; defN++; }
     });
