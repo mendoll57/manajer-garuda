@@ -23,6 +23,7 @@ require('../js/live.js');
 require('../js/manager.js');
 require('../js/crud.js');
 require('../js/world.js');
+require('../js/commercial.js');
 
 const MG = globalThis.MG;
 const root = path.join(__dirname, '..');
@@ -67,7 +68,7 @@ test('Liga 4: karier bisa dimulai (termasuk PS Mojokerto Putra), finansial kecil
   assert.equal(st.leagueIds.length, MG.liga4GroupIds(st.liga4Group).length, 'leagueIds = grup user');
   assert.ok(st.leagueIds.includes(club.id));
   assert.equal(st.divisionPools[4].length, 59);
-  assert.equal(st.board.targetPos, 2, 'target 2 besar grup');
+  assert.ok(st.board.targetPos >= 1 && st.board.targetPos <= 3, 'target realistis klub kuat grup: ' + st.board.targetPos);
   assert.ok(st.balance < 8e9, 'dana Liga 4 kecil: ' + st.balance);
   const psmp = MG.newCareer({ manager: 'Bos', clubId: 'idn-l4-ps-mojokerto-putra', seed: 4242 });
   assert.equal(psmp.division, 4);

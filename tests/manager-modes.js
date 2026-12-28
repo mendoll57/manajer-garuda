@@ -21,6 +21,7 @@ require('../js/live.js');
 require('../js/manager.js');
 require('../js/crud.js');
 require('../js/world.js');
+require('../js/commercial.js');
 
 const MG = globalThis.MG;
 const root = path.join(__dirname, '..');
