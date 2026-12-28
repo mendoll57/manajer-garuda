@@ -97,4 +97,15 @@ function finishAndAdvance(state) {
   assert.equal(state.leagueIds.length, 24, 'relegated third tier has 24 clubs');
 }
 
+{
+  const groups = MG.indonesiaL4Groups('2025-26');
+  assert.equal(groups.length, 2, 'historical Liga 4 data remains separated by province');
+  assert.deepEqual(groups.map((group) => group.region), ['JATIM', 'JATENG']);
+  assert.equal(groups[0].clubs.length, 69, 'East Java snapshot contains 69 listed clubs');
+  assert.equal(groups[1].clubs.length, 26, 'Central Java snapshot contains 26 listed clubs');
+  assert.ok(groups.every((group) => group.season === '2025-26' && group.tier === 4));
+  assert.equal(MG.clubDivision(MG.CLUBS_L4[0].id), 4, 'historical Liga 4 clubs are never misclassified as tier 1');
+  assert.throws(() => career(MG.CLUBS_L4[0].id, 20261299), /arsip historis regional 2025\/26/, 'unsupported historical Liga 4 clubs cannot start a misleading career');
+}
+
 console.log('Competition smoke tests passed: tier 1–3 setup, fixtures, promotion and relegation in both directions.');
