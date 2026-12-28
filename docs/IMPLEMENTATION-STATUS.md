@@ -25,7 +25,7 @@ Branch: `feature/real-world-football-expansion`
 3. England, Italy, Spain and Germany currently have pyramid metadata only. Full season-specific club lists, badges, player squads, rules, calendars and promotion/relegation still need importing.
 4. Additional countries/leagues are specified but not yet populated as playable competitions.
 5. A/B/C reserve-team structures are specified but not yet wired into the match calendar, registration and promotion rules.
-6. The lineup screen still uses the existing selector-based UI; detailed position slots and match-fit logic are in place, but the full pitch-based drag/drop redesign remains.
+6. The lineup screen now has a responsive pitch-based editor with player selectors embedded in each position card, effective ratings, and an automatic-XI reset. Drag/drop remains a future enhancement; the selector controls are keyboard- and touch-friendly.
 7. Award calculations currently cover a small core set. Fair play, assists/playmaker, goalkeeper, monthly, manager and continental awards still need dedicated statistics and selection criteria.
 8. Staff skill effects are only partially connected. Each role needs its own weighted skill profile, workload and bounded effect model.
 9. Real club badges and official trophy assets have not been bulk-imported. Unverified clubs use a fallback. Do not scrape Google Images and assume its results are licensed.
