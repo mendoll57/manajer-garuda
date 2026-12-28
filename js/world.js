@@ -368,6 +368,15 @@
     data.history = data.history || [];
     data.freeAgents = data.freeAgents || [];
     data.staffMarket = data.staffMarket || [];
+    // V2.8.3: fokus tugas staff + marketplace. Staff existing tidak diubah;
+    // kandidat lama dilengkapi kebangsaan/status bebas, dan marketplace
+    // diisi ulang berkonteks klub saat pertama dibuka (ensureStaffMarket).
+    data.staffFocus = data.staffFocus || {};
+    data.staffMarket.forEach(function (cand) {
+      if (!cand.nat) cand.nat = 'Indonesia';
+      if (cand.fromClub === undefined) cand.fromClub = null;
+      if (cand.compFee == null) cand.compFee = 0;
+    });
     data.facilityQueue = data.facilityQueue || [];
     data.lineupOverride = data.lineupOverride || {};
     if (data.sponsor && !data.sponsor.status) data.sponsor.status = 'active';

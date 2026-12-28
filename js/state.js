@@ -503,7 +503,8 @@
       : state.divisionPools[state.division] ||
         MG.clubsInLeague(state.leagueId).map(function (c) { return c.id; })).slice();
     state.staff = MG.makeStaffTeam(rng, MG.allClubData()[opts.clubId], nextId);
-    state.staffMarket = MG.makeStaffMarket(rng, nextId, state.financeScale);
+    state.staffMarket = MG.makeStaffMarket(rng, nextId, state.financeScale, MG.staffMarketContext(state));
+    state.staffMarketPhaseKey = MG.staffMarketPhase(state);
     for (var i = 0; i < 14; i++) {
       var pos = rng.pick(['GK','DF','DF','MF','MF','FW']);
       var faStrength = isID ? rng.range(64, 74) : rng.range(startClub.strength - 8, startClub.strength + 2);
@@ -750,6 +751,75 @@
     return md <= 6 || (md >= 19 && md <= 24);
   };
 
+  // V2.8.3: fokus tugas per peran, diubah dari kartu staff. Setiap fokus
+  // adalah trade-off nyata dan transparan di MG.staffEffects (bukan label).
+  MG.STAFF_FOCUS = {
+    commercial: [
+      { key: 'seimbang', label: 'Seimbang', desc: 'Sponsor, tiket, dan merch berjalan normal.' },
+      { key: 'sponsor', label: 'Fokus Sponsor', desc: 'Nilai sponsor +3%, merchandise -2%.' },
+      { key: 'merch', label: 'Fokus Merchandise', desc: 'Merchandise +4%, nilai sponsor -2%.' }
+    ],
+    headcoach: [
+      { key: 'seimbang', label: 'Seimbang', desc: 'Latihan dan persiapan laga seimbang.' },
+      { key: 'pengembangan', label: 'Fokus Pengembangan', desc: 'Perkembangan pemain +4%, bonus taktik laga sedikit turun.' },
+      { key: 'hasil', label: 'Fokus Hasil Laga', desc: 'Bonus taktik laga naik, perkembangan pemain -3%.' }
+    ],
+    assistant: [
+      { key: 'seimbang', label: 'Seimbang', desc: 'Membantu latihan dan pemulihan secara normal.' },
+      { key: 'latihan', label: 'Fokus Latihan', desc: 'Perkembangan pemain +2%.' },
+      { key: 'pemulihan', label: 'Fokus Pemulihan', desc: 'Pemulihan stamina +0,5/pekan.' }
+    ],
+    gkcoach: [
+      { key: 'seimbang', label: 'Seimbang', desc: 'Latihan kiper normal.' },
+      { key: 'pengembangan', label: 'Fokus Pengembangan', desc: 'Perkembangan kiper +4%.' },
+      { key: 'laga', label: 'Fokus Hari Laga', desc: 'Bonus pertahanan dari kiper naik di laga.' }
+    ],
+    fitness: [
+      { key: 'seimbang', label: 'Seimbang', desc: 'Beban fisik normal.' },
+      { key: 'pemulihan', label: 'Fokus Pemulihan', desc: 'Pemulihan stamina +1/pekan.' },
+      { key: 'pencegahan', label: 'Fokus Pencegahan', desc: 'Risiko cedera -5%.' }
+    ],
+    physio: [
+      { key: 'seimbang', label: 'Seimbang', desc: 'Rehabilitasi dan pencegahan normal.' },
+      { key: 'rehabilitasi', label: 'Fokus Rehabilitasi', desc: 'Cedera pulih 1 pekan lebih cepat (rating medis ≥70).' },
+      { key: 'pencegahan', label: 'Fokus Pencegahan', desc: 'Risiko cedera -8%.' }
+    ],
+    scout: [
+      { key: 'seimbang', label: 'Seimbang', desc: 'Penilaian pemain normal.' },
+      { key: 'akurat', label: 'Fokus Akurasi', desc: 'Kesalahan penilaian pemain berkurang 1 rating.' },
+      { key: 'potensi', label: 'Fokus Potensi Muda', desc: 'Kualitas prospek akademi +1, penilaian pemain sedikit meleset.' }
+    ],
+    academy: [
+      { key: 'seimbang', label: 'Seimbang', desc: 'Pembinaan akademi normal.' },
+      { key: 'kualitas', label: 'Fokus Kualitas', desc: 'Kualitas prospek akademi +2.' },
+      { key: 'pengembangan', label: 'Fokus Pengembangan', desc: 'Perkembangan pemain muda +2% lewat latihan.' }
+    ],
+    analyst: [
+      { key: 'seimbang', label: 'Seimbang', desc: 'Analisis lawan normal.' },
+      { key: 'serangan', label: 'Fokus Serangan', desc: 'Bonus serangan dari analisis lawan naik.' },
+      { key: 'bertahan', label: 'Fokus Bertahan', desc: 'Bonus pertahanan dari analisis lawan naik.' }
+    ],
+    ops: [
+      { key: 'seimbang', label: 'Seimbang', desc: 'Operasional dan perjalanan normal.' },
+      { key: 'hemat', label: 'Fokus Hemat', desc: 'Biaya operasional -5%, kelelahan perjalanan sedikit naik.' },
+      { key: 'perjalanan', label: 'Fokus Perjalanan', desc: 'Kelelahan perjalanan -8%, biaya operasional sedikit naik.' }
+    ]
+  };
+  MG.staffFocusOf = function (state, roleKey) {
+    var f = state.staffFocus && state.staffFocus[roleKey];
+    var valid = (MG.STAFF_FOCUS[roleKey] || []).some(function (o) { return o.key === f; });
+    return valid ? f : 'seimbang';
+  };
+  MG.setStaffFocus = function (state, roleKey, focusKey) {
+    var opts = MG.STAFF_FOCUS[roleKey] || [];
+    var opt = opts.find(function (o) { return o.key === focusKey; });
+    if (!opt) return { ok: false, msg: 'Fokus tugas tidak dikenal.' };
+    state.staffFocus = state.staffFocus || {};
+    state.staffFocus[roleKey] = focusKey;
+    var role = MG.STAFF_ROLES.find(function (r) { return r.key === roleKey; });
+    return { ok: true, msg: 'Fokus ' + (role ? role.name : roleKey) + ': ' + opt.label + '. ' + opt.desc };
+  };
+
   // Efek staff yang nyata, dihitung di satu tempat.
   MG.staffEffects = function (state) {
     var s = state.staff;
@@ -757,7 +827,7 @@
     var commercialRating = clamp(Math.round(s.commercial.rating * 0.45 + (commercialSkill.sponsorshipSales || s.commercial.rating) * 0.25 + (commercialSkill.marketing || s.commercial.rating) * 0.15 + (commercialSkill.fanEngagement || s.commercial.rating) * 0.1 + (s.commercial.reputation || s.commercial.rating) * 0.05), 35, 98);
     var coachSkill = s.headcoach.skills || {};
     var coachingRating = clamp(Math.round(s.headcoach.rating * 0.55 + (coachSkill.youthDevelopment || s.headcoach.rating) * 0.2 + (coachSkill.technicalCoaching || s.headcoach.rating) * 0.15 + (s.headcoach.reputation || s.headcoach.rating) * 0.1), 35, 98);
-    return {
+    var fx = {
       commercial: commercialRating, // sponsor/tiket/merch
       coach: s.headcoach.rating, assistant: s.assistant.rating,
       gk: s.gkcoach.rating, fitness: s.fitness.rating, physio: s.physio.rating,
@@ -773,10 +843,35 @@
       staminaRecovery: 8 + s.fitness.rating / 9,
       scoutError: Math.max(0, Math.round((82 - s.scout.rating) / 7)),
       analystBonus: (s.analyst.rating - 55) * 0.012,
+      analystDefBonus: 0,
       opsCostMult: clamp(1.18 - s.ops.rating / 220, 0.72, 1.15),
       travelMult: clamp(1.2 - s.ops.rating / 200, 0.7, 1.15),
       academyQuality: 52 + s.academy.rating * 0.22 + state.facilities.academy * 2.2
     };
+    // V2.8.3 fokus tugas: trade-off kecil yang persis seperti label kartunya.
+    var F = function (role) { return MG.staffFocusOf(state, role); };
+    if (F('commercial') === 'sponsor') { fx.sponsorMult *= 1.03; fx.merchMult *= 0.98; }
+    if (F('commercial') === 'merch') { fx.merchMult *= 1.04; fx.sponsorMult *= 0.98; }
+    if (F('headcoach') === 'pengembangan') { fx.devMult *= 1.04; fx.coach -= 2; }
+    if (F('headcoach') === 'hasil') { fx.coach += 2; fx.devMult *= 0.97; }
+    if (F('assistant') === 'latihan') fx.devMult *= 1.02;
+    if (F('assistant') === 'pemulihan') fx.staminaRecovery += 0.5;
+    if (F('gkcoach') === 'pengembangan') fx.gkDevMult *= 1.04;
+    if (F('gkcoach') === 'laga') fx.gk += 2;
+    if (F('fitness') === 'pemulihan') fx.staminaRecovery += 1;
+    if (F('fitness') === 'pencegahan') fx.injuryRisk *= 0.95;
+    if (F('physio') === 'rehabilitasi' && s.physio.rating >= 70) fx.recoveryBonus = 1;
+    if (F('physio') === 'pencegahan') fx.injuryRisk *= 0.92;
+    if (F('scout') === 'akurat') fx.scoutError = Math.max(0, fx.scoutError - 1);
+    if (F('scout') === 'potensi') { fx.academyQuality += 1; fx.scoutError += 1; }
+    if (F('academy') === 'kualitas') fx.academyQuality += 2;
+    if (F('academy') === 'pengembangan') fx.devMult *= 1.02;
+    if (F('analyst') === 'serangan') fx.analystBonus += 0.05;
+    if (F('analyst') === 'bertahan') fx.analystDefBonus += 0.05;
+    if (F('ops') === 'hemat') { fx.opsCostMult *= 0.95; fx.travelMult *= 1.03; }
+    if (F('ops') === 'perjalanan') { fx.travelMult *= 0.92; fx.opsCostMult *= 1.03; }
+    fx.injuryRisk = clamp(fx.injuryRisk, 0.4, 1.35);
+    return fx;
   };
 
   MG.clubData = function (id) { return MG.allClubData()[id]; };
@@ -792,7 +887,7 @@
     if (isUser) {
       var fx = MG.staffEffects(state);
       bonusAtt += (fx.coach - 60) * 0.02 + fx.analystBonus;
-      bonusDef += (fx.coach - 60) * 0.015 + (fx.gk - 60) * 0.012;
+      bonusDef += (fx.coach - 60) * 0.015 + (fx.gk - 60) * 0.012 + (fx.analystDefBonus || 0);
       injuryRisk = fx.injuryRisk;
     } else {
       bonusAtt += MG.DIFFICULTY[state.difficulty].aiBonus;
@@ -1659,7 +1754,8 @@
         else state.staff[key].contract = 1;
       }
     });
-    state.staffMarket = MG.makeStaffMarket(rng, nextId, state.financeScale);
+    state.staffMarket = MG.makeStaffMarket(rng, nextId, state.financeScale, MG.staffMarketContext(state));
+    state.staffMarketPhaseKey = MG.staffMarketPhase(state);
     // Slot komersial hanya diperpanjang melalui negosiasi; tidak ada auto-renew.
     if (MG.repayBoardLoan) MG.repayBoardLoan(state);
     if (MG.commercialNextSeason) MG.commercialNextSeason(state, rng);
@@ -1731,7 +1827,8 @@
       if (state.leagueIds.indexOf(club.id) < 0) state.leagueIds.push(club.id);
     }
     state.staff = MG.makeStaffTeam(rng, club, nextId);
-    state.staffMarket = MG.makeStaffMarket(rng, nextId, state.financeScale);
+    state.staffMarket = MG.makeStaffMarket(rng, nextId, state.financeScale, MG.staffMarketContext(state));
+    state.staffMarketPhaseKey = MG.staffMarketPhase(state);
     state.balance = offer.budget || state.balance;
     state.ticketPrice = club.ticket;
     state.sponsor = null; state.apparel = null; state.commercial = null; state.boardLoan = null; state.academy = null;
@@ -1861,19 +1958,80 @@
     return { ok: true, msg: p.name + ' terjual ' + MG.fmtRp(offer.fee) + '.' };
   };
 
-  MG.hireStaff = function (state, staffId) {
-    var cand = state.staffMarket.find(function (s) { return s.id === staffId; });
-    if (!cand) return { ok: false, msg: 'Kandidat tidak ditemukan.' };
-    var old = state.staff[cand.role];
+  // ---- V2.8.3 marketplace staff ----
+  MG.staffMarketContext = function (state) {
+    var club = MG.clubData(state.userClubId) || {};
+    var names = (state.leagueIds || [])
+      .filter(function (id) { return id !== state.userClubId; })
+      .map(function (id) { var c = MG.clubData(id); return c ? c.name : null; })
+      .filter(Boolean);
+    return { clubStrength: club.strength || 68, clubNames: names };
+  };
+  // Kandidat berputar tiap fase musim (awal/tengah/paruh/akhir) dan musim
+  // baru, agar marketplace tidak statis. Idempoten dalam fase yang sama.
+  MG.staffMarketPhase = function (state) {
+    var md = state.matchdayIndex || 0;
+    var phase = md <= 6 ? 'awal' : md <= 18 ? 'tengah' : md <= 24 ? 'paruh' : 'akhir';
+    return state.season + '-' + phase;
+  };
+  MG.ensureStaffMarket = function (state) {
+    state.staffFocus = state.staffFocus || {};
+    var phase = MG.staffMarketPhase(state);
+    if (!Array.isArray(state.staffMarket) || !state.staffMarket.length ||
+        state.staffMarketPhaseKey !== phase) {
+      var rng = new MG.RNG((state.seed || 1) + state.season * 7919 +
+        phase.split('').reduce(function (a, ch) { return a + ch.charCodeAt(0) * 31; }, 0));
+      state.staffMarket = MG.makeStaffMarket(rng, nextIdFactory(state),
+        state.financeScale, MG.staffMarketContext(state));
+      state.staffMarketPhaseKey = phase;
+      return true;
+    }
+    return false;
+  };
+  // Rincian biaya + kesediaan kandidat, transparan sebelum user menekan
+  // Rekrut. Staff jauh di atas level klub menolak dengan alasan jujur.
+  MG.staffHireQuote = function (state, cand) {
+    var old = state.staff ? state.staff[cand.role] : null;
     var severance = old ? old.wage * 3 : 0;
-    if (severance > state.balance) return { ok: false, msg: 'Dana tidak cukup untuk pesangon staff lama (' + MG.fmtRp(severance) + ').' };
-    state.balance -= severance;
-    if (severance) MG.logFinance(state, 'Pesangon ' + old.name, -severance);
+    var compFee = cand.compFee || 0;
+    var club = MG.clubData(state.userClubId) || {};
+    var gap = cand.rating - (club.strength || 68);
+    var willAccept = gap <= 16;
+    return {
+      old: old, severance: severance, compFee: compFee,
+      total: severance + compFee, wage: cand.wage,
+      wageDelta: cand.wage - (old ? old.wage : 0),
+      willAccept: willAccept,
+      reason: willAccept ? '' :
+        cand.name + ' (rating ' + cand.rating + ') menolak: level ' +
+        (club.name || 'klub Anda') + ' saat ini terlalu jauh di bawah reputasinya. ' +
+        'Naikkan prestasi/kekuatan klub dulu, atau pilih kandidat yang lebih realistis.',
+      affordable: severance + compFee <= state.balance
+    };
+  };
+  MG.hireStaff = function (state, staffId) {
+    var cand = (state.staffMarket || []).find(function (s) { return s.id === staffId; });
+    if (!cand) return { ok: false, msg: 'Kandidat tidak ditemukan (mungkin sudah direkrut klub lain).' };
+    var q = MG.staffHireQuote(state, cand);
+    if (!q.willAccept) return { ok: false, msg: q.reason };
+    if (!q.affordable) return { ok: false, msg: 'Dana tidak cukup: butuh ' + MG.fmtRp(q.total) +
+      ' (pesangon ' + MG.fmtRp(q.severance) + (q.compFee ? ' + kompensasi ' + MG.fmtRp(q.compFee) : '') +
+      '), saldo ' + MG.fmtRp(state.balance) + '.' };
+    state.balance -= q.total;
+    if (q.severance) MG.logFinance(state, 'Pesangon ' + q.old.name, -q.severance);
+    if (q.compFee) MG.logFinance(state, 'Kompensasi rekrut staff ' + cand.name +
+      (cand.fromClub ? ' dari ' + cand.fromClub : ''), -q.compFee);
     state.staff[cand.role] = cand;
     state.staffMarket = state.staffMarket.filter(function (s) { return s.id !== staffId; });
     var roleName = MG.STAFF_ROLES.find(function (r) { return r.key === cand.role; }).name;
-    MG.addNews(state, cand.name + ' (rating ' + cand.rating + ') resmi menjadi ' + roleName + ' menggantikan ' + (old ? old.name : '-') + '.', 'good');
-    return { ok: true, msg: cand.name + ' direkrut sebagai ' + roleName + '.' };
+    MG.addNews(state, cand.name + ' (rating ' + cand.rating + ') resmi menjadi ' + roleName + ' menggantikan ' + (q.old ? q.old.name : '-') + '.', 'good');
+    return { ok: true, msg: cand.name + ' direkrut sebagai ' + roleName +
+      '. Gaji ' + MG.fmtRp(cand.wage) + '/bulan' +
+      (q.total ? ', biaya awal ' + MG.fmtRp(q.total) : '') + '.' };
+  };
+  MG.staffWageTotal = function (state) {
+    if (!state.staff) return 0;
+    return Object.values(state.staff).reduce(function (sum, st) { return sum + (st ? st.wage : 0); }, 0);
   };
 
   MG.upgradeFacility = function (state, key) {

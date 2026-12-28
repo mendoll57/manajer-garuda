@@ -26,6 +26,11 @@
   var nationalTab = 'ringkasan';
   // V2.8.1: tab Kompetisi Saya vs Kompetisi Lain + filter Jadwal.
   var kompetisiTab = 'saya';
+  // V2.8.3: tab Staff + filter marketplace staff.
+  var staffTab = 'saya';
+  var staffMarketRole = 'semua';
+  var staffMarketQ = '';
+  var staffMarketSort = 'rating';
   var jadwalFilter = 'semua';
   var nationalPos = '';
   var nationalQ = '';
@@ -1513,41 +1518,186 @@
       '<button class="btn secondary small mt" data-act="nav" data-id="akademi">Buka Akademi U19/U23</button></div>';
   }
 
-  // ---------- Staff ----------
-  function viewStaff() {
-    var fx = MG.staffEffects(state);
-    var effectText = {
-      commercial: 'Nilai sponsor ×' + fx.sponsorMult.toFixed(2) + ', merchandise ×' + fx.merchMult.toFixed(2) + ', bonus okupansi ' + (fx.occupancyBonus >= 0 ? '+' : '') + Math.round(fx.occupancyBonus * 100) + '%',
-      headcoach: 'Kecepatan perkembangan pemain ×' + fx.devMult.toFixed(2),
-      assistant: 'Membantu latihan & moral skuat',
-      gkcoach: 'Perkembangan kiper ×' + fx.gkDevMult.toFixed(2),
-      fitness: 'Pemulihan stamina +' + Math.round(fx.staminaRecovery) + '/pekan',
-      physio: 'Risiko cedera ×' + fx.injuryRisk.toFixed(2) + (fx.recoveryBonus ? ', pulih 1 pekan lebih cepat' : ''),
+  // ---------- Staff (V2.8.3 redesign total + marketplace) ----------
+  var STAFF_ROLE_ICON = {
+    commercial: 'bag', headcoach: 'whistle', assistant: 'users', gkcoach: 'shield',
+    fitness: 'dumbbell', physio: 'medical', scout: 'search', academy: 'sprout',
+    analyst: 'chart', ops: 'settings'
+  };
+  var STAFF_ROLE_SKILLS = {
+    commercial: [['sponsorshipSales', 'Penjualan Sponsor'], ['marketing', 'Pemasaran'], ['fanEngagement', 'Engagement Fans'], ['negotiation', 'Negosiasi']],
+    headcoach: [['technicalCoaching', 'Latihan Teknik'], ['tacticalCoaching', 'Latihan Taktik'], ['youthDevelopment', 'Pengembangan Muda'], ['manManagement', 'Manajemen Pemain']],
+    assistant: [['technicalCoaching', 'Latihan Teknik'], ['motivation', 'Motivasi'], ['manManagement', 'Manajemen Pemain'], ['adaptability', 'Adaptasi']],
+    gkcoach: [['goalkeepingCoaching', 'Latihan Kiper'], ['technicalCoaching', 'Latihan Teknik'], ['mentalCoaching', 'Latihan Mental'], ['motivation', 'Motivasi']],
+    fitness: [['fitnessCoaching', 'Latihan Fisik'], ['sportsScience', 'Sport Science'], ['injuryPrevention', 'Pencegahan Cedera'], ['motivation', 'Motivasi']],
+    physio: [['physiotherapy', 'Fisioterapi'], ['injuryPrevention', 'Pencegahan Cedera'], ['sportsScience', 'Sport Science'], ['adaptability', 'Adaptasi']],
+    scout: [['playerAbilityJudgement', 'Penilaian Kemampuan'], ['potentialJudgement', 'Penilaian Potensi'], ['dataAnalysis', 'Analisis Data'], ['negotiation', 'Negosiasi']],
+    academy: [['youthDevelopment', 'Pengembangan Muda'], ['potentialJudgement', 'Penilaian Potensi'], ['technicalCoaching', 'Latihan Teknik'], ['leadership', 'Kepemimpinan']],
+    analyst: [['dataAnalysis', 'Analisis Data'], ['tacticalCoaching', 'Latihan Taktik'], ['playerAbilityJudgement', 'Penilaian Kemampuan'], ['adaptability', 'Adaptasi']],
+    ops: [['leadership', 'Kepemimpinan'], ['negotiation', 'Negosiasi'], ['adaptability', 'Adaptasi'], ['manManagement', 'Manajemen Orang']]
+  };
+  function staffEffectText(fx) {
+    return {
+      commercial: 'Nilai sponsor ×' + fx.sponsorMult.toFixed(2) + ' • merchandise ×' + fx.merchMult.toFixed(2) +
+        ' • okupansi ' + (fx.occupancyBonus >= 0 ? '+' : '') + Math.round(fx.occupancyBonus * 100) + '%',
+      headcoach: 'Perkembangan pemain ×' + fx.devMult.toFixed(2) + ' • bonus taktik laga dari rating ' + fx.coach,
+      assistant: 'Membantu latihan (termasuk di ×' + fx.devMult.toFixed(2) + ') • rating ' + fx.assistant,
+      gkcoach: 'Perkembangan kiper ×' + fx.gkDevMult.toFixed(2) + ' • bonus pertahanan kiper rating ' + fx.gk,
+      fitness: 'Pemulihan stamina +' + fx.staminaRecovery.toFixed(1) + '/pekan',
+      physio: 'Risiko cedera ×' + fx.injuryRisk.toFixed(2) + (fx.recoveryBonus ? ' • pulih 1 pekan lebih cepat' : ''),
       scout: fx.scoutError === 0 ? 'Penilaian pemain akurat' : 'Penilaian pemain meleset ±' + fx.scoutError + ' rating',
       academy: 'Kualitas prospek akademi ±' + Math.round(fx.academyQuality),
-      analyst: 'Bonus analisis lawan ' + (fx.analystBonus >= 0 ? '+' : '') + fx.analystBonus.toFixed(2) + ' serangan',
-      ops: 'Biaya operasional ×' + fx.opsCostMult.toFixed(2) + ', kelelahan perjalanan ×' + fx.travelMult.toFixed(2)
+      analyst: 'Bonus analisis lawan: serangan ' + (fx.analystBonus >= 0 ? '+' : '') + fx.analystBonus.toFixed(2) +
+        (fx.analystDefBonus ? ' • bertahan +' + fx.analystDefBonus.toFixed(2) : ''),
+      ops: 'Biaya operasional ×' + fx.opsCostMult.toFixed(2) + ' • kelelahan perjalanan ×' + fx.travelMult.toFixed(2)
     };
-    var html = '<div class="card"><h2>' + ic('briefcase',20) + ' Staff Klub</h2><p class="small muted">Seperti klub asli: komersial diurus Direktur Komersial, latihan oleh Kepala Pelatih, cedera oleh tim medis, dan seterusnya. Efeknya nyata ke sistem game.</p></div>';
-    MG.STAFF_ROLES.forEach(function (role) {
+  }
+  function staffSkillBars(st, roleKey) {
+    return '<div class="staff-skills">' + (STAFF_ROLE_SKILLS[roleKey] || []).map(function (pair) {
+      var v = (st.skills && st.skills[pair[0]]) || st.rating;
+      return '<div class="staff-skill"><span>' + esc(pair[1]) + '</span>' +
+        '<span class="staff-bar"><i style="width:' + Math.max(4, Math.min(100, v)) + '%"></i></span><b>' + v + '</b></div>';
+    }).join('') + '</div>';
+  }
+  function staffTabsHtml() {
+    return '<div class="chiprow" role="tablist" aria-label="Staff">' +
+      [['saya', 'Staff Saya'], ['market', 'Marketplace Staff']].map(function (t) {
+        return '<button class="chip' + (staffTab === t[0] ? ' active' : '') + '" data-act="staff-tab" data-id="' + t[0] +
+          '" role="tab" aria-selected="' + (staffTab === t[0]) + '">' + t[1] + '</button>';
+      }).join('') + '</div>';
+  }
+  function viewStaffMine(fx) {
+    var effectText = staffEffectText(fx);
+    var totalWage = MG.staffWageTotal(state);
+    var expiring = MG.STAFF_ROLES.filter(function (r) { return state.staff[r.key] && state.staff[r.key].contract <= 1; });
+    var html = '<div class="card staff-hero"><h2>' + ic('briefcase', 20) + ' Staff Klub</h2>' +
+      '<p class="small muted">Sepuluh peran kunci dengan efek nyata dan angka transparan. ' +
+      'Ubah <b>fokus tugas</b> tiap peran dari kartunya, atau rekrut pengganti di Marketplace Staff.</p>' +
+      kpi([
+        ['Total Gaji Staff', MG.fmtRp(totalWage) + '/bln', 'Masuk proyeksi Keuangan'],
+        ['Rata-rata Rating', Math.round(MG.STAFF_ROLES.reduce(function (a, r) { return a + state.staff[r.key].rating; }, 0) / MG.STAFF_ROLES.length) + '/100'],
+        ['Kontrak ≤1 Musim', expiring.length ? expiring.length + ' peran' : 'Tidak ada',
+          expiring.length ? expiring.map(function (r) { return r.name; }).join(', ') + ' — siapkan pengganti' : 'Semua peran terisi aman']
+      ]) + '</div>';
+    html += '<div class="staff-grid">' + MG.STAFF_ROLES.map(function (role) {
       var st = state.staff[role.key];
-      var candidates = state.staffMarket.filter(function (s) { return s.role === role.key; })
-        .sort(function (a, b) { return b.rating - a.rating; });
-      html += '<div class="card"><div class="flex"><div class="grow"><h3 style="margin:0">' + esc(role.name) + '</h3>' +
-        '<p class="small muted">' + esc(role.desc) + '</p></div>' + ratingBadge(st.rating) + '</div>' +
-        '<p class="mt"><b>' + esc(st.name) + '</b>, ' + st.age + ' tahun • reputasi ' + (st.reputation || st.rating) + '/100 • pengalaman ' + (st.experience || 0) + ' tahun<br>Gaji ' + MG.fmtRp(st.wage) + '/bulan • kontrak ' + st.contract + ' musim • ' + esc(st.personality || 'profesional') + '</p>' +
-        '<p class="small good">Efek saat ini: ' + esc(effectText[role.key]) + '</p>' +
-        '<details><summary>Lihat skill staff</summary><div class="grid grid2">' +
-        Object.keys(st.skills || {}).slice(0, 8).map(function (k) { return '<div class="small flex"><span class="grow">' + esc(k.replace(/([A-Z])/g, ' $1')) + '</span><b>' + st.skills[k] + '</b></div>'; }).join('') +
-        '</div></details>' +
-        '<details><summary>Ganti staff (pesangon 3 bulan gaji: ' + MG.fmtRp(st.wage * 3) + ')</summary>' +
-        candidates.map(function (cand) {
-          return '<div class="flex" style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="grow"><b>' + esc(cand.name) + '</b> ' + ratingBadge(cand.rating) +
-            '<div class="small muted">' + cand.age + ' tahun • reputasi ' + (cand.reputation || cand.rating) + ' • gaji ' + MG.fmtRp(cand.wage) + '/bulan • kontrak ' + cand.contract + ' musim</div></div>' +
-            '<button class="btn small" data-act="hire-staff" data-id="' + cand.id + '">Rekrut</button></div>';
-        }).join('') + '</details></div>';
-    });
+      var focus = MG.staffFocusOf(state, role.key);
+      var focusOpt = MG.STAFF_FOCUS[role.key].find(function (o) { return o.key === focus; });
+      return '<article class="card staff-card">' +
+        '<div class="staff-card-head"><span class="staff-ico">' + ic(STAFF_ROLE_ICON[role.key], 22) + '</span>' +
+        '<div class="grow"><h3>' + esc(role.name) + '</h3><p class="small muted">' + esc(role.desc) + '</p></div>' +
+        ratingBadge(st.rating) + '</div>' +
+        '<p class="staff-name"><b>' + esc(st.name) + '</b> <span class="muted">' + st.age + ' thn' +
+        (st.nat ? ' • ' + esc(st.nat) : '') + ' • reputasi ' + (st.reputation || st.rating) +
+        ' • pengalaman ' + (st.experience || 0) + ' thn • ' + esc(st.personality || 'profesional') + '</span></p>' +
+        '<div class="staff-meta"><span>' + ic('coins', 15) + ' ' + MG.fmtRp(st.wage) + '/bln</span>' +
+        '<span class="' + (st.contract <= 1 ? 'warn' : '') + '">' + ic('scroll', 15) + ' kontrak ' + st.contract + ' musim</span></div>' +
+        staffSkillBars(st, role.key) +
+        '<p class="staff-effect">' + ic('trend', 15) + ' Efek saat ini: <b>' + esc(effectText[role.key]) + '</b></p>' +
+        '<div class="staff-focus"><span class="small muted">Fokus tugas:</span><div class="chiprow">' +
+        MG.STAFF_FOCUS[role.key].map(function (o) {
+          return '<button class="chip small-chip' + (focus === o.key ? ' active' : '') +
+            '" data-act="staff-focus" data-id="' + role.key + ':' + o.key + '" aria-pressed="' + (focus === o.key) + '">' +
+            esc(o.label) + '</button>';
+        }).join('') + '</div><p class="small muted">' + esc(focusOpt.desc) + '</p></div>' +
+        '<button class="btn secondary small" data-act="staff-market-role" data-id="' + role.key + '">' +
+        ic('search', 15) + ' Cari Pengganti di Marketplace</button>' +
+        '</article>';
+    }).join('') + '</div>';
     return html;
+  }
+  function viewStaffMarket() {
+    var roleFilter = staffMarketRole;
+    var q = staffMarketQ.trim().toLowerCase();
+    var list = (state.staffMarket || []).filter(function (cand) {
+      if (roleFilter !== 'semua' && cand.role !== roleFilter) return false;
+      if (q && (cand.name + ' ' + (cand.nat || '') + ' ' + (cand.fromClub || '')).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    var sorters = {
+      rating: function (a, b) { return b.rating - a.rating; },
+      gaji: function (a, b) { return a.wage - b.wage; },
+      nilai: function (a, b) { return (b.rating / Math.max(1, b.wage)) - (a.rating / Math.max(1, a.wage)); },
+      umur: function (a, b) { return a.age - b.age; }
+    };
+    list.sort(sorters[staffMarketSort] || sorters.rating);
+    var html = '<div class="card staff-hero"><h2>' + ic('search', 20) + ' Marketplace Staff</h2>' +
+      '<p class="small muted">Kandidat menyesuaikan level klub Anda dan berputar tiap fase musim ' +
+      '(awal/tengah/paruh/akhir). Staff jauh di atas level klub bisa menolak. ' +
+      'Biaya awal = pesangon staff lama (3 bulan gaji) + kompensasi klub asal bila ada.</p>' +
+      '<div class="staff-filters">' +
+      '<label>Peran<select id="staff-market-role"><option value="semua"' + (roleFilter === 'semua' ? ' selected' : '') + '>Semua peran</option>' +
+      MG.STAFF_ROLES.map(function (r) {
+        return '<option value="' + r.key + '"' + (roleFilter === r.key ? ' selected' : '') + '>' + esc(r.name) + '</option>';
+      }).join('') + '</select></label>' +
+      '<label>Urutkan<select id="staff-market-sort">' +
+      [['rating', 'Rating tertinggi'], ['gaji', 'Gaji termurah'], ['nilai', 'Nilai terbaik (rating/gaji)'], ['umur', 'Termuda']].map(function (o) {
+        return '<option value="' + o[0] + '"' + (staffMarketSort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+      }).join('') + '</select></label>' +
+      '<label class="grow">Cari nama / negara / klub asal<span class="flex"><input id="staff-market-q" class="grow" placeholder="cth. Belanda, bebas..." value="' + esc(staffMarketQ) + '">' +
+      '<button class="btn secondary small" data-act="staff-market-search">Cari</button></span></label>' +
+      '</div><p class="small muted">' + list.length + ' kandidat tampil dari ' + (state.staffMarket || []).length +
+      ' di marketplace fase ini. Saldo: <b>' + MG.fmtRp(state.balance) + '</b></p></div>';
+    if (!list.length) {
+      return html + '<div class="card"><p class="muted">Tidak ada kandidat cocok dengan filter. Longgarkan pencarian atau pilih peran lain.</p></div>';
+    }
+    html += '<div class="staff-grid">' + list.map(function (cand) {
+      var role = MG.STAFF_ROLES.find(function (r) { return r.key === cand.role; });
+      var quote = MG.staffHireQuote(state, cand);
+      var cur = state.staff[cand.role];
+      var delta = cand.rating - cur.rating;
+      return '<article class="card staff-card">' +
+        '<div class="staff-card-head"><span class="staff-ico">' + ic(STAFF_ROLE_ICON[cand.role], 22) + '</span>' +
+        '<div class="grow"><h3>' + esc(cand.name) + '</h3><p class="small muted">' + esc(role.name) + ' • ' +
+        cand.age + ' thn • ' + esc(cand.nat || 'Indonesia') + '</p></div>' + ratingBadge(cand.rating) + '</div>' +
+        '<div class="staff-meta"><span>' + (cand.fromClub ? ic('building', 15) + ' ' + esc(cand.fromClub) : ic('tag', 15) + ' Bebas (tanpa klub)') + '</span>' +
+        '<span>reputasi ' + (cand.reputation || cand.rating) + ' • pengalaman ' + (cand.experience || 0) + ' thn</span></div>' +
+        staffSkillBars(cand, cand.role) +
+        '<p class="small">Menggantikan <b>' + esc(cur.name) + '</b> (rating ' + cur.rating + ') ' +
+        '<span class="' + (delta > 0 ? 'good' : delta < 0 ? 'bad' : 'muted') + '">(' + (delta > 0 ? '+' : '') + delta + ' rating)</span></p>' +
+        '<div class="staff-cost"><span>Gaji minta<b>' + MG.fmtRp(cand.wage) + '/bln</b></span>' +
+        '<span>Pesangon lama<b>' + MG.fmtRp(quote.severance) + '</b></span>' +
+        '<span>Kompensasi<b>' + (quote.compFee ? MG.fmtRp(quote.compFee) : '—') + '</b></span>' +
+        '<span>Total awal<b>' + MG.fmtRp(quote.total) + '</b></span></div>' +
+        (!quote.willAccept
+          ? '<p class="small bad">' + ic('ban', 15) + ' Kemungkinan menolak: level klub terlalu jauh di bawah ratingnya.</p>'
+          : !quote.affordable
+            ? '<p class="small bad">' + ic('alert', 15) + ' Saldo tidak cukup untuk biaya awal.</p>'
+            : '<p class="small good">' + ic('check', 15) + ' Bersedia bergabung. Kontrak ' + cand.contract + ' musim.</p>') +
+        '<button class="btn small" data-act="hire-staff-confirm" data-id="' + cand.id + '">Rekrut ' + esc(cand.name.split(' ')[0]) + '</button>' +
+        '</article>';
+    }).join('') + '</div>';
+    return html;
+  }
+  function viewStaff() {
+    if (MG.ensureStaffMarket) MG.ensureStaffMarket(state);
+    var fx = MG.staffEffects(state);
+    return staffTabsHtml() + (staffTab === 'market' ? viewStaffMarket() : viewStaffMine(fx));
+  }
+  function hireStaffModal(candId) {
+    var cand = (state.staffMarket || []).find(function (s) { return s.id === candId; });
+    if (!cand) { toast('Kandidat tidak ditemukan.', true); return; }
+    var role = MG.STAFF_ROLES.find(function (r) { return r.key === cand.role; });
+    var q = MG.staffHireQuote(state, cand);
+    modal = {
+      title: 'Rekrut ' + cand.name + '?',
+      html: '<p><b>' + esc(cand.name) + '</b> (rating ' + cand.rating + ', ' + cand.age + ' thn, ' +
+        esc(cand.nat || 'Indonesia') + ') menjadi <b>' + esc(role.name) + '</b> menggantikan <b>' +
+        esc(q.old ? q.old.name : '-') + '</b> (rating ' + (q.old ? q.old.rating : '-') + ').</p>' +
+        '<div class="staff-cost"><span>Gaji baru<b>' + MG.fmtRp(cand.wage) + '/bln</b></span>' +
+        '<span>Selisih gaji<b>' + (q.wageDelta >= 0 ? '+' : '') + MG.fmtRp(q.wageDelta) + '/bln</b></span>' +
+        '<span>Pesangon ' + esc(q.old ? q.old.name : 'staff lama') + '<b>' + MG.fmtRp(q.severance) + '</b></span>' +
+        '<span>Kompensasi' + (cand.fromClub ? ' ke ' + esc(cand.fromClub) : '') + '<b>' +
+        (q.compFee ? MG.fmtRp(q.compFee) : '— (bebas)') + '</b></span>' +
+        '<span>Total dibayar sekarang<b>' + MG.fmtRp(q.total) + '</b></span>' +
+        '<span>Saldo sesudahnya<b>' + MG.fmtRp(state.balance - q.total) + '</b></span></div>' +
+        '<p class="small muted">Kontrak ' + cand.contract + ' musim. Efek staff baru langsung berlaku ' +
+        'ke latihan/scout/komersial/akademi sesuai perannya, dan gajinya masuk proyeksi Keuangan.</p>' +
+        (!q.willAccept ? '<p class="small bad">' + esc(q.reason) + '</p>' : '') +
+        (!q.affordable ? '<p class="small bad">Saldo tidak cukup untuk total biaya awal.</p>' : ''),
+      footer: '<button class="btn secondary" data-act="close-modal">Batal</button>' +
+        '<button class="btn" data-act="hire-staff" data-id="' + cand.id + '">Ya, Rekrut</button>'
+    };
   }
 
   // ---------- Transfer lanjutan V2.5.1 ----------
@@ -1913,7 +2063,9 @@
         '<div class="listrow"><div class="grow">Pemasukan estimasi (komersial ' + MG.fmtRp(proj.commercialMonthly) +
         ' + hak siar ' + MG.fmtRp(proj.tvMonthly) + ' + tiket ' + MG.fmtRp(proj.ticketMonthly) +
         ' + merch ' + MG.fmtRp(proj.merchMonthly) + ')</div><b class="good">+' + MG.fmtRp(proj.incomeMonthly) + '</b></div>' +
-        '<div class="listrow"><div class="grow">Pengeluaran (gaji ' + MG.fmtRp(proj.wages) + ' + operasional ' + MG.fmtRp(proj.ops) +
+        '<div class="listrow"><div class="grow">Pengeluaran (gaji pemain+staff ' + MG.fmtRp(proj.wages) +
+        (proj.staffWages ? ' termasuk staff ' + MG.fmtRp(proj.staffWages) : '') +
+        ' + operasional ' + MG.fmtRp(proj.ops) +
         (proj.academyMonthly ? ' + akademi U19/U23 ' + MG.fmtRp(proj.academyMonthly) : '') +
         (proj.transferMonthlyReserve ? ' + cadangan cicilan/bonus transfer ' + MG.fmtRp(proj.transferMonthlyReserve) : '') + ')</div>' +
         '<b class="bad">-' + MG.fmtRp(proj.expenseMonthly) + '</b></div>' +
@@ -3293,9 +3445,21 @@
     else if (act === 'save-training') {
       state.trainingFocus = document.getElementById('training-focus').value;
       save(); render(); toast('Fokus latihan disimpan.');
-    } else if (act === 'hire-staff') {
+    } else if (act === 'staff-tab') { staffTab = id; render(); }
+    else if (act === 'staff-focus') {
+      var parts = String(id).split(':');
+      var fr = MG.setStaffFocus(state, parts[0], parts[1]);
+      if (fr.ok) save();
+      render(); toast(fr.msg, !fr.ok);
+    } else if (act === 'staff-market-role') {
+      staffTab = 'market'; staffMarketRole = id; staffMarketQ = ''; render();
+    } else if (act === 'staff-market-search') {
+      staffMarketQ = ((document.getElementById('staff-market-q') || {}).value || '').trim();
+      render();
+    } else if (act === 'hire-staff-confirm') { hireStaffModal(id); render(); }
+    else if (act === 'hire-staff') {
       var r = MG.hireStaff(state, id);
-      if (r.ok) save();
+      if (r.ok) { modal = null; save(); }
       render(); toast(r.msg, !r.ok);
     } else if (act === 'buy') { buyModal(el.getAttribute('data-club'), id); render(); }
     else if (act === 'confirm-buy') {
@@ -3472,6 +3636,8 @@
       return;
     }
     if (ev.target.id === 'scout-scope') { scoutScope = ev.target.value; render(); return; }
+    if (ev.target.id === 'staff-market-role') { staffMarketRole = ev.target.value; render(); return; }
+    if (ev.target.id === 'staff-market-sort') { staffMarketSort = ev.target.value; render(); return; }
     var sel = ev.target.closest('[data-lineup]');
     if (!sel || !state) return;
     state.lineupOverride[sel.getAttribute('data-lineup')] = sel.value;

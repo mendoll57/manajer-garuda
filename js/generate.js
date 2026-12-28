@@ -225,11 +225,37 @@
     });
     return team;
   };
-  // Pasar staff: 3 kandidat per peran.
-  MG.makeStaffMarket = function (rng, nextId, financeScale) {
+  // V2.8.3 marketplace staff: kandidat menyesuaikan level klub user.
+  // Klub kecil mayoritas ditawari staff selevelnya (bukan elite murah);
+  // 1 dari 4 kandidat per peran boleh di atas level klub, tapi gajinya
+  // mengikuti rating dan staff elite bisa menolak klub yang terlalu kecil
+  // (lihat MG.staffHireQuote). Kandidat punya kebangsaan, klub asal atau
+  // status bebas, dan kompensasi bila masih terikat klub lain.
+  MG.STAFF_NATIONS = ['Indonesia','Indonesia','Indonesia','Malaysia','Thailand','Vietnam',
+    'Jepang','Korea Selatan','Australia','Belanda','Jerman','Spanyol','Portugal','Brasil','Argentina'];
+  MG.makeStaffMarket = function (rng, nextId, financeScale, opts) {
+    opts = opts || {};
+    var clubStrength = opts.clubStrength || 68;
+    var clubNames = (opts.clubNames || []).filter(Boolean);
     var list = [];
     MG.STAFF_ROLES.forEach(function (r) {
-      for (var i = 0; i < 3; i++) list.push(MG.makeStaff(rng, r.key, rng.range(52, 84), nextId, financeScale));
+      for (var i = 0; i < 4; i++) {
+        // 3 kandidat selevel klub (±9), 1 kandidat ambisius di atas level.
+        var quality = i === 3
+          ? clubStrength + rng.range(6, 20)
+          : clubStrength + rng.range(-12, 7);
+        var cand = MG.makeStaff(rng, r.key, clamp(quality, 42, 90), nextId, financeScale);
+        cand.nat = rng.pick(MG.STAFF_NATIONS);
+        if (clubNames.length && rng.chance(0.55)) {
+          cand.fromClub = rng.pick(clubNames);
+          // Kompensasi ke klub asal: 2-6 bulan gaji, staff elite lebih mahal.
+          cand.compFee = Math.round(cand.wage * rng.int(2, 6) / 1e6) * 1e6;
+        } else {
+          cand.fromClub = null;
+          cand.compFee = 0;
+        }
+        list.push(cand);
+      }
     });
     return list;
   };

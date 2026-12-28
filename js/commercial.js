@@ -811,7 +811,8 @@
     if (transferFin.receivablesDueNextSeason > 0) suggestions.push('Piutang cicilan transfer ' +
       MG.fmtRp(transferFin.receivablesDueNextSeason) + ' masuk musim depan.');
     return {
-      wages: wages, ops: ops, academyMonthly: academy.total,
+      wages: wages, staffWages: MG.staffWageTotal ? MG.staffWageTotal(state) : 0,
+      ops: ops, academyMonthly: academy.total,
       academyWages: academy.wages, academyOps: academy.ops,
       academySponsorCover: academy.sponsorCover, merchMonthly: merchMonthly,
       commercialMonthly: commercialMonthly, tvMonthly: tvMonthly,
