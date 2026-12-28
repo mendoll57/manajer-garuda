@@ -145,8 +145,7 @@
   function feedbackSettingsHtml() {
     var s = MG.ensureFeedbackSettings ? MG.ensureFeedbackSettings(state) : { sound: true, vibration: true };
     return '<div class="card feedback-card"><h2>' + ic('settings',20) + ' Suara &amp; Getaran</h2>' +
-      '<p class="small muted mb">Bunyi gol tim Anda, peluit akhir laga, dan getaran di perangkat yang mendukung. ' +
-      'Suara baru aktif setelah Anda menyentuh/mengklik layar. Mode gerak dikurangi (prefers-reduced-motion) mematikan getaran dan animasi.</p>' +
+      '<p class="small muted mb">Bunyi gol, peluit akhir, dan getaran (bila perangkat mendukung).</p>' +
       '<div class="flex">' +
       '<button class="btn secondary" data-act="toggle-sound" aria-pressed="' + s.sound + '">Suara: ' + (s.sound ? 'Nyala' : 'Mute') + '</button>' +
       '<button class="btn secondary" data-act="toggle-vibration" aria-pressed="' + s.vibration + '">Getaran: ' + (s.vibration ? 'Nyala' : 'Mati') + '</button>' +
@@ -154,6 +153,48 @@
   }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // V2.9.0: TIDAK ada form angka mentah. Semua nilai angka dipilih lewat
+  // rectangle nilai terformat + button stepper persen / preset. Nilai
+  // disimpan di input hidden (tidak pernah diketik user).
+  var valMeta = {};
+  function valFmt(v, format) {
+    return format === 'rp' ? MG.fmtRp(v) : format === 'num' ? MG.fmtNum(v) : String(Math.round(v));
+  }
+  function valBox(id, label, value, opts) {
+    opts = opts || {};
+    var format = opts.format || 'rp';
+    value = Number(value) || 0;
+    valMeta[id] = { min: opts.min != null ? opts.min : 0,
+      max: opts.max != null ? opts.max : Infinity,
+      round: opts.round || (format === 'rp' ? 1000000 : 1), format: format,
+      base: opts.base || value || (format === 'rp' ? 1000000000 : 1) };
+    var steps = opts.steps != null ? opts.steps
+      : (format === 'rp' ? [-25, -10, -5, 5, 10, 25] : [-5, -1, 1, 5]);
+    var stepBtns = steps.map(function (st) {
+      var lbl = format === 'rp' ? (st > 0 ? '+' : '') + st + '%'
+        : (st > 0 ? '+' : '') + (Math.abs(st) >= 1000 ? MG.fmtNum(st) : st);
+      return '<button type="button" class="btn secondary val-step-btn" data-act="val-step" data-id="' +
+        id + '" data-step="' + st + '">' + lbl + '</button>';
+    }).join('');
+    var presetBtns = (opts.presets || []).map(function (pr) {
+      return '<button type="button" class="btn secondary val-preset-btn' +
+        (Number(pr[0]) === value ? ' active' : '') + '" data-act="val-preset" data-id="' + id +
+        '" data-val="' + pr[0] + '">' + esc(pr[1]) + '</button>';
+    }).join('');
+    return '<div class="valfield"><label>' + label + '</label>' +
+      '<div class="valrect"><b id="valdisp-' + id + '">' + valFmt(value, format) + '</b>' +
+      (opts.hint ? '<span class="small muted">' + opts.hint + '</span>' : '') + '</div>' +
+      '<input type="hidden" id="' + id + '" value="' + value + '">' +
+      (stepBtns ? '<div class="valsteps">' + stepBtns + '</div>' : '') +
+      (presetBtns ? '<div class="valsteps valpresets">' + presetBtns + '</div>' : '') + '</div>';
+  }
+  function ticketBox(id, label, price) {
+    var tiers = [0.5, 0.75, 1, 1.25, 1.5, 2].map(function (m) {
+      return Math.max(5000, Math.round(price * m / 5000) * 5000);
+    }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+    return valBox(id, label, price, { steps: [], round: 5000, min: 5000,
+      presets: tiers.map(function (v) { return [v, MG.fmtRp(v)]; }) });
+  }
   function club(id) { return MG.clubData(id); }
   function ic(name, size) { return MG.icon ? MG.icon(name, size || 20) : ''; }
   function badge(id, size) {
@@ -687,16 +728,22 @@
         '<button class="btn" data-act="new-game">Mulai Karier Baru</button></div>';
     }
     if (state.seasonOver && state.seasonSummary) html += seasonSummaryHtml();
-    html += '<div class="card"><div class="flex">' + badge(c.id, 52) + '<div class="grow"><h2 style="margin:0">' + esc(c.name) + '</h2>' +
-      '<div class="small muted">' + esc(c.stadium) + ' • ' + MG.fmtNum(c.cap) + ' • Manajer: ' + esc(state.manager) + '</div></div></div>' +
+    html += '<div class="card home-hero"><div class="flex">' + badge(c.id, 52) + '<div class="grow"><h2 style="margin:0">' + esc(c.name) + '</h2>' +
+      '<div class="small muted">' + esc(c.stadium) + ' • Manajer: ' + esc(state.manager) + '</div></div></div>' +
       '<div class="mt">' + kpi([
         ['Dana', MG.fmtRp(state.balance)],
-        ['Posisi Liga', userPos() + ' / ' + state.leagueIds.length, 'Target dewan: ' + state.board.targetPos],
+        ['Posisi', userPos() + ' / ' + state.leagueIds.length, 'Target: ' + state.board.targetPos],
         ['Dewan', Math.round(state.confidence) + '%', state.warnings ? 'Peringatan ke-' + state.warnings : 'Aman'],
-        ['Gaji / Bulan', MG.fmtRp(MG.monthlyWageBill(state, state.userClubId)), 'Anggaran ' + MG.fmtRp(state.board.wageBudget)]
+        ['Gaji / Bulan', MG.fmtRp(MG.monthlyWageBill(state, state.userClubId))]
       ]) + '</div>' +
-      '<div class="meter"><i class="' + (state.confidence < 30 ? 'low' : state.confidence < 55 ? 'mid' : '') + '" style="width:' + state.confidence + '%"></i></div></div>' +
-      attentionHtml() + pressCardHtml() + transferWindowBannerHtml() + managerCardHtml();
+      '<div class="quick-actions">' +
+      [['taktik', 'Taktik'], ['skuat', 'Skuat'], ['transfer', 'Transfer'], ['keuangan', 'Keuangan']]
+        .map(function (q) {
+          return '<button class="btn secondary" data-act="nav" data-id="' + q[0] + '">' + q[1] + '</button>';
+        }).join('') + '</div>' +
+      '<p class="small muted mt home-guide"><b>Langkah berikutnya:</b> 1) cek Perlu Perhatian, ' +
+      '2) atur Taktik, 3) tekan <b>Main Laga</b>.</p></div>' +
+      attentionHtml() + pressCardHtml() + transferWindowBannerHtml();
 
     if (md) {
       html += '<div class="card"><h2>Laga Berikutnya</h2><p><b>' + esc(md.label) + '</b></p>' + matchModeHtml();
@@ -709,11 +756,11 @@
           '<button class="btn mt" data-act="play">' + ic('play', 18) + ' Main Laga Sekarang</button>' +
           '<div class="formrow"><span>' + esc(club(m.homeId).short) + ' ' + formChips(m.homeId) + '</span><span>' + formChips(m.awayId) + ' ' + esc(club(m.awayId).short) + '</span></div>' +
           h2hHtml(oppId) + envCardHtml() +
-          '<p class="small muted mt">Analis Data (rating ' + fx.analyst + '): lawan berkekuatan ' + opp.strength + ', Elo ' + Math.round(state.clubs[oppId].elo) +
-          (opp.island !== c.island ? ', perjalanan antarpulau akan menguras stamina tim tamu.' : '.') +
-          ' Jendela transfer ' + (MG.transferWindowOpen(state) ? '<b class="good">TERBUKA</b>' : '<b class="warn">tutup</b>') + '.</p>';
+          '<p class="small muted mt">Lawan: kekuatan ' + opp.strength + ' • Elo ' + Math.round(state.clubs[oppId].elo) +
+          (opp.island !== c.island ? ' • perjalanan antarpulau' : '') +
+          ' • Transfer ' + (MG.transferWindowOpen(state) ? '<b class="good">terbuka</b>' : '<b class="warn">tutup</b>') + '</p>';
       } else {
-        html += '<p class="muted mt">Tim Anda tidak bermain di babak ini (sudah gugur / belum lolos). Tekan Main Laga untuk melanjutkan kalender.</p>';
+        html += '<p class="muted mt">Tim Anda tidak main di babak ini. Tekan Main Laga untuk lanjut kalender.</p>';
       }
       html += '</div>';
     }
@@ -728,9 +775,10 @@
       '• Gaji ≤ ' + MG.fmtRp(state.board.wageBudget) + '/bulan (sekarang ' + MG.fmtRp(MG.monthlyWageBill(state, state.userClubId)) + ')<br>' +
       '• Menit pemain U-21: <b>' + state.youthMinutes + ' / ' + state.board.youthTarget + '</b> menit</p></div></div>';
 
+    html += managerCardHtml();
     html += '<div class="card"><h2>' + ic('news',20) + ' Berita Terbaru</h2>' +
-      (state.news.length ? state.news.slice(0, 3).map(function (n) { return newsHtml(n, true); }).join('') : emptyState('news', 'Belum ada berita', 'Hasil laga dan kabar klub akan muncul di sini.')) +
-      '<button class="btn secondary small mt" data-act="nav" data-id="berita">Semua berita</button></div>';
+      (state.news.length ? state.news.slice(0, 2).map(function (n) { return newsHtml(n, true); }).join('') : emptyState('news', 'Belum ada berita', 'Hasil laga dan kabar klub akan muncul di sini.')) +
+      '<button class="btn secondary mt" data-act="nav" data-id="berita">Semua berita</button></div>';
     html += feedbackSettingsHtml();
     html += '<div class="card"><h2>' + ic('save',20) + ' Save</h2><p class="small muted mb">Otomatis tersimpan di slot ' + activeSlot +
       ' setiap aksi. Seed dunia: ' + esc(state.seed) + '.</p>' +
@@ -790,8 +838,7 @@
       ['Anggaran Gaji', MG.fmtRp(state.board.wageBudget) + '/bln', 'Sekarang ' + MG.fmtRp(MG.monthlyWageBill(state, state.userClubId)) + '/bln']
     ]) + '<div class="meter mt"><i class="' + (state.confidence < 30 ? 'low' : state.confidence < 55 ? 'mid' : '') +
       '" style="width:' + Math.round(state.confidence) + '%"></i></div>' +
-      '<p class="small muted mt">Menang melawan tim kuat menaikkan kepercayaan lebih banyak; kalah dari tim kuat turun lebih sedikit. ' +
-      'Posisi vs target dievaluasi berkala, bukan dihukum tiap pekan.</p>' +
+      '<p class="small muted mt">Hasil vs tim kuat berbobot lebih besar. Posisi dievaluasi berkala.</p>' +
       (confLog.length ? '<h3>Perubahan Terakhir</h3>' + confLog.map(function (entry) {
         return '<div class="listrow"><div class="grow">' + esc(entry.reason) +
           '<div class="small muted">Musim ' + entry.season + ' • pekan ' + entry.md + ' • total ' + entry.total + '%</div></div>' +
@@ -817,8 +864,10 @@
       ]) + '</div>' +
       (state.gameMode === 'sandbox'
         ? '<h3>Mode Sandbox</h3><p class="small muted">Tidak bisa dipecat, Editor Data bebas, dana bisa ditambah kapan saja.</p>' +
-          '<div class="flex mt"><input id="sandbox-amount" type="number" value="50000000000" step="1000000000" class="grow">' +
-          '<button class="btn gold" style="width:auto" data-act="sandbox-funds">Tambah Dana</button></div>'
+          valBox('sandbox-amount', 'Jumlah dana tambahan', 50000000000, { steps: [],
+            presets: [1e10, 2.5e10, 5e10, 1e11, 2.5e11, 5e11].map(function (v) {
+              return [v, MG.fmtRp(v)]; }) }) +
+          '<button class="btn gold mt" data-act="sandbox-funds">Tambah Dana</button>'
         : '') +
       '</div>';
     if (state.gameMode === 'story') {
@@ -831,7 +880,7 @@
       }).join('') + (ch ? '' : '<p class="good mt">Semua bab selesai. Anda legenda hidup, bos.</p>') + '</div>';
     }
     html += '<div class="card"><h2>' + ic('briefcase',20) + ' Tawaran Kerja</h2>' +
-      '<p class="small muted mb">Kualitas tawaran mengikuti rating manajer Anda (' + Math.round(p.rating) + '). Menerima tawaran memindahkan Anda ke klub itu dengan kalender dan dewan baru; riwayat dan rating tetap terbawa.</p>' +
+      '<p class="small muted mb">Kualitas tawaran mengikuti rating Anda (' + Math.round(p.rating) + '). Pindah klub = kalender & dewan baru, rating terbawa.</p>' +
       offersHtml() + '</div>';
     html += '<div class="card"><h2>Riwayat Karier</h2>' +
       (p.history.length ? p.history.map(function (h) {
@@ -1717,8 +1766,7 @@
     if (!info.open && !info.nearDeadline) return '';
     return '<div class="card transfer-window' + (info.isDeadlineDay ? ' deadline' : '') + '">' +
       '<h2>' + ic('transfer',20) + ' ' + (info.isDeadlineDay ? 'Deadline Day!' : 'Jendela Transfer') + '</h2>' +
-      '<p class="small">' + esc(info.text) + ' Kalender: Jendela Awal Musim matchday 0–6, ' +
-      'Jendela Paruh Musim matchday 19–24. Negosiasi belum selesai kedaluwarsa saat jendela tutup.</p>' +
+      '<p class="small">' + esc(info.text) + ' Awal Musim MD 0–6 • Paruh Musim MD 19–24.</p>' +
       '<button class="btn secondary small mt" data-act="nav" data-id="transfer">Buka Menu Transfer</button></div>';
   }
   function agentLoyaltyHtml(p) {
@@ -1787,10 +1835,9 @@
         '<button class="btn" data-act="accept-incoming" data-id="' + esc(thread.id) + '">Terima ' +
         MG.fmtRp(currentFee) + '</button>' +
         '<button class="btn secondary" data-act="reject-incoming" data-id="' + esc(thread.id) + '">Tolak</button></div>' +
-        '<label>Harga minta Anda (Rp) untuk counter</label>' +
-        '<div class="negotiation-counter"><input id="counter-' + esc(thread.id) + '" type="number" min="0" step="50000000" value="' +
-        Math.round(currentFee * 1.15) + '">' +
-        '<button class="btn secondary" data-act="counter-incoming" data-id="' + esc(thread.id) + '">Counter Harga</button></div>';
+        valBox('counter-' + thread.id, 'Harga minta Anda untuk counter',
+          Math.round(currentFee * 1.15), { base: currentFee }) +
+        '<button class="btn secondary mt" data-act="counter-incoming" data-id="' + esc(thread.id) + '">Counter Harga</button>';
     } else {
       if (thread.status === 'fee-agreed') {
         html += '<div class="negotiation-actions mt"><button class="btn" data-act="accept-buy-counter" data-id="' +
@@ -1800,10 +1847,9 @@
         html += '<div class="negotiation-actions mt"><button class="btn" data-act="accept-buy-counter" data-id="' +
           esc(thread.id) + '">Terima Counter ' + MG.fmtRp(currentFee) + '</button>' +
           '<button class="btn secondary" data-act="withdraw-negotiation" data-id="' + esc(thread.id) + '">Mundur</button></div>' +
-          '<label>Tawaran balasan Anda (Rp)</label>' +
-          '<div class="negotiation-counter"><input id="counter-' + esc(thread.id) + '" type="number" min="0" step="50000000" value="' +
-          Math.round(currentFee * 0.97) + '">' +
-          '<button class="btn secondary" data-act="counter-buy" data-id="' + esc(thread.id) + '">Balas Tawaran</button></div>';
+          valBox('counter-' + thread.id, 'Tawaran balasan Anda',
+            Math.round(currentFee * 0.97), { base: currentFee }) +
+          '<button class="btn secondary mt" data-act="counter-buy" data-id="' + esc(thread.id) + '">Balas Tawaran</button>';
       }
     }
     return html + '</div>';
@@ -2010,13 +2056,10 @@
       esc(league ? league.name : '') + ' • kekuatan ' + cd.strength + ' • ' +
       esc(MG.dataStatusLabel(cd)) + '</p></div></div>' +
       (info.preview
-        ? '<p class="small muted mt">' + ic('info', 14) + ' Skuad pratinjau: klub ini belum aktif ' +
-          'di save kamu. Nama pemain ' + (info.realData ? 'asli dari data Wikipedia' :
-          'generated berlabel (data asli belum tersedia)') +
-          '; rating/potensi dimodelkan dan samar sampai di-scout. Klub baru masuk save saat kamu ' +
-          'Bid/Pinjam/Shortlist salah satu pemainnya.</p>'
-        : '<p class="small muted mt">' + ic('check', 14) + ' Klub aktif di save kamu — skuad, ' +
-          'kontrak, dan daftar jualnya hidup mengikuti dunia kariermu.</p>') +
+        ? '<p class="small muted mt">' + ic('info', 14) + ' Skuad pratinjau (' +
+          (info.realData ? 'data asli' : 'generated berlabel') +
+          '), rating samar sampai di-scout. Klub masuk save saat Bid/Pinjam/Shortlist.</p>'
+        : '<p class="small muted mt">' + ic('check', 14) + ' Klub aktif di save kamu.</p>') +
       '<label class="grow">Cari pemain<span class="flex"><input id="browse-player-q" class="grow" ' +
       'placeholder="nama atau posisi (GK/DF/MF/FW)..." value="' + esc(browsePlayerQ) + '">' +
       '<button class="btn secondary small" data-act="browse-player-search">Cari</button></span></label></div>';
@@ -2048,10 +2091,8 @@
       return [v, '≤ ' + MG.fmtRp(v)];
     }));
     var html = '<div class="card"><h2>' + ic('tag', 20) + ' Marketplace Pemain</h2>' +
-      '<p class="small muted mb">Pemain dari klub yang sudah aktif di dunia kariermu ' +
-      '(liga/piramida/ASEAN/kontinental dan klub yang pernah kamu aktifkan lewat Jelajahi Negara) ' +
-      'plus bebas transfer. Untuk klub negara lain yang belum aktif, buka lewat Jelajahi Negara. ' +
-      'Rating samar sampai di-scout; status Pinjaman = pemain muda (≤23) atau masuk daftar jual.</p>' +
+      '<p class="small muted mb">Pemain klub aktif di save + bebas transfer. ' +
+      'Rating samar sampai di-scout. Pinjaman = usia ≤23 atau daftar jual.</p>' +
       '<div class="staff-filters market-filters">' +
       '<label class="grow">Cari nama pemain / klub<span class="flex">' +
       '<input id="market-q" class="grow" placeholder="cth. Beckham, Persib..." value="' + esc(f.q) + '">' +
@@ -2063,10 +2104,12 @@
          ['bebas', 'Bebas Transfer'], ['kontrak', 'Kontrak ≤1 musim']], f.status) +
       marketSelect('market-country', 'Negara asal klub', countryOpts, f.countryId) +
       marketSelect('market-league', 'Liga asal', leagueOpts, f.leagueId) +
-      '<label>Umur min<input id="market-age-min" type="number" min="15" max="45" ' +
-      'placeholder="15" value="' + esc(f.ageMin) + '"></label>' +
-      '<label>Umur maks<input id="market-age-max" type="number" min="15" max="45" ' +
-      'placeholder="45" value="' + esc(f.ageMax) + '"></label>' +
+      marketSelect('market-age-min', 'Umur min',
+        [['', 'Bebas']].concat([15, 17, 19, 21, 23, 25, 28, 30].map(function (a) {
+          return [a, a + ' th']; })), f.ageMin) +
+      marketSelect('market-age-max', 'Umur maks',
+        [['', 'Bebas']].concat([19, 21, 23, 25, 28, 30, 33, 45].map(function (a) {
+          return [a, a + ' th']; })), f.ageMax) +
       marketSelect('market-min-rating', 'Rating min',
         [['', 'Bebas'], [65, '65+'], [70, '70+'], [75, '75+'], [80, '80+'], [85, '85+']], f.minRating) +
       marketSelect('market-min-potential', 'Potensi min',
@@ -2285,8 +2328,10 @@
         '<br>Gaji sekarang ' + MG.fmtRp(p.wage) + '/bulan • tuntutan gaji ±' + MG.fmtRp(demand) +
         '/bulan • agen ' + esc(p.agent.name) + ' (' + esc(MG.AGENT_STYLES[p.agent.style].label) +
         ', fee agen ±' + MG.fmtRp(agentFee) + ') • loyalitas ' + p.loyalty + '/100</p>' +
-        '<label>Biaya transfer (Rp)</label><input id="buy-fee" type="number" value="' + suggestedFee + '" step="50000000" min="0">' +
-        '<label>Tawaran gaji per bulan (Rp)</label><input id="buy-wage" type="number" value="' + demand + '" step="5000000" min="0">' +
+        valBox('buy-fee', 'Biaya transfer', suggestedFee, { base: asking || suggestedFee || 1e9,
+          hint: 'harga minta ±' + MG.fmtRp(asking) }) +
+        valBox('buy-wage', 'Tawaran gaji / bulan', demand, { base: demand,
+          hint: 'tuntutan ±' + MG.fmtRp(demand) }) +
         '<label>Durasi kontrak (musim)</label><select id="buy-years"><option>2</option><option selected>3</option><option>4</option><option>5</option></select>' +
         '<h3>Klausul untuk Menurunkan Fee Tunai</h3>' +
         '<div class="grid grid2">' +
@@ -2294,16 +2339,18 @@
         '<option value="0">Tanpa sell-on</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="25">25%</option></select></div>' +
         '<div><label>Cicilan musim depan (%)</label><select id="buy-installment">' +
         '<option value="0">Bayar tunai semua</option><option value="30">30% cicilan</option><option value="50">50% cicilan</option><option value="70">70% cicilan</option></select></div>' +
-        '<div><label>Harga buy-back klub penjual (Rp, 0 = tanpa)</label><input id="buy-buyback" type="number" value="0" step="50000000" min="0"></div>' +
+        '<div>' + valBox('buy-buyback', 'Harga buy-back penjual', 0,
+          { base: suggestedFee || asking || 1e9, hint: 'Rp 0 = tanpa buy-back' }) + '</div>' +
         '<div><label>Masa buy-back (musim)</label><select id="buy-buyback-years">' +
         '<option value="2">2 musim</option><option value="3">3 musim</option><option value="4">4 musim</option></select></div>' +
-        '<div><label>Bonus penampilan: target main</label><input id="buy-bonus-apps" type="number" value="0" step="1" min="0" max="60"></div>' +
-        '<div><label>Bonus gol: target gol</label><input id="buy-bonus-goals" type="number" value="0" step="1" min="0" max="40"></div>' +
-        '</div><label>Nominal bonus performa (Rp)</label><input id="buy-bonus-amount" type="number" value="0" step="50000000" min="0">' +
-        '<p class="small muted mt">Klub penjual bisa menerima, menolak, atau counter-offer (maks 3 putaran). ' +
-        'Sell-on/buy-back/bonus menurunkan fee tunai yang diminta; cicilan meringankan tunai sekarang tetapi ' +
-        'kewajibannya ditagih musim depan dan tampil di proyeksi Keuangan. Setelah fee sepakat, pemain dan agen ' +
-        'tetap bisa menolak bila gaji, loyalitas, atau level klub tidak cocok. Membayar klausul lepas = klub wajib melepas.</p>' +
+        '<div>' + valBox('buy-bonus-apps', 'Bonus: target main', 0,
+          { format: 'int', max: 60, hint: '0 = tanpa bonus' }) + '</div>' +
+        '<div>' + valBox('buy-bonus-goals', 'Bonus: target gol', 0,
+          { format: 'int', max: 40, hint: '0 = tanpa bonus' }) + '</div>' +
+        '</div>' + valBox('buy-bonus-amount', 'Nominal bonus performa', 0,
+          { base: suggestedFee || asking || 1e9 }) +
+        '<p class="small muted mt">Klub bisa terima, tolak, atau counter (maks 3 putaran). ' +
+        'Klausul menurunkan fee tunai; cicilan ditagih musim depan. Bayar klausul lepas = wajib dilepas.</p>' +
         '<button class="btn mt" data-act="confirm-buy" data-club="' + clubId + '" data-id="' + p.id + '">Ajukan Tawaran</button>'
     };
   }
@@ -2318,9 +2365,8 @@
     var html = '';
     if (!state.financeGuideSeen) {
       html += '<div class="card attention"><h2>' + ic('wallet',20) + ' Panduan Keuangan Singkat</h2>' +
-        '<p class="small">Uang masuk dari: <b>slot komersial</b> (sponsor utama, lengan, punggung, apparel, stadion, akademi — dibayar 4 termin/musim), ' +
-        '<b>hak siar</b> 4 termin, <b>tiket</b> per kompetisi, <b>tiket musiman</b> di awal musim, dan <b>merchandise</b>. ' +
-        'Uang keluar terbesar: <b>gaji pemain+staff tiap bulan</b> dan operasional. Isi semua slot komersial di bawah agar tidak minus, bos.</p>' +
+        '<p class="small">Masuk: <b>sponsor, hak siar, tiket, merch</b>. Keluar terbesar: <b>gaji bulanan</b>. ' +
+        'Isi semua slot komersial agar tidak minus.</p>' +
         '<button class="btn secondary small mt" data-act="finance-guide-seen">Paham, tutup panduan</button></div>';
     }
     html += '<div class="card"><h2>' + ic('wallet',20) + ' Keuangan</h2>' + kpi([
@@ -2364,9 +2410,8 @@
 
     // Slot komersial multi-slot.
     html += '<div class="card"><h2>' + ic('shirt',20) + ' Slot Komersial &amp; Sponsor</h2>' +
-      '<p class="small muted">Rating Direktur Komersial: ' + fx.commercial +
-      '. Tiap slot dibayar 4 termin/musim. Negosiasi pakai tombol persen + dropdown paket (tanpa form angka manual), maksimal 130% penawaran awal. ' +
-      'Slot kosong = pemasukan hilang, bos.</p>';
+      '<p class="small muted">Dir. Komersial rating ' + fx.commercial +
+      ' • dibayar 4 termin/musim • nego maks 130%. Slot kosong = pemasukan hilang.</p>';
     if (com && MG.COMMERCIAL_SLOTS) {
       MG.COMMERCIAL_SLOTS.forEach(function (def) {
         var contract = com.slots[def.key];
@@ -2422,12 +2467,12 @@
     var prices = com ? com.ticketPrices : { liga: state.ticketPrice, piala: state.ticketPrice, kontinental: state.ticketPrice };
     var seasonEst = MG.seasonTicketEstimate ? MG.seasonTicketEstimate(state) : null;
     html += '<div class="card"><h2>' + ic('ticket',20) + ' Tiket &amp; Merchandise</h2>' +
-      '<p class="small muted">Stadion ' + esc(c.stadium) + ' kapasitas ' + MG.fmtNum(c.cap) +
-      '. Harga terlalu tinggi menurunkan okupansi; laga piala/Asia boleh premium secukupnya.</p>' +
-      '<div class="grid grid3">' +
-      '<div><label>Tiket Liga (Rp)</label><input id="ticket-liga" type="number" value="' + prices.liga + '" step="5000" min="5000"></div>' +
-      '<div><label>Tiket Piala (Rp)</label><input id="ticket-piala" type="number" value="' + prices.piala + '" step="5000" min="5000"></div>' +
-      '<div><label>Tiket Kontinental Asia/Amerika Selatan (Rp)</label><input id="ticket-kontinental" type="number" value="' + prices.kontinental + '" step="5000" min="5000"></div></div>' +
+      '<p class="small muted">' + esc(c.stadium) + ' • kapasitas ' + MG.fmtNum(c.cap) +
+      '. Terlalu mahal = okupansi turun.</p>' +
+      '<div class="ticket-grid">' +
+      ticketBox('ticket-liga', 'Tiket Liga', prices.liga) +
+      ticketBox('ticket-piala', 'Tiket Piala', prices.piala) +
+      ticketBox('ticket-kontinental', 'Tiket Kontinental', prices.kontinental) + '</div>' +
       '<button class="btn mt" data-act="set-tickets">Simpan Harga Tiket</button>' +
       (com && com.seasonTicket && com.seasonTicket.season === state.season
         ? '<p class="small mt">Tiket musiman musim ini terjual ' + MG.fmtNum(com.seasonTicket.sold) + ' kursi (' + MG.fmtRp(com.seasonTicket.amount) + ').</p>'
@@ -2921,11 +2966,11 @@
   var EDITOR_FIELDS = {
     players: [['name', 'Nama pemain', 'text'], ['pos', 'Posisi (GK/DF/MF/FW/dll)', 'text'],
       ['age', 'Usia 14-45', 'number'], ['rating', 'Rating 30-99', 'number'],
-      ['potential', 'Potensi 30-99', 'number'], ['wage', 'Gaji per bulan (Rp)', 'number'],
-      ['value', 'Nilai pasar (Rp)', 'number'], ['contract', 'Kontrak (musim)', 'number']],
+      ['potential', 'Potensi 30-99', 'number'], ['wage', 'Gaji per bulan', 'number'],
+      ['value', 'Nilai pasar', 'number'], ['contract', 'Kontrak (musim)', 'number']],
     staff: [['name', 'Nama staff', 'text'], ['role', 'Peran (commercial/headcoach/assistant/gkcoach/fitness/physio/scout/academy/analyst/ops)', 'text'],
       ['rating', 'Rating 30-99', 'number'], ['age', 'Usia 20-75', 'number'],
-      ['wage', 'Gaji per bulan (Rp)', 'number']],
+      ['wage', 'Gaji per bulan', 'number']],
     clubs: [['name', 'Nama klub', 'text'], ['short', 'Singkatan maks 5', 'text'],
       ['city', 'Kota', 'text'], ['stadium', 'Stadion', 'text'],
       ['cap', 'Kapasitas 1000-150000', 'number'], ['strength', 'Kekuatan 40-99', 'number'],
@@ -2944,9 +2989,20 @@
   }
   function viewEditor() {
     var editing = editorId ? MG.crud.read(state, editorColl, editorId) : null;
+    var ED_DEFAULTS = { age: 20, rating: 70, potential: 75, wage: 100000000,
+      value: 5000000000, contract: 3, cap: 20000, strength: 65, fan: 5 };
     var fields = EDITOR_FIELDS[editorColl].map(function (f) {
       var val = editing ? editing[f[0]] : '';
-      return '<label>' + f[1] + '</label><input id="ed-' + f[0] + '" type="' + f[2] + '" value="' + esc(val == null ? '' : val) + '">';
+      if (f[2] !== 'number')
+        return '<label>' + f[1] + '</label><input id="ed-' + f[0] + '" value="' + esc(val == null ? '' : val) + '">';
+      var num = val === '' || val == null ? (ED_DEFAULTS[f[0]] || 0) : Number(val);
+      var money = f[0] === 'wage' || f[0] === 'value';
+      var opts = money ? { base: num || 1e9 }
+        : f[0] === 'cap' ? { format: 'num', min: 1000, max: 150000, steps: [-10000, -1000, 1000, 10000] }
+        : f[0] === 'fan' ? { format: 'int', min: 1, max: 10, steps: [-1, 1] }
+        : f[0] === 'contract' ? { format: 'int', min: 0, max: 6, steps: [-1, 1] }
+        : { format: 'int', min: 14, max: 99 };
+      return valBox('ed-' + f[0], f[1], num, opts);
     }).join('');
     var clubSelect = '';
     if (!editing && editorColl === 'players') {
@@ -2966,9 +3022,7 @@
         '<button class="btn secondary small" data-act="editor-edit" data-id="' + r.id + '">Edit</button></div>';
     }).join('');
     return '<div class="card"><h2>' + ic('settings',20) + ' Editor Data (CRUD)</h2>' +
-      '<p class="small muted mb">Buat, baca, ubah, hapus data dengan validasi skema. Safeguard: skuat utama minimal 14 pemain, ' +
-      'staff inti tidak bisa dihapus tanpa pengganti, klub liga tidak bisa dihapus (hanya override metadata yang bisa direset). ' +
-      'Perubahan tersimpan ke slot aktif.</p>' +
+      '<p class="small muted mb">Ubah data dengan validasi. Skuat min. 14 pemain; klub liga tidak bisa dihapus.</p>' +
       '<div class="flex">' + [['players', 'Pemain'], ['staff', 'Staff'], ['clubs', 'Klub']].map(function (c) {
         return '<button class="btn small ' + (editorColl === c[0] ? '' : 'secondary') + '" data-act="editor-coll" data-id="' + c[0] + '">' + c[1] + '</button>';
       }).join('') + '</div></div>' +
@@ -2987,26 +3041,25 @@
   function viewBerita() {
     if (MG.initWorld) MG.initWorld(state);
     var unread = MG.newsUnreadCount(state);
-    var chips = NEWS_FILTERS.map(function (f) {
-      var count = f[0] === 'semua' ? state.news.length
-        : MG.filterNews(state, f[0]).length;
-      var un = MG.filterNews(state, f[0]).filter(function (n) { return !n.read; }).length;
-      return '<button class="chip' + (newsFilter === f[0] ? ' active' : '') +
-        '" data-act="news-filter" data-id="' + f[0] + '">' + f[1] +
-        ' <span class="chip-count">' + count + (un ? ' • ' + un + ' baru' : '') + '</span></button>';
-    }).join('');
+    var filterSelect = '<label class="news-filter-label">Kategori<select id="news-filter-sel">' +
+      NEWS_FILTERS.map(function (f) {
+        var count = f[0] === 'semua' ? state.news.length : MG.filterNews(state, f[0]).length;
+        var un = MG.filterNews(state, f[0]).filter(function (n) { return !n.read; }).length;
+        return '<option value="' + f[0] + '"' + (newsFilter === f[0] ? ' selected' : '') + '>' +
+          f[1] + ' (' + count + (un ? ' • ' + un + ' baru' : '') + ')</option>';
+      }).join('') + '</select></label>';
     var list = MG.filterNews(state, newsFilter);
     var html = '<div class="card"><div class="flex"><h2 class="grow modal-title">' + ic('news',20) +
       ' Berita &amp; Notifikasi' + (unread ? ' <span class="badge gold">' + unread + ' belum dibaca</span>' : '') + '</h2>' +
       (unread ? '<button class="btn secondary small" data-act="news-read-all">Tandai semua dibaca</button>' : '') + '</div>' +
-      '<div class="chiprow">' + chips + '</div>' +
+      '<div class="news-filter-row">' + filterSelect + '</div>' +
       (list.length ? list.map(function (n) { return newsHtml(n); }).join('')
         : emptyState('news', 'Tidak ada berita di filter ini',
             'Berita hasil, transfer, dewan, scout, dan dunia akan masuk ke sini. Coba filter Semua.')) +
       '</div>';
     if (newsFilter === 'dunia' || newsFilter === 'semua') {
       html += '<div class="card"><h2>' + ic('globe',20) + ' Dunia Sepak Bola (Simulasi Latar)</h2>' +
-        '<p class="small muted mb">Liga lain terus berjalan: koefisien berubah tiap pekan. Pemimpin liga adalah representasi latar, bukan database lengkap.</p>' +
+        '<p class="small muted mb">Pemimpin liga lain (simulasi latar).</p>' +
         state.worldLeagues.map(function (l) {
           return '<div class="listrow"><div class="grow"><b>' + esc(l.name) +
             '</b> <span class="small muted">' + esc(l.country) + ' • pemimpin: ' + esc(l.leader) + '</span></div>' +
@@ -3043,7 +3096,7 @@
       }).join('') + '</select></div>';
     }
     return '<div class="card"><h2>' + ic('target', 20) + ' Eksekutor Bola Mati</h2>' +
-      '<p class="small muted mb">Eksekutor terpilih benar-benar mengambil penalti/tendangan bebas dan mengirim sepak pojok di simulasi; skill-nya menggeser peluang gol (xG). Default: skill terbaik di skuat.</p>' +
+      '<p class="small muted mb">Skill eksekutor menggeser peluang gol. Default: skill terbaik.</p>' +
       '<div class="grid grid2">' +
       takerSel('sp-penalty', 'Penalti', 'penalty') +
       takerSel('sp-freekick', 'Tendangan Bebas', 'freekick') +
@@ -3393,6 +3446,28 @@
       render(); toast(sr.msg, !sr.ok);
     }
     else if (act === 'nav-more') { modal = { title: 'Menu Lainnya', html: moreSheetHtml() }; render(); }
+    else if (act === 'val-step' || act === 'val-preset') {
+      var vInput = document.getElementById(id);
+      var vMeta = valMeta[id];
+      if (vInput && vMeta) {
+        var cur = Number(vInput.value) || 0;
+        var next;
+        if (act === 'val-preset') next = Number(el.getAttribute('data-val')) || 0;
+        else if (vMeta.format === 'rp') {
+          var pct = Number(el.getAttribute('data-step')) || 0;
+          next = cur > 0 ? cur * (1 + pct / 100)
+            : (pct > 0 ? vMeta.base * pct / 100 : 0);
+        } else next = cur + (Number(el.getAttribute('data-step')) || 0);
+        next = Math.round(next / vMeta.round) * vMeta.round;
+        next = Math.max(vMeta.min, Math.min(vMeta.max, next));
+        vInput.value = next;
+        var disp = document.getElementById('valdisp-' + id);
+        if (disp) disp.textContent = valFmt(next, vMeta.format);
+        Array.prototype.forEach.call(
+          document.querySelectorAll('[data-act="val-preset"][data-id="' + id + '"]'),
+          function (b) { b.classList.toggle('active', Number(b.getAttribute('data-val')) === next); });
+      }
+    }
     else if (act === 'news-filter') { newsFilter = id; render(); }
     else if (act === 'news-read-all') { MG.markAllNewsRead(state); save(); render(); }
     else if (act === 'news-open') {
@@ -3950,6 +4025,7 @@
       importSaveFile(ev.target.files && ev.target.files[0]);
       return;
     }
+    if (ev.target.id === 'news-filter-sel') { newsFilter = ev.target.value; render(); return; }
     if (ev.target.id === 'scout-scope') { scoutScope = ev.target.value; render(); return; }
     if (/^market-(pos|status|country|league|min-rating|min-potential|max-value|sort|age-min|age-max)$/.test(ev.target.id || '')) {
       readMarketFilterInputs(); render(); return;
