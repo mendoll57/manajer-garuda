@@ -195,7 +195,7 @@
       }).join('') + '</nav>' +
       '<div class="wrap">' + content + '</div>';
     if (modal) {
-      html += '<div class="modal-bg" data-act="close-modal-bg"><div class="modal" onclick="event.stopPropagation()">' +
+      html += '<div class="modal-bg" data-act="close-modal-bg"><div class="modal">' +
         '<div class="flex"><h2 class="grow" style="margin:0">' + esc(modal.title) + '</h2>' +
         '<button class="btn secondary small" data-act="close-modal" aria-label="Tutup">' + ic('close', 18) + '</button></div><div class="mt">' + modal.html + '</div></div></div>';
     }
