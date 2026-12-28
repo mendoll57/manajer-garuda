@@ -158,3 +158,33 @@ input[type=file]{min-height:44px}
   .playbtn{padding:8px 10px}
   .kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* ---- V2.1: live match, mode highlight, heatmap, rating ---- */
+.modegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,44%),1fr));gap:8px}
+.modegrid .btn{min-height:44px}
+.liveclock{font-size:18px;font-weight:800;color:var(--accent)}
+.live-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.live-controls .btn{flex:1 1 120px;width:auto;min-height:44px}
+.live-controls .btn.small{flex:0 1 64px}
+.live-feed{max-height:420px;overflow:auto}
+.event.goal{font-weight:700}
+.event.penalty .min,.event.red .min{color:var(--danger)}
+.event.yellow .min{color:var(--warn)}
+.event.momentum,.event.kickoff,.event.halftime,.event.fulltime{color:var(--muted)}
+.momentum-live{position:relative;height:18px;background:var(--bg2);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:8px 0 4px}
+.momentum-live .momentum-center{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--muted)}
+.momentum-live i{position:absolute;top:0;bottom:0;display:block;transition:width 300ms ease}
+.momentum-live i.home{left:50%;background:var(--accent)}
+.momentum-live i.away{right:50%;background:var(--warn)}
+.heatmap-wrap{margin-top:16px}
+.heatmap{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:520px}
+.heatcell{display:grid;place-items:center;min-height:44px;border-radius:8px;border:1px solid var(--line);font-size:12px;font-weight:800;color:var(--text);
+  background:color-mix(in srgb,var(--accent) calc(var(--heat) * 1%),var(--bg2))}
+@media(max-width:420px){
+  .live-controls .btn{flex-basis:44%}
+  .heatcell{min-height:38px;font-size:11px}
+  .live-feed{max-height:340px}
+}
+@media(min-width:900px){
+  .live-feed{max-height:520px}
+}
