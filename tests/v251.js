@@ -340,10 +340,10 @@ test('ekonomi representatif semusim tetap seimbang dengan transfer lanjutan', ()
 
 test('guard file fase C: script, cache-bust 23, SW v3-20, UI transfer', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(index, /js\/transfer\.js\?v=20261229-30/, 'transfer.js dimuat cache-bust 23');
+  assert.match(index, /js\/transfer\.js\?v=20261229-31/, 'transfer.js dimuat cache-bust 23');
   assert.ok(!index.includes('20261228-14'), 'cache-bust lama bersih');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /manajer-garuda-v3-27/, 'SW v3-20');
+  assert.match(sw, /manajer-garuda-v3-28/, 'SW v3-20');
   assert.match(sw, /js\/transfer\.js/, 'transfer.js di precache SW');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   for (const label of ['Negosiasi Berjalan', 'Klausul &amp; Kewajiban Transfer',

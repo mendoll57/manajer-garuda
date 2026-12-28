@@ -84,10 +84,10 @@ test('PWA standalone: Add to Home Screen tetap tanpa zoom', () => {
 });
 
 test('guard file V2.6.1: cache-bust 23, SW v3-20, tidak ada sisa lama', () => {
-  assert.match(index, /css\/style\.css\?v=20261229-30/, 'CSS cache-bust 23');
-  assert.match(index, /js\/ui\.js\?v=20261229-30/, 'ui.js cache-bust 23');
+  assert.match(index, /css\/style\.css\?v=20261229-31/, 'CSS cache-bust 23');
+  assert.match(index, /js\/ui\.js\?v=20261229-31/, 'ui.js cache-bust 23');
   assert.ok(!/20261228-19/.test(index), 'tidak ada cache-bust lama');
-  assert.match(sw, /manajer-garuda-v3-27/, 'SW v3-20');
+  assert.match(sw, /manajer-garuda-v3-28/, 'SW v3-20');
   const readme = read('README.md');
   assert.match(readme, /V2\.6\.1 \(UX Mobile & Anti-Zoom Safari\)/, 'README seksi V2.6.1');
   assert.match(readme, /pinch-zoom\s+manual ikut terkunci/, 'README jujur soal pinch-zoom');

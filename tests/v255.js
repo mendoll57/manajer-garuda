@@ -1,6 +1,7 @@
 'use strict';
-// Tes V2.5.5 (Fase G, penutup 2.5): drag-and-drop / tap-to-swap pitch
-// taktik (logika swap, aturan kiper, bangku cadangan), toggle suara &
+// Tes V2.5.5 (Fase G, penutup 2.5), disesuaikan V2.9.2: susunan taktik
+// lewat dropdown sesuai posisi tanpa drag-and-drop (logika swap hanya
+// antar posisi yang cocok, aturan kiper, bangku cadangan), toggle suara &
 // getaran tersimpan + keputusan cue (mute, reduced-motion), migrasi save
 // lama, simulasi semusim tanpa regresi, guard file/cache/SW/UI/font.
 // Jalankan: node tests/v255.js
@@ -45,15 +46,18 @@ function slotOf(state, group) {
   return slots.findIndex((s) => MG.positionGroup(s) === group);
 }
 
-test('swap dua slot XI: pemain benar-benar bertukar posisi', () => {
+test('swap dua slot XI yang cocok: pemain bertukar, yang tak cocok ditolak', () => {
   const state = career(2551);
   const before = MG.currentLineup(state).xi.map((e) => e.player.id);
-  const a = slotOf(state, 'DF'), b = slotOf(state, 'FW');
+  const slots = MG.FORMATIONS[state.tactics.formation];
+  const a = slots.indexOf('DMF'), b = slots.indexOf('CMF');
   const res = MG.swapLineupSlots(state, a, b);
   assert.ok(res.ok, res.msg);
   const after = MG.currentLineup(state).xi.map((e) => e.player.id);
-  assert.equal(after[a], before[b], 'slot DF kini diisi pemain FW lama');
-  assert.equal(after[b], before[a], 'slot FW kini diisi pemain DF lama');
+  assert.equal(after[a], before[b], 'slot DMF kini diisi pemain CMF lama');
+  assert.equal(after[b], before[a], 'slot CMF kini diisi pemain DMF lama');
+  // V2.9.2: bek tidak bisa ditukar ke slot penyerang.
+  assert.equal(MG.swapLineupSlots(state, slotOf(state, 'DF'), slotOf(state, 'FW')).ok, false);
   assert.equal(new Set(after).size, 11, 'tidak ada pemain dobel di XI');
   // Tukar balik mengembalikan susunan awal.
   assert.ok(MG.swapLineupSlots(state, a, b).ok);
@@ -86,9 +90,10 @@ test('aturan kiper: GK tidak bisa ke outfield, outfield tidak bisa ke slot GK', 
 test('bangku cadangan masuk XI: penghuni lama keluar, tanpa dobel', () => {
   const state = career(2553);
   const picked = MG.currentLineup(state);
-  const benchPlayer = picked.bench.find((p) => p.pos !== 'GK');
-  assert.ok(benchPlayer, 'ada pemain cadangan outfield');
   const target = slotOf(state, 'MF');
+  const targetSlot = MG.formationSlotsForState(state)[target];
+  const benchPlayer = picked.bench.find((p) => MG.playerFitsSlot(p, targetSlot));
+  assert.ok(benchPlayer, 'ada pemain cadangan yang cocok posisi target');
   const replacedId = picked.xi[target].player.id;
   const res = MG.bringFromBench(state, benchPlayer.id, target);
   assert.ok(res.ok, res.msg);
@@ -98,9 +103,9 @@ test('bangku cadangan masuk XI: penghuni lama keluar, tanpa dobel', () => {
   assert.ok(after.bench.some((p) => p.id === replacedId), 'penghuni lama ada di bangku');
   assert.equal(new Set(after.xi.map((e) => e.player.id)).size, 11);
   // Pemain cedera tidak bisa dibawa masuk.
-  const injured = after.bench.find((p) => p.pos !== 'GK') || benchPlayer;
+  const injured = after.bench.find((p) => MG.playerFitsSlot(p, targetSlot)) || benchPlayer;
   injured.injury = 3;
-  const res2 = MG.bringFromBench(state, injured.id, slotOf(state, 'DF'));
+  const res2 = MG.bringFromBench(state, injured.id, target);
   assert.equal(res2.ok, false, 'pemain cedera ditolak masuk XI');
   assert.match(res2.msg, /cedera/i);
 });
@@ -158,7 +163,7 @@ test('migrasi save lama tanpa settings: default terisi, karier utuh', () => {
 
 test('simulasi semusim setelah swap manual: tidak ada regresi', () => {
   const state = career(2557);
-  assert.ok(MG.swapLineupSlots(state, slotOf(state, 'DF'), slotOf(state, 'MF')).ok);
+  assert.ok(MG.swapLineupSlots(state, MG.FORMATIONS[state.tactics.formation].indexOf('DMF'), MG.FORMATIONS[state.tactics.formation].indexOf('CMF')).ok);
   let guard = 0;
   while (!state.seasonOver && guard++ < 80) MG.playNextMatchday(state);
   assert.ok(state.seasonOver, 'musim selesai');
@@ -167,28 +172,29 @@ test('simulasi semusim setelah swap manual: tidak ada regresi', () => {
   assert.ok(Number.isFinite(state.balance), 'saldo tetap angka valid');
 });
 
-test('guard file fase G: script, cache-bust 23, SW v3-20, UI drag/suara/font', () => {
+test('guard file fase G: script, cache-bust, SW, UI dropdown taktik/suara/font', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8');
   const validate = fs.readFileSync(path.join(root, '.github/workflows/validate.yml'), 'utf8');
-  assert.match(index, /js\/feedback\.js\?v=20261229-30/, 'feedback.js dimuat cache-bust 23');
+  assert.match(index, /js\/feedback\.js\?v=20261229-31/, 'feedback.js dimuat cache-bust 23');
   assert.ok(index.indexOf('js/feedback.js') < index.indexOf('js/ui.js'),
     'feedback.js dimuat sebelum ui.js');
-  assert.match(sw, /manajer-garuda-v3-27/, 'SW v3-20');
+  assert.match(sw, /manajer-garuda-v3-28/, 'SW v3-20');
   assert.match(sw, /js\/feedback\.js/, 'feedback.js masuk precache SW');
   assert.match(validate, /tests\/v255\.js/, 'validate menjalankan v255');
-  assert.match(ui, /data-drag-slot/, 'handle drag slot ada di pitch');
-  assert.match(ui, /data-drag-bench/, 'chip bangku cadangan bisa diseret');
-  assert.match(ui, /pitch-tap/, 'tap-to-swap ada');
-  assert.match(ui, /pointerdown/, 'drag memakai pointer events');
+  assert.ok(!ui.includes('data-drag-slot'), 'V2.9.2: tidak ada drag slot di pitch');
+  assert.ok(!ui.includes('data-drag-bench'), 'V2.9.2: chip cadangan tidak bisa diseret');
+  assert.ok(!ui.includes('pitch-tap'), 'V2.9.2: tidak ada tap-to-swap');
+  assert.match(ui, /data-lineup/, 'dropdown pemain per posisi ada');
+  assert.match(ui, /data-slot-pos/, 'dropdown ubah posisi slot ada');
   assert.match(ui, /AudioContext/, 'suara prosedural WebAudio');
   assert.match(ui, /navigator\.vibrate/, 'getaran navigator.vibrate');
   assert.match(ui, /toggle-sound/, 'toggle mute suara ada');
   assert.match(ui, /toggle-vibration/, 'toggle getaran ada');
-  assert.match(css, /\.drag-ghost/, 'ghost drag terdefinisi');
-  assert.match(css, /touch-action:none/, 'handle sentuh tidak menggeser halaman');
+  assert.match(css, /\.pitch-card/, 'kartu pitch statis terdefinisi');
+  assert.match(css, /\.heatmap-pitch/, 'heatmap visual terdefinisi');
   const small = css.match(/font-size:\s*(\d+(?:\.\d+)?)px/g) || [];
   assert.ok(small.every((m) => parseFloat(m.replace(/[^\d.]/g, ''))  >= 10),
     'tidak ada font <10px di CSS (aturan V2.6.3)');

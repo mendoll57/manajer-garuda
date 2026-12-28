@@ -118,10 +118,10 @@ test('nol form angka mentah tetap berlaku', () => {
   });
 });
 
-test('versi rilis v30 / SW v3-27 / cache-bust 20261229-30', () => {
+test('versi rilis v31 / SW v3-28 / cache-bust 20261229-31', () => {
   const index = read('index.html');
-  assert.ok((index.match(/20261229-30/g) || []).length >= 20);
-  assert.match(read('sw.js'), /manajer-garuda-v3-27/);
+  assert.ok((index.match(/20261229-31/g) || []).length >= 20);
+  assert.match(read('sw.js'), /manajer-garuda-v3-28/);
   assert.match(read('.github/workflows/validate.yml'), /node tests\/v291\.js/);
 });
 
