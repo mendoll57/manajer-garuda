@@ -295,6 +295,34 @@ tersalin). Service worker butuh HTTPS atau localhost.
   `tests/v242.js` (font guard, storage/migrasi, kompaksi, slot
   komersial, tiket/merch, balance ekonomi, confidence).
 
+## Manajer Garuda V2.4.3 (Fase A.1: hotfix kontrak + UI anti-overlap)
+
+- **Kontrak Akan Habis**: seksi khusus di Skuat berisi hanya pemain
+  kontrak ≤1 musim, dengan tombol Perpanjang + Detail. Sekali
+  diperpanjang (+2 musim, gaji +15%) pemain langsung hilang dari daftar
+  dan hitungan strip perhatian Beranda ikut turun; namanya baru muncul
+  lagi saat kontraknya kembali ≤1 musim. Di modal pemain tombol berubah
+  status jelas "Sudah diperpanjang — kontrak X musim" dan perpanjangan
+  ditolak bila kontrak masih aman (>2 musim), jadi tidak bisa klik
+  berulang. Badge "Kontrak habis" di tabel skuat, berita + toast
+  konfirmasi menyebut durasi kontrak baru.
+- **UI anti-overlap**: badge angka Berita kini inline di samping label
+  (tidak lagi melayang menimpa ikon/label nav, termasuk di desktop),
+  toast menjadi bar ramping di tepi bawah di atas nav HP dengan
+  `pointer-events:none` (tidak menutupi KPI/tabel di tengah layar),
+  header modal sticky dengan tombol Tutup selalu terlihat dan isi modal
+  scroll internal, tombol Lanjut laporan laga sticky di dasar modal,
+  topbar tidak lagi sticky agar tidak menutupi konten saat scroll
+  (nav desktop sticky di atas), kolom pertama tabel tidak sticky agar
+  tidak menimpa kolom lain, padding bawah konten aman di atas nav HP.
+- Diaudit dengan audit overlap baru (badge vs label, titik tengah
+  kontrol/teks tertutup elemen lain, modal, konten terakhir vs nav
+  bawah, toast) + screenshot semua layar utama di 320/360/390/1280px,
+  ditambah audit DOM overflow/font lama agar tidak regresi.
+- Cache-bust `20261228-12`, cache SW `manajer-garuda-v3-9`, test baru
+  `tests/v243.js` (kontrak expiring/extend/muncul lagi, guard CSS
+  anti-overlap).
+
 ## Sistem yang jalan
 
 - **Piramida karier Indonesia (branch ekspansi)**: karier dapat dimulai dari 18 klub Super League, 18 Championship, atau 24 peserta Liga Nusantara 2026/27. Tiap tier punya kalender dan skuad AI. Tiga klub promosi/degradasi saat musim berganti; untuk divisi tetangga yang tidak sedang dimainkan, slot pergerakan ditentukan dari kekuatan klub. Sejak V2.4.1 Liga 4 playable pool penuh (59 klub, 4 grup regional); snapshot historis Jatim/Jateng 2025/26 tetap disimpan sebagai arsip.
@@ -433,6 +461,7 @@ pekerjaan bertahap:
 | V2.3 | Logo asli Wikipedia semua klub katalog, bendera negara, divisi kedua Eropa playable (promosi/degradasi, tim B/Jong tidak bisa promosi), pemain asli Wikipedia per liga, fix update service worker | selesai |
 | V2.4 | Liga 4 Indonesia playable, UI/UX redesign (nav 5 tab, perhatian, tokens), Berita inbox berkategori, scouting klub/liga/negara/region/dunia | selesai |
 | V2.4.2 (Fase A) | UI min 16px/anti-overflow, IndexedDB save, rebalance ekonomi, slot komersial multi-slot, dewan adil | selesai |
+| V2.4.3 (Fase A.1) | Hotfix kontrak akan habis + UI anti-overlap (badge inline, toast tepi, modal sticky) | selesai |
 | V2.5.0 (Fase B) | Akademi U19/U23 + kompetisi muda, mentoring, latihan per atribut | berikutnya |
 | V2.5.1 (Fase C) | Transfer lanjutan: counter-offer, sell-on/buy-back, cicilan, agen, deadline day | bertahap |
 | V2.5.2 (Fase D) | Liga Amerika Selatan playable (Brasil & Argentina minimal), region scout terisi | bertahap |
