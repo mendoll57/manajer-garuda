@@ -417,8 +417,8 @@
       '<div class="wrap">' + content + '</div>' +
       '<nav class="nav nav-mobile" aria-label="Navigasi utama">' +
         NAV_PRIMARY.map(function (id) { return navButton(byId[id]); }).join('') +
-        '<button data-act="nav-more" class="' + (NAV_PRIMARY.indexOf(screen) < 0 ? 'active' : '') + '">' +
-        '<span class="ico">' + ic('settings', 22) + '</span>Lainnya</button></nav>';
+        '<button data-act="nav-more" class="' + (NAV_PRIMARY.indexOf(screen) < 0 ? 'active' : '') + '" aria-label="Lainnya">' +
+        '<span class="ico">' + ic('settings', 22) + '</span><span class="nav-label">Lainnya</span></button></nav>';
     if (modal) {
       html += '<div class="modal-bg" data-act="close-modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="' + esc(modal.title) + '">' +
         '<div class="modal-head"><div class="modal-handle"></div>' +
