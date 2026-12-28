@@ -715,14 +715,28 @@
   };
 
   // ---------- Tawaran & peran pelatih ----------
+  // V2.8.2: kursi Garuda TIDAK dipilih di awal karier. Tawaran hanya
+  // datang selama karier berjalan: rating cukup DAN sudah menjalani
+  // minimal 6 pekan liga (atau sudah menyelesaikan satu musim).
+  MG.NATIONAL_OFFER_MIN_MD = 6;
   MG.nationalOfferEligible = function (state) {
     var rating = managerRating(state);
     var trophies = state.managerProfile ? state.managerProfile.trophies || 0 : 0;
     var targetMet = (state.history || []).some(function (h) { return h.targetMet; });
-    if (rating >= 62) return { ok: true, reason: 'rating manajer ' + Math.round(rating) + '/100' };
-    if (rating >= 58 && (trophies > 0 || targetMet))
-      return { ok: true, reason: 'rating ' + Math.round(rating) + ' dan rekam jejak target/trofi di klub' };
-    return { ok: false, reason: 'rating manajer ' + Math.round(rating) + '/100 (federasi mencari minimal 62, atau 58 dengan target/trofi)' };
+    var seasoned = (state.history || []).length > 0 ||
+      (state.matchdayIndex || 0) >= MG.NATIONAL_OFFER_MIN_MD;
+    var ratingOk = rating >= 62 || (rating >= 58 && (trophies > 0 || targetMet));
+    if (ratingOk && seasoned)
+      return { ok: true, reason: 'rating manajer ' + Math.round(rating) + '/100' +
+        (rating >= 62 ? '' : ' dan rekam jejak target/trofi di klub') };
+    if (ratingOk && !seasoned)
+      return { ok: false, reason: 'rating manajer ' + Math.round(rating) +
+        '/100 sudah cukup, tetapi federasi menunggu Anda menjalani minimal ' +
+        MG.NATIONAL_OFFER_MIN_MD + ' pekan liga dulu (sekarang pekan ' +
+        (state.matchdayIndex || 0) + ')' };
+    return { ok: false, reason: 'rating manajer ' + Math.round(rating) +
+      '/100 (federasi mencari minimal 62, atau 58 dengan target/trofi, setelah minimal ' +
+      MG.NATIONAL_OFFER_MIN_MD + ' pekan liga)' };
   };
   MG.offerNationalJob = function (state, force) {
     var nat = MG.ensureNational(state);

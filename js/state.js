@@ -550,13 +550,11 @@
     if (MG.ensureCommercial) MG.ensureCommercial(state);
     if (MG.ensureAcademy) MG.ensureAcademy(state);
     if (MG.ensureTransferState) MG.ensureTransferState(state);
-    // Timnas Indonesia (V2.5.3): struktur + jadwal siklus selalu ada;
-    // kursi pelatih hanya bila dipilih saat karier baru (opts.nationalTeam)
-    // atau lewat tawaran federasi berbasis rating di dalam game.
-    if (MG.ensureNational) {
-      MG.ensureNational(state);
-      if (opts.nationalTeam && MG.acceptNationalJob) MG.acceptNationalJob(state);
-    }
+    // Timnas Indonesia: struktur + jadwal siklus selalu ada, tetapi
+    // kursi pelatih TIDAK pernah diberikan di awal karier (V2.8.2) —
+    // satu-satunya jalan adalah tawaran federasi berbasis rating
+    // manajer selama karier berjalan. opts.nationalTeam lama diabaikan.
+    if (MG.ensureNational) MG.ensureNational(state);
     // Media & lingkungan (V2.5.4): hubungan media, pitch, konferensi pers.
     if (MG.ensureMedia) { MG.ensureMedia(state); MG.maybeCreatePrePress(state); }
     // Suara & getaran (V2.5.5): default menyala, bisa di-mute di Beranda.

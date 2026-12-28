@@ -11,7 +11,7 @@
     ? Number(localStorage.getItem('manajer-garuda-active-slot')) : 1; } catch (e) { activeSlot = 1; }
   var state = null;
   var screen = 'beranda';
-  var draft = { step: 1, manager: '', difficulty: 'normal', gameMode: 'normal', countryId: 'ID', leagueId: 'id-super', clubId: 'persija', clubQ: '', slot: activeSlot, seed: '', nationalTeam: false };
+  var draft = { step: 1, manager: '', difficulty: 'normal', gameMode: 'normal', countryId: 'ID', leagueId: 'id-super', clubId: 'persija', clubQ: '', slot: activeSlot, seed: '' };
   var editorColl = 'players';
   var editorId = null;
   var editorQ = '';
@@ -418,12 +418,11 @@
           ['Slot Save', 'Slot ' + draft.slot, draft.seed ? 'Seed ' + draft.seed : 'Seed acak']
         ]) + '</div>' +
         '<p class="small muted mt">Mitra komersial tidak dipilih sekarang — negosiasinya hanya di dalam game setelah karier dimulai.</p>' +
-        '<button class="clubpick leaguepick mt' + (draft.nationalTeam ? ' selected' : '') + '" data-act="toggle-draft-national" aria-pressed="' + !!draft.nationalTeam + '">' +
-        '<div class="flex">' + MG.flagImg('ID', 44) + '<div class="grow"><div style="font-weight:800">' +
-        (draft.nationalTeam ? '✓ ' : '') + 'Juga latih Timnas Indonesia</div>' +
-        '<div class="small muted">Rangkap jabatan sejak awal: pemanggilan skuad, FIFA matchday, ' +
-        'Kualifikasi Piala Dunia, Piala Asia, dan Piala AFF di sela karier klub. ' +
-        'Kalau tidak dipilih, federasi bisa menawari nanti saat rating manajer cukup.</div></div></div></button>' +
+        '<div class="card mt" style="margin-bottom:0"><div class="flex">' + MG.flagImg('ID', 44) +
+        '<div class="grow"><div style="font-weight:800">Kursi pelatih Timnas Indonesia</div>' +
+        '<div class="small muted">Tidak dipilih di awal karier. Federasi akan menawari Anda selama karier ' +
+        'berjalan bila rating manajer mencapai <b>62</b> (atau <b>58</b> dengan target tercapai/trofi) ' +
+        'dan Anda sudah menjalani minimal 6 pekan liga. Syarat dan statusnya bisa dipantau di menu Timnas &amp; Karier.</div></div></div></div>' +
         '<div class="flex mt"><button class="btn secondary" data-act="draft-back">Kembali: Klub</button>' +
         '<button class="btn" data-act="start-career">Mulai Karier di ' + esc(sc ? sc.name : 'Klub Terpilih') + '</button></div>';
     }
@@ -442,7 +441,7 @@
     ['beranda', 'home', 'Beranda'], ['skuat', 'users', 'Skuat'], ['akademi', 'sprout', 'Akademi'], ['taktik', 'tactics', 'Taktik'],
     ['staff', 'briefcase', 'Staff'], ['transfer', 'transfer', 'Transfer'], ['keuangan', 'wallet', 'Keuangan'],
     ['kompetisi', 'trophy', 'Kompetisi'], ['penghargaan', 'award', 'Penghargaan'], ['jadwal', 'calendar', 'Jadwal'], ['fasilitas', 'building', 'Fasilitas'],
-    ['berita', 'news', 'Berita'], ['timnas', 'flag', 'Timnas'], ['karier', 'award', 'Karier'], ['editor', 'settings', 'Editor']
+    ['berita', 'news', 'Berita'], ['timnas', 'flag', 'Timnas'], ['karier', 'career', 'Karier'], ['editor', 'settings', 'Editor']
   ];
   var NAV_PRIMARY = ['beranda', 'skuat', 'taktik', 'kompetisi', 'berita'];
   var NAV_GROUPS = [
@@ -788,7 +787,13 @@
       '<div class="grow"><b style="font-size:18px">' + esc(state.manager) + '</b> <span class="badge gold">' + esc(mode.label) + '</span>' +
       '<div class="small muted">' + MG.managerGrade(p.rating) + ' • reputasi ' + Math.round(p.reputation) + '/100 • ' +
       esc(club(state.userClubId).name) + ' (' + esc(MG.leagueNameOf(state)) + ')</div>' +
-      '<div class="small muted mt">' + esc(mode.desc) + '</div></div></div>' +
+      '<div class="small muted mt">' + esc(mode.desc) + '</div>' +
+      '<div class="small muted mt">' + ic('flag', 14) + ' <b>Target kursi Garuda:</b> ' +
+      (state.national && state.national.coach
+        ? 'Anda sedang melatih Timnas Indonesia.'
+        : 'tawaran federasi datang selama karier bila rating manajer ≥62 (atau ≥58 dengan target/trofi) ' +
+          'setelah minimal 6 pekan liga. Rating Anda sekarang ' + Math.round(p.rating) + '.') +
+      '</div></div></div>' +
       '<div class="mt">' + kpi([
         ['Rating', Math.round(p.rating) + '/100', MG.managerGrade(p.rating)],
         ['Rekor', p.wins + 'M ' + p.draws + 'S ' + p.losses + 'K', winPct + '% menang • ' + ppg + ' poin/laga'],
@@ -1143,6 +1148,15 @@
   }
 
   // ---------- Skuat ----------
+  // V2.8.2: badge kecil status jual/pinjaman, konsisten di semua daftar.
+  function saleBadges(p) {
+    var out = '';
+    if (p.listed) out += ' <span class="badge sale-badge">' + ic('tag', 12) + ' Dijual</span>';
+    else if (p.transferRequest) out += ' <span class="badge sale-badge warn-badge">' + ic('tag', 12) + ' Minta Dijual</span>';
+    if (p.loanFrom) out += ' <span class="badge gold">' + ic('transfer', 12) + ' Pinjaman</span>';
+    if (p.loanOutClubId) out += ' <span class="badge gold">' + ic('transfer', 12) + ' Dipinjamkan</span>';
+    return out;
+  }
   function viewSkuat() {
     var squad = state.clubs[state.userClubId].squad.slice().sort(function (a, b) {
       return MG.POS_ORDER[a.pos] - MG.POS_ORDER[b.pos] || b.rating - a.rating;
@@ -1154,7 +1168,7 @@
         ? '<p class="small muted mb">Pemain di bawah ini kontraknya tersisa 1 musim atau kurang. ' +
           'Sekali diperpanjang, namanya langsung hilang dari daftar ini dan baru muncul lagi saat kontraknya mau habis.</p>' +
           expiring.map(function (p) {
-            return '<div class="listrow contract-row"><div class="grow"><b>' + esc(p.name) + '</b> ' +
+            return '<div class="listrow contract-row"><div class="grow"><b>' + esc(p.name) + '</b>' + saleBadges(p) + ' ' +
               '<span class="badge red">Kontrak habis</span><br><span class="small muted">' + p.pos +
               ' • rating ' + p.rating + ' • ' + p.age + ' th • kontrak ' + p.contract +
               ' musim • gaji ' + MG.fmtRp(p.wage) + '/bln</span></div>' +
@@ -1164,11 +1178,10 @@
           }).join('')
         : '<p class="small muted">Tidak ada kontrak yang akan habis musim ini, bos. Semua aman.</p>') + '</div>';
     var rows = squad.map(function (p) {
-      var status = p.injury > 0 ? '<span class="badge red">Cedera ' + p.injury + ' pkn</span>'
-        : p.suspension > 0 ? '<span class="badge red">Skorsing</span>'
-        : p.contract <= 1 ? '<span class="badge red">Kontrak habis</span>'
-        : p.loanFrom ? '<span class="badge gold">Pinjaman</span>' : '';
-      return '<tr><td><b>' + esc(p.name) + '</b>' + (p.homegrown ? ' ' + ic('sprout',16) + '' : '') + '<br><span class="small muted">' + p.pos + (p.number ? ' #' + p.number : '') + ' • ' + p.age + ' th • ' + esc(p.nat || 'IDN') + ' • kontrak ' + p.contract + ' musim</span></td>' +
+      var status = (p.injury > 0 ? '<span class="badge red">Cedera ' + p.injury + ' pkn</span>' : '') +
+        (p.suspension > 0 ? '<span class="badge red">Skorsing</span>' : '') +
+        (p.contract <= 1 ? '<span class="badge red">Kontrak habis</span>' : '');
+      return '<tr><td><b>' + esc(p.name) + '</b>' + saleBadges(p) + (p.homegrown ? ' ' + ic('sprout',16) + '' : '') + '<br><span class="small muted">' + p.pos + (p.number ? ' #' + p.number : '') + ' • ' + p.age + ' th • ' + esc(p.nat || 'IDN') + ' • kontrak ' + p.contract + ' musim</span></td>' +
         '<td>' + ratingBadge(p.rating) + '<br><span class="small muted">pot ' + p.potential + '</span></td>' +
         '<td class="col-secondary">' + p.apps + ' main<br>' + p.goals + ' gol</td>' +
         '<td class="col-secondary">Moral ' + Math.round(p.morale) + '<br>Bugar ' + Math.round(p.fitness) + '%</td>' +
@@ -1184,7 +1197,7 @@
     var where = found ? found.where : 'utama';
     var inAcademy = where !== 'utama';
     var ys = p.youthStats || { apps: 0, goals: 0, assists: 0, minutes: 0, ratingSum: 0 };
-    var html = '<p><b>' + esc(p.name) + '</b> • ' + p.pos + ' • ' + p.age + ' tahun' +
+    var html = '<p><b>' + esc(p.name) + '</b>' + saleBadges(p) + ' • ' + p.pos + ' • ' + p.age + ' tahun' +
       (inAcademy ? ' • Akademi ' + MG.ACADEMY_LABEL[where] : ' • Tim utama') +
       (p.homegrown ? ' • binaan akademi ' + ic('sprout',16) : '') + '</p>' +
       '<div class="mt">' + kpi([
@@ -1412,33 +1425,44 @@
     var picked = MG.applyLineupOverride(state, MG.pickXI(state.clubs[state.userClubId].squad, t.formation), t.formation);
     var power = MG.teamPower(picked.xi, t);
     var slots = MG.FORMATIONS[t.formation];
-    var rowsHtml = '';
+    // V2.8.2: preview ringkas berkoordinat formasi asli (chip kecil di
+    // posisi sebenarnya); dropdown per posisi pindah ke grid di bawah
+    // pitch agar card pemain tidak besar dan garis formasi tidak pecah.
+    var layout = MG.formationLayout ? MG.formationLayout(t.formation) : [];
+    function shortName(name) {
+      var parts = String(name || '').trim().split(/\s+/);
+      return parts.length > 1 ? parts[parts.length - 1] : parts[0];
+    }
+    var chipsHtml = picked.xi.map(function (e, i) {
+      var player = e.player;
+      var xy = layout[i] || [50, 50];
+      var tapSel = tapSelection && tapSelection.type === 'slot' && tapSelection.idx === i;
+      return '<div class="pitch-player' + (tapSel ? ' tap-selected' : '') +
+        '" data-slot-idx="' + i + '" style="left:' + xy[0] + '%;top:' + xy[1] + '%">' +
+        '<button type="button" class="pitch-handle" data-act="pitch-tap" data-id="' + i +
+        '" data-drag-slot="' + i + '" data-name="' + esc(player.name) + '" aria-pressed="' + !!tapSel +
+        '" aria-label="Seret atau ketuk ' + esc(player.name) + ' di posisi ' + esc(e.slot) + ' untuk menukar posisi" title="' +
+        esc(player.name) + ' (' + esc(player.pos) + ')">' +
+        '<span class="pitch-chip-top"><span class="pitch-rating">' + Math.round(MG.effRating(player, e.slot)) +
+        '</span><span class="pitch-role">' + esc(e.slot) + '</span></span>' +
+        '<span class="pitch-player-name">' + esc(shortName(player.name)) + '</span>' +
+        (player.listed ? '<span class="pitch-sale">Dijual</span>' : '') +
+        (MG.positionGroup(player.pos) !== MG.positionGroup(e.slot) ? '<span class="pitch-fit">asli ' + esc(player.pos) + '</span>' : '') +
+        '</button></div>';
+    }).join('');
     var availablePlayers = state.clubs[state.userClubId].squad
       .filter(function (p) { return p.injury <= 0 && p.suspension <= 0; })
       .sort(function (a, b) { return b.rating - a.rating; });
-    ['GK', 'DF', 'MF', 'FW'].forEach(function (pos) {
-      var inRow = picked.xi.map(function (e, i) { return { e: e, i: i }; })
-        .filter(function (x) { return MG.positionGroup(x.e.slot) === pos; });
-      if (!inRow.length) return;
-      rowsHtml += '<div class="pitch-line pitch-line-' + pos.toLowerCase() + '">' + inRow.map(function (x) {
-        var player = x.e.player;
-        var options = availablePlayers.map(function (p) {
-          return '<option value="' + esc(p.id) + '"' + (p.id === player.id ? ' selected' : '') + '>' +
-            esc(p.name) + ' · ' + p.pos + ' · ' + p.rating + '</option>';
-        }).join('');
-        var tapSel = tapSelection && tapSelection.type === 'slot' && tapSelection.idx === x.i;
-        return '<div class="pitch-player' + (tapSel ? ' tap-selected' : '') + '" data-slot-idx="' + x.i + '">' +
-          '<button type="button" class="pitch-handle" data-act="pitch-tap" data-id="' + x.i +
-          '" data-drag-slot="' + x.i + '" data-name="' + esc(player.name) + '" aria-pressed="' + !!tapSel +
-          '" aria-label="Seret atau ketuk ' + esc(player.name) + ' di posisi ' + esc(x.e.slot) + ' untuk menukar posisi">' +
-          '<span class="pitch-role">' + esc(x.e.slot) + '</span>' +
-          '<span class="pitch-rating">' + Math.round(MG.effRating(player, x.e.slot)) + '</span>' +
-          '<span class="pitch-player-name">' + esc(player.name) + '</span></button>' +
-          '<select id="lineup-' + x.i + '" data-lineup="' + x.i + '" aria-label="Pilih pemain untuk posisi ' + esc(x.e.slot) + '">' + options + '</select>' +
-          (player.pos !== x.e.slot ? '<small class="pitch-fit">Posisi alami: ' + esc(player.pos) + '</small>' : '') +
-          '</div>';
-      }).join('') + '</div>';
-    });
+    var dropdownsHtml = '<div class="lineup-grid">' + picked.xi.map(function (e, i) {
+      var options = availablePlayers.map(function (pl) {
+        return '<option value="' + esc(pl.id) + '"' + (pl.id === e.player.id ? ' selected' : '') + '>' +
+          esc(pl.name) + ' · ' + pl.pos + ' · ' + pl.rating + (pl.listed ? ' · Dijual' : '') + '</option>';
+      }).join('');
+      return '<div class="lineup-cell"><label for="lineup-' + i + '">' + esc(e.slot) + ' — ' +
+        esc(shortName(e.player.name)) + '</label>' +
+        '<select id="lineup-' + i + '" data-lineup="' + i + '" aria-label="Pilih pemain untuk posisi ' +
+        esc(e.slot) + '">' + options + '</select></div>';
+    }).join('') + '</div>';
     function sel(id, label, options, val) {
       return '<div><label>' + label + '</label><select id="' + id + '">' + options.map(function (o) {
         return '<option value="' + o[0] + '"' + (val === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
@@ -1465,9 +1489,10 @@
           ? (picked.xi[tapSelection.idx] ? picked.xi[tapSelection.idx].player.name : '')
           : ((state.clubs[state.userClubId].squad.find(function (p) { return p.id === tapSelection.playerId; }) || {}).name || '')) +
         '</b> — ketuk posisi tujuan untuk menukar, ketuk lagi untuk batal.</p>' : '') +
-      '<div class="pitch pitch-editor" aria-label="Visual lapangan dan susunan pemain">' +
+      '<div class="pitch pitch-editor" aria-label="Visual lapangan formasi ' + esc(t.formation) + '">' +
       '<div class="pitch-mark pitch-halfway"></div><div class="pitch-mark pitch-center"></div>' +
-      '<div class="pitch-box pitch-box-top"></div><div class="pitch-box pitch-box-bottom"></div>' + rowsHtml + '</div>' +
+      '<div class="pitch-box pitch-box-top"></div><div class="pitch-box pitch-box-bottom"></div>' + chipsHtml + '</div>' +
+      '<h3 class="mt">Pilih Pemain per Posisi</h3>' + dropdownsHtml +
       '<h3 class="mt">Bangku Cadangan</h3><div class="bench-strip">' +
       (picked.bench.length ? picked.bench.map(function (p) {
         var sel = tapSelection && tapSelection.type === 'bench' && tapSelection.playerId === p.id;
@@ -1475,7 +1500,7 @@
           '" data-act="bench-tap" data-id="' + esc(p.id) + '" data-drag-bench="' + esc(p.id) +
           '" data-name="' + esc(p.name) + '" aria-pressed="' + !!sel +
           '" aria-label="Seret atau ketuk ' + esc(p.name) + ' dari bangku cadangan masuk Starting XI">' +
-          '<b>' + esc(p.name) + '</b> <span>' + esc(p.pos) + ' · ' + p.rating + '</span></button>';
+          '<b>' + esc(p.name) + '</b>' + saleBadges(p) + ' <span>' + esc(p.pos) + ' · ' + p.rating + '</span></button>';
       }).join('') : '<p class="small muted">Tidak ada pemain cadangan yang fit.</p>') + '</div>' +
       '<p class="small muted mt">Pemain cedera atau terkena skorsing tidak dapat dipilih. Pemain di luar posisi alaminya menerima penalti rating. Slot kiper hanya untuk pemain berposisi GK saat seret/ketuk; dropdown per posisi tetap tersedia.</p>' +
       '<button class="btn secondary mt" data-act="auto-xi">Reset XI Otomatis Terbaik</button></div>' +
@@ -2851,7 +2876,7 @@
       ? String(draft.seed).split('').reduce(function (h, ch) { return (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0; }, 2166136261)
       : undefined;
     state = MG.newCareer({ manager: String(draft.manager).trim(), difficulty: draft.difficulty,
-      gameMode: draft.gameMode, clubId: draft.clubId, seed: seedNum, nationalTeam: !!draft.nationalTeam });
+      gameMode: draft.gameMode, clubId: draft.clubId, seed: seedNum });
     screen = 'beranda'; save(); render();
     toast('Karier ' + MG.GAME_MODES[draft.gameMode].label + ' dimulai di ' + club(state.userClubId).name + '. Semangat, bos!');
   }
@@ -2895,7 +2920,6 @@
       render();
     }
     else if (act === 'pick-club') { draft.clubId = id; render(); }
-    else if (act === 'toggle-draft-national') { draft.nationalTeam = !draft.nationalTeam; render(); }
     else if (act === 'start-career') {
       if (!String(draft.manager || '').trim()) { draft.step = 1; render(); toast('Isi nama manajer dulu, bos.', true); return; }
       if (!club(draft.clubId)) { toast('Pilih klub dulu, bos.', true); return; }

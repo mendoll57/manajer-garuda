@@ -82,6 +82,25 @@
     '4-1-2-1-2':['GK','LB','LCB','RCB','RB','DMF','CMF','CMF','AMF','ST','ST']
   };
 
+  // V2.8.2: koordinat preview taktik per formasi [x%, y%] di lapangan
+  // vertikal (y kecil = menyerang ke atas, GK di bawah). Garis formasi
+  // terbaca apa adanya: 4-3-3 = 4 bek sejajar, 3 gelandang, 3 penyerang.
+  MG.FORMATION_LAYOUT = {
+    '4-3-3':  [[50,91],[13,73],[38,77],[62,77],[87,73],[50,55],[29,45],[71,45],[15,17],[50,11],[85,17]],
+    '4-2-3-1':[[50,91],[13,73],[38,77],[62,77],[87,73],[36,57],[64,57],[15,31],[50,27],[85,31],[50,11]],
+    '4-4-2':  [[50,91],[13,73],[38,77],[62,77],[87,73],[13,44],[38,48],[62,48],[87,44],[36,13],[64,13]],
+    '3-5-2':  [[50,91],[26,76],[50,79],[74,76],[10,47],[36,54],[50,43],[64,54],[90,47],[36,13],[64,13]],
+    '3-4-3':  [[50,91],[26,76],[50,79],[74,76],[11,46],[38,50],[62,50],[89,46],[15,17],[50,11],[85,17]],
+    '5-3-2':  [[50,91],[9,66],[29,76],[50,79],[71,76],[91,66],[29,45],[50,50],[71,45],[36,13],[64,13]],
+    '4-1-4-1':[[50,91],[13,73],[38,77],[62,77],[87,73],[50,60],[13,38],[38,42],[62,42],[87,38],[50,11]],
+    '4-3-2-1':[[50,91],[13,73],[38,77],[62,77],[87,73],[29,50],[50,55],[71,50],[36,27],[64,27],[50,11]],
+    '4-4-1-1':[[50,91],[13,73],[38,77],[62,77],[87,73],[13,46],[38,50],[62,50],[87,46],[50,27],[50,11]],
+    '4-1-2-1-2':[[50,91],[13,73],[38,77],[62,77],[87,73],[50,61],[29,45],[71,45],[50,29],[36,12],[64,12]]
+  };
+  MG.formationLayout = function (formation) {
+    return MG.FORMATION_LAYOUT[formation] || MG.FORMATION_LAYOUT['4-3-3'];
+  };
+
   MG.STAFF_ROLES = [
     { key:'commercial', name:'Direktur Komersial', desc:'Mengurus sponsor, tiket, merchandise. Rating tinggi menaikkan nilai sponsor, okupansi stadion, dan penjualan merchandise.' },
     { key:'headcoach', name:'Kepala Pelatih', desc:'Memimpin latihan tim utama. Rating tinggi mempercepat perkembangan pemain dan menambah bonus taktik di laga.' },
