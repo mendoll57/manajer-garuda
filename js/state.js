@@ -642,19 +642,26 @@
       MG.addNews(state, 'Degradasi: ' + MG.clubData(state.userClubId).name + ' turun ke ' + MG.divisionName(state.division) + '.', 'bad');
     }
 
-    function strengthTop(division, excluded, count) {
-      return MG.divisionClubs(division).filter(function (club) { return excluded.indexOf(club.id) < 0; })
-        .sort(function (a, b) { return b.strength - a.strength || a.id.localeCompare(b.id); })
-        .slice(0, count).map(function (club) { return club.id; });
+    function rankedIds(division, descending) {
+      return MG.divisionClubs(division).slice().sort(function (a, b) {
+        return (descending ? b.strength - a.strength : a.strength - b.strength) || a.id.localeCompare(b.id);
+      }).map(function (club) { return club.id; });
+    }
+    function replaceIds(pool, removeIds, addIds) {
+      var next = pool.filter(function (id) { return removeIds.indexOf(id) < 0; });
+      addIds.forEach(function (id) { if (next.indexOf(id) < 0) next.push(id); });
+      return next;
     }
     var pool = MG.divisionClubs(state.division).map(function (club) { return club.id; });
     if (state.division > 1) {
-      var fromAbove = strengthTop(state.division - 1, [], 3);
-      pool = pool.filter(function (id) { return promoted.indexOf(id) < 0; }).concat(fromAbove);
+      var outgoingUp = state.division === oldDivision - 1 ? promoted : rankedIds(state.division, true).slice(0, 3);
+      var incomingDown = state.division === oldDivision + 1 ? relegated : rankedIds(state.division - 1, false).slice(0, 3);
+      pool = replaceIds(pool, outgoingUp, incomingDown);
     }
     if (state.division < 3) {
-      var fromBelow = strengthTop(state.division + 1, pool.concat(relegated), 3);
-      pool = pool.filter(function (id) { return relegated.indexOf(id) < 0; }).concat(fromBelow);
+      var outgoingDown = state.division === oldDivision + 1 ? relegated : rankedIds(state.division, false).slice(0, 3);
+      var incomingUp = state.division === oldDivision - 1 ? promoted : rankedIds(state.division + 1, true).slice(0, 3);
+      pool = replaceIds(pool, outgoingDown, incomingUp);
     }
     if (pool.indexOf(state.userClubId) < 0) pool[pool.length - 1] = state.userClubId;
     state.leagueIds = pool.filter(function (id, index, arr) { return arr.indexOf(id) === index; });
@@ -725,13 +732,13 @@
     var sorted = state.leagueIds.map(function (id) { return MG.clubData(id); }).sort(function (a, b) { return b.strength - a.strength; });
     var expected = sorted.findIndex(function (c) { return c.id === state.userClubId; }) + 1;
     state.board = {
-      targetPos: state.division === 2 ? 3 : clamp(expected, 1, 17),
+      targetPos: state.division > 1 ? 3 : clamp(expected, 1, 17),
       wageBudget: Math.round(MG.monthlyWageBill(state, state.userClubId) * 1.22),
       youthTarget: 900
     };
     state.youthMinutes = 0; state.warnings = 0; state.seasonSummary = null; state.pendingOffer = null;
     MG.buildSeason(state, rng);
-    MG.addNews(state, 'Musim ' + state.season + ' dimulai. Target dewan: peringkat ' + state.board.targetPos + (state.division === 2 ? ' (zona promosi)' : '') + '.', 'info');
+    MG.addNews(state, 'Musim ' + state.season + ' dimulai. Target dewan: peringkat ' + state.board.targetPos + (state.division > 1 ? ' (zona promosi)' : '') + '.', 'info');
     MG.saveRng(state, rng);
   };
 
