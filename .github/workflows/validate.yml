@@ -50,5 +50,7 @@ jobs:
         run: node tests/v24.js
       - name: Run V2.4.2 tests (font min 16px, storage IndexedDB, kompaksi save)
         run: node tests/v242.js
+      - name: Run V2.4.3 tests (kontrak akan habis, UI anti-overlap)
+        run: node tests/v243.js
       - name: Check patch whitespace
         run: git diff --check
