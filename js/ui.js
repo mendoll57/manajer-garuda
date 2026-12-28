@@ -331,11 +331,25 @@
     var power = MG.teamPower(picked.xi, t);
     var slots = MG.FORMATIONS[t.formation];
     var rowsHtml = '';
-    ['FW', 'MF', 'DF', 'GK'].forEach(function (pos) {
-      var inRow = picked.xi.map(function (e, i) { return { e: e, i: i }; }).filter(function (x) { return MG.positionGroup(x.e.slot) === pos; });
+    var availablePlayers = state.clubs[state.userClubId].squad
+      .filter(function (p) { return p.injury <= 0 && p.suspension <= 0; })
+      .sort(function (a, b) { return b.rating - a.rating; });
+    ['GK', 'DF', 'MF', 'FW'].forEach(function (pos) {
+      var inRow = picked.xi.map(function (e, i) { return { e: e, i: i }; })
+        .filter(function (x) { return MG.positionGroup(x.e.slot) === pos; });
       if (!inRow.length) return;
-      rowsHtml += '<div class="row">' + inRow.map(function (x) {
-        return '<div class="slot">' + esc(x.e.player.name.split(' ').slice(-1)[0]) + ' ' + x.e.player.rating + '<small>' + x.e.slot + (x.e.player.pos !== x.e.slot ? ' (asli ' + x.e.player.pos + ')' : '') + '</small></div>';
+      rowsHtml += '<div class="pitch-line pitch-line-' + pos.toLowerCase() + '">' + inRow.map(function (x) {
+        var player = x.e.player;
+        var options = availablePlayers.map(function (p) {
+          return '<option value="' + esc(p.id) + '"' + (p.id === player.id ? ' selected' : '') + '>' +
+            esc(p.name) + ' · ' + p.pos + ' · ' + p.rating + '</option>';
+        }).join('');
+        return '<div class="pitch-player"><span class="pitch-role">' + esc(x.e.slot) + '</span>' +
+          '<span class="pitch-rating">' + Math.round(MG.effRating(player, x.e.slot)) + '</span>' +
+          '<label class="pitch-player-name" for="lineup-' + x.i + '">' + esc(player.name) + '</label>' +
+          '<select id="lineup-' + x.i + '" data-lineup="' + x.i + '" aria-label="Pilih pemain untuk posisi ' + esc(x.e.slot) + '">' + options + '</select>' +
+          (player.pos !== x.e.slot ? '<small class="pitch-fit">Posisi alami: ' + esc(player.pos) + '</small>' : '') +
+          '</div>';
       }).join('') + '</div>';
     });
     function sel(id, label, options, val) {
@@ -343,14 +357,6 @@
         return '<option value="' + o[0] + '"' + (val === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
       }).join('') + '</select></div>';
     }
-    var xiRows = picked.xi.map(function (e, i) {
-      var benchOptions = state.clubs[state.userClubId].squad
-        .filter(function (p) { return p.injury <= 0 && p.suspension <= 0; })
-        .sort(function (a, b) { return b.rating - a.rating; })
-        .map(function (p) { return '<option value="' + p.id + '"' + (p.id === e.player.id ? ' selected' : '') + '>' + esc(p.name) + ' (' + p.pos + ' ' + p.rating + ')</option>'; }).join('');
-      return '<tr><td><b>' + e.slot + '</b></td><td><select data-lineup="' + i + '">' + benchOptions + '</select></td>' +
-        '<td>' + Math.round(MG.effRating(e.player, e.slot)) + '</td></tr>';
-    }).join('');
     return '<div class="card"><h2>' + ic('tactics',20) + ' Taktik</h2>' +
       '<div class="grid grid2">' +
       sel('t-formation', 'Formasi', Object.keys(MG.FORMATIONS).map(function (f) { return [f, f]; }), t.formation) +
@@ -366,9 +372,11 @@
         ['Biaya Stamina/Laga', Math.round(power.staminaCost) + ' poin']
       ]) + '</div>' +
       '<button class="btn mt" data-act="save-tactics">Simpan Taktik</button></div>' +
-      '<div class="card"><h2>Starting XI</h2><div class="pitch">' + rowsHtml + '</div>' +
-      '<p class="small muted mt">Ganti pemain per posisi lewat daftar di bawah. Pemain di luar posisi alaminya kena penalti rating efektif.</p>' +
-      '<div class="tablewrap"><table><tr><th>Posisi</th><th>Pemain</th><th>Rating Efektif</th></tr>' + xiRows + '</table></div>' +
+      '<div class="card"><div class="flex"><div class="grow"><h2>Starting XI</h2><p class="small muted">Pilih pemain langsung dari lapangan. Setiap posisi menampilkan rating efektif.</p></div><span class="badge">' + picked.xi.length + '/11</span></div>' +
+      '<div class="pitch pitch-editor" aria-label="Visual lapangan dan susunan pemain">' +
+      '<div class="pitch-mark pitch-halfway"></div><div class="pitch-mark pitch-center"></div>' +
+      '<div class="pitch-box pitch-box-top"></div><div class="pitch-box pitch-box-bottom"></div>' + rowsHtml + '</div>' +
+      '<p class="small muted mt">Pemain cedera atau terkena skorsing tidak dapat dipilih. Pemain di luar posisi alaminya menerima penalti rating.</p>' +
       '<button class="btn secondary mt" data-act="auto-xi">Reset XI Otomatis Terbaik</button></div>' +
       '<div class="card"><h2>' + ic('dumbbell',20) + ' Fokus Latihan</h2><select id="training-focus">' +
       [['seimbang','Seimbang'],['pemuda','Pengembangan Pemuda'],['fisik','Fisik & Pemulihan'],['taktik','Taktik Tim']].map(function (o) {
