@@ -30,7 +30,7 @@
       userClubId: opts.clubId, season: 2026, division: 1,
       matchdayIndex: 0, balance: 0, confidence: 70, warnings: 0, failedSeasons: 0,
       clubs: {}, leagueIds: [], fixtures: [], results: [], cup: null, asean: null,
-      staff: null, staffMarket: [], freeAgents: [], news: [], history: [],
+      staff: null, staffMarket: [], freeAgents: [], news: [], history: [], retiredPlayers: [], awards: [],
       tactics: { formation: '4-3-3', pressing: 'sedang', tempo: 'sedang', line: 'sedang', width: 'sedang', mentality: 'seimbang' },
       lineupOverride: {}, trainingFocus: 'seimbang', ticketPrice: 0,
       facilities: { training: 2, academy: 2, medical: 2, stadium: 2, commercial: 2 },
@@ -591,7 +591,15 @@
       club.squad = club.squad.filter(function (p) {
         p.age++; p.contract--; p.apps = 0; p.goals = 0; p.minutes = 0; p.yellow = 0; p.injury = 0; p.suspension = 0;
         p.fitness = rng.int(85, 100); p.morale = clamp(p.morale + 5, 40, 85); p.form = 65;
-        if (p.age >= 37 || (p.age >= 35 && rng.chance(0.5))) return false; // pensiun
+        var retirementChance = p.age < 34 ? 0 : p.age === 34 ? 0.03 : p.age === 35 ? 0.10 : p.age === 36 ? 0.24 : p.age === 37 ? 0.42 : p.age === 38 ? 0.62 : p.age === 39 ? 0.78 : 0.92;
+        retirementChance = clamp(retirementChance + (p.naturalFitness != null ? (55 - p.naturalFitness) * 0.002 : 0) + (p.injuryHistory ? Math.min(0.12, p.injuryHistory * 0.01) : 0), 0, 0.98);
+        if (rng.chance(retirementChance)) {
+          state.retiredPlayers = state.retiredPlayers || [];
+          p.retired = true; p.retiredAtSeason = state.season;
+          state.retiredPlayers.push({ id:p.id, name:p.name, age:p.age, rating:p.rating, clubId:clubId, retiredAtSeason:state.season, goals:p.goals, apps:p.apps });
+          if (clubId === state.userClubId) MG.addNews(state, p.name + ' memutuskan pensiun pada usia ' + p.age + ' tahun. Rekam jejaknya tersimpan dalam sejarah klub.', 'info');
+          return false;
+        }
         if (p.contract <= 0) {
           if (clubId === state.userClubId) { MG.addNews(state, 'Kontrak ' + p.name + ' habis dan ia pergi gratis. Perpanjang kontrak lebih awal musim ini.', 'warn'); return false; }
           p.contract = rng.int(1, 3);
