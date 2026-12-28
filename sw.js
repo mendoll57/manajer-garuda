@@ -3,7 +3,7 @@
 // index.html/navigasi (cache hanya fallback offline), cache-first untuk aset
 // lain (logo/bendera/data pemain di-runtime-cache, tidak di-precache semua).
 // Naikkan versi CACHE setiap rilis.
-var CACHE = 'manajer-garuda-v3-20';
+var CACHE = 'manajer-garuda-v3-21';
 var ASSETS = [
   '.', 'index.html', 'manifest.webmanifest', 'icon.svg', 'css/style.css',
   'js/utils.js', 'js/data-clubs.js', 'js/data-expansion.js',

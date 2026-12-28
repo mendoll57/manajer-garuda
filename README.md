@@ -901,6 +901,36 @@ auto zoom".
   berlabel tetap ada karena sumber publiknya memang tidak ada;
   nilai pasar tetap model game, bukan data Transfermarkt.
 
+## Manajer Garuda V2.8.0 (Sponsor Variatif + Negosiasi Tombol/Dropdown)
+
+- **Katalog 176 brand sponsor**: nama brand besar dipelesetkan
+  (Nikee, Adidaz, Coca-Kola, Pepsih, Samsul, Toyotah, Emiratesque,
+  dan kawan-kawan — parodi, bukan nama asli persis) dicampur brand
+  fiktif lokal/nasional untuk semua 23 negara, dalam 10 kategori
+  industri (apparel, minuman, otomotif, bank/fintech, telekomunikasi,
+  maskapai, e-commerce, energi, makanan, game/tech) dan 4 tier
+  (lokal/nasional/regional/global). Slot apparel hanya diisi brand
+  apparel; tiap slot menampilkan 4–5 tawaran beda brand/kategori
+  dengan label tier + asal sponsor.
+- **Sponsor menyesuaikan negara atau lintas negara**: pool tawaran
+  mengikuti kelas klub — klub kecil/Liga 4 dominan brand lokal dan
+  nasional negaranya (maks 1 lintas negara per slot), klub besar
+  campuran negara sendiri + regional/global, klub elite dominan
+  regional/global dengan jangkar nasional/regional. Nilai tetap
+  diskalakan financeScale/fanbase/divisi agar ekonomi tidak rusak.
+- **Negosiasi tanpa form angka manual**: form nilai kontrak manual
+  dihapus. User memilih **paket kontrak dari dropdown** (Standar /
+  Jangka Panjang / Jangka Pendek / Fokus Bonus Target — nilai,
+  durasi, bonus siap pilih), lalu **Terima Paket**, **Nego
+  +10%/+20%/+30%**, atau **Tolak**. Risiko nego ditampilkan jujur
+  (peluang diterima/counter-offer/sponsor pergi, dipengaruhi
+  Direktur Komersial dan tier brand), sponsor bisa counter-offer,
+  maksimal 3 ronde, nilai akhir dibatasi 130% penawaran awal.
+  Sponsor aktif dari save lama tidak hilang; tawaran format lama
+  diganti katalog baru.
+- Cache-bust `20261228-24`, cache SW `manajer-garuda-v3-21`, test
+  baru `tests/v280.js` + audit UI Keuangan portrait/landscape.
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -956,6 +986,7 @@ pekerjaan bertahap:
 | V2.6.2 | Piala Dunia dimainkan (32 tim adaptasi, grup + knockout, dunia latar bila tidak lolos), Apertura/Clausura Argentina/Uruguay/Kolombia + Final Liga | selesai |
 | V2.6.3 | Redesign total hybrid landscape/portrait (nav portrait satu baris, rel samping landscape/desktop, dua kolom, tipografi padat 11–15px, form tetap 16px anti-zoom) + perbaikan scroll-jump | selesai |
 | V2.7 | Lengkapi data Liga 4 (logo asli 51/59, skuad asli 17/59), kalibrasi ulang nilai pasar bintang top | selesai |
+| V2.8.0 | Sponsor variatif 176 brand plesetan lokal/nasional/regional/global, negosiasi tombol persen + dropdown paket tanpa form manual | selesai |
 | V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
