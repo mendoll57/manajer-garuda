@@ -28,12 +28,16 @@ jobs:
       - name: Build static site from current source
         run: |
           mkdir -p _site
-          cp index.html _site/
+          cp index.html manifest.webmanifest sw.js icon.svg _site/
           cp -R css js assets _site/
           touch _site/.nojekyll
           test -f _site/index.html
           test -f _site/js/state.js
           test -f _site/css/style.css
+          test -f _site/manifest.webmanifest
+          test -f _site/sw.js
+          test -f _site/js/crud.js
+          test -f _site/js/world.js
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

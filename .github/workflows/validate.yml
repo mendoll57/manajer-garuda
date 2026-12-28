@@ -32,5 +32,9 @@ jobs:
           done
       - name: Run competition smoke tests
         run: node tests/competition-smoke.js
+      - name: Run CRUD/world/PWA tests
+        run: node tests/crud-world.js
+      - name: Run season simulation tests
+        run: node tests/sim-season.js
       - name: Check patch whitespace
         run: git diff --check
