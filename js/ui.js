@@ -273,6 +273,15 @@
         ['Gaji', MG.fmtRp(p.wage) + '/bln', 'Kontrak ' + p.contract + ' musim'],
         ['Nilai Pasar', MG.fmtRp(p.value), 'Klausul lepas ' + MG.fmtRp(p.releaseClause)]
       ]) + '</div>' +
+      '<details class="card mt"><summary><b>Atribut pemain</b></summary>' +
+      Object.keys(MG.PLAYER_ATTRIBUTE_GROUPS || {}).map(function (group) {
+        return '<h4 style="margin:12px 0 6px;text-transform:capitalize">' + esc(group) + '</h4><div class="grid grid2">' +
+          MG.PLAYER_ATTRIBUTE_GROUPS[group].map(function (key) {
+            var value = p.attributes && p.attributes[key] != null ? p.attributes[key] : '—';
+            return '<div class="flex small"><span class="grow">' + esc(key.replace(/([A-Z])/g,' $1')) + '</span><b>' + value + '</b></div>';
+          }).join('') + '</div>';
+      }).join('') + '</details>' +
+      '<p class="small muted mt">Kebugaran alami ' + (p.naturalFitness || '—') + '/100 • Posisi utama ' + esc(p.pos) + '.</p>' +
       scoutReportHtml(p) +
       '<p class="small muted mt">' + p.apps + ' penampilan, ' + p.goals + ' gol, ' + p.minutes + ' menit musim ini.' +
       (p.injury > 0 ? ' Cedera ±' + p.injury + ' pekan.' : '') + (p.loanFrom ? ' Pinjaman dari ' + esc(club(p.loanFrom).name) + ', opsi beli ' + MG.fmtRp(p.loanOption) + '.' : '') + '</p>' +
