@@ -250,3 +250,17 @@ atau PSSI.
   tidak mencerminkan kekuatan.
 - Aset fase ini dikemas di `v252-assets.zip` dan diekstrak workflow
   saat validate/deploy, sama seperti pola v23/v24.
+
+## V2.5.3 — Timnas Indonesia (28 Des 2026)
+
+- Tidak ada sumber data eksternal baru. Pool pemanggilan Garuda
+  diambil dari pemain berkewarganegaraan Indonesia yang sudah ada di
+  database game (skuad asli Wikipedia berlabel apa adanya, pemain
+  generated berlabel generated, termasuk pemain Indonesia di klub
+  luar negeri yang terinstansiasi). Tidak ada nama diaspora/
+  naturalisasi yang dikarang di luar data tersebut.
+- Kekuatan/ranking awal timnas Asia, poin ala FIFA, target dan
+  kepercayaan federasi, format siklus turnamen yang disederhanakan,
+  dan skuad lawan (nama kombinasi acak berlabel generated, bukan
+  pemain asli) adalah model/kalibrasi game, bukan data resmi
+  FIFA/AFC/AFF/PSSI.

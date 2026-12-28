@@ -450,6 +450,54 @@ tersalin). Service worker butuh HTTPS atau localhost.
   logo/skuad asli vs generated, kalibrasi, karier Brasil/Argentina/
   Uruguay/Chile/Kolombia semusim, scout region, ekonomi, migrasi).
 
+## Manajer Garuda V2.5.3 (Fase E: Timnas Indonesia)
+
+- **Rangkap jabatan pelatih Garuda**: dipilih saat karier baru
+  (toggle di ringkasan onboarding) atau lewat tawaran federasi
+  berbasis rating manajer (≥62, atau ≥58 dengan target/trofi) yang
+  muncul di karier berjalan, termasuk save lama. Mundur/dipecat dari
+  timnas tidak menghilangkan pekerjaan klub, dan sebaliknya.
+- **Menu Timnas**: ringkasan (ranking FIFA, poin, kepercayaan
+  federasi, target), skuad panggilan, jadwal & hasil, klasemen
+  grup turnamen, riwayat caps/gol. Berita kategori **Timnas** dan
+  strip perhatian untuk tawaran/jendela internasional/skuad belum
+  valid.
+- **Pemanggilan 23-26 pemain** dari pool Indonesia di database game
+  (liga Indonesia + pemain Indonesia di klub luar negeri yang
+  terinstansiasi + akademi klub Anda), filter posisi/pencarian,
+  auto-pick terbaik, pemain cedera tidak bisa dipanggil, moral
+  sangat rendah bisa menolak panggilan. Caps/gol/assist tercatat
+  permanen; pemain klub Anda yang dipanggil/dicoret diberitakan.
+- **FIFA matchday**: 8 jendela per musim di sela kalender klub
+  (jadwal klub tidak digeser), memakai mesin live match yang sama
+  (taktik/formasi Garuda sendiri, komentar, statistik, rating,
+  heatmap). Laga bisa dimainkan manual dari menu Timnas atau
+  berjalan otomatis saat jendela tiba. Pemain kembali ke klub
+  dengan kebugaran menurun dan risiko cedera transparan; pemain
+  asing klub Anda juga kembali lelah dari timnasnya.
+- **Siklus kompetisi 4 musim**: Kualifikasi Piala Dunia AFC
+  Putaran 2 (grup 4 kandang-tandang, 2 besar lolos) -> Piala Asia
+  AFC (grup + perempat final/semifinal/final; ranking jatuh harus
+  lewat Kualifikasi Piala Asia) -> Piala AFF (grup 5 ASEAN +
+  semifinal/final) bersamaan Kualifikasi Putaran 3 (grup 6) ->
+  penentuan Putaran 3 + playoff antarkonfederasi. Klasemen grup
+  nyata termasuk laga antar lawan. Lawan Asia berkekuatan
+  terkalibrasi (Jepang/Korea/Iran/Australia elite; Vietnam/Thailand/
+  Malaysia selevel ASEAN) dengan skuad generated berlabel.
+- **Ranking & federasi**: poin ala FIFA berubah tiap hasil dan
+  menentukan ranking/target; kepercayaan federasi dan tekanan
+  menentukan peringatan/pemecatan; rating manajer naik/turun dari
+  hasil Garuda. Lolos Piala Dunia/juara turnamen memberi lonjakan
+  rating dan berita besar.
+- Cache-bust `20261228-16`, cache SW `manajer-garuda-v3-13`, modul
+  baru `js/national.js`, test baru `tests/v253.js` (tawaran,
+  pemanggilan, laga + caps + ranking, semusim klub dengan FIFA
+  matchday, knockout Piala Asia/AFF, pemecatan federasi, migrasi
+  save lama, siklus 4 musim, guard UI). Gap jujur: turnamen Piala
+  Dunia itu sendiri belum dimainkan (baru kualifikasi + label lolos),
+  format disederhanakan (Piala Asia tanpa 16 besar, Putaran 3 satu
+  putaran), skuad lawan generated, ranking/poin kalibrasi game.
+
 ## Sistem yang jalan
 
 - **Piramida karier Indonesia (branch ekspansi)**: karier dapat dimulai dari 18 klub Super League, 18 Championship, atau 24 peserta Liga Nusantara 2026/27. Tiap tier punya kalender dan skuad AI. Tiga klub promosi/degradasi saat musim berganti; untuk divisi tetangga yang tidak sedang dimainkan, slot pergerakan ditentukan dari kekuatan klub. Sejak V2.4.1 Liga 4 playable pool penuh (59 klub, 4 grup regional); snapshot historis Jatim/Jateng 2025/26 tetap disimpan sebagai arsip.
@@ -592,7 +640,7 @@ pekerjaan bertahap:
 | V2.5.0 (Fase B) | Akademi U19/U23 + kompetisi muda, mentoring, latihan per atribut | selesai |
 | V2.5.1 (Fase C) | Transfer lanjutan: counter-offer, sell-on/buy-back, cicilan, agen, deadline day | selesai |
 | V2.5.2 (Fase D) | Liga Amerika Selatan playable: Brasil A/B, Argentina Primera/Nacional, Uruguay, Chile, Kolombia; region scout terisi | selesai |
-| V2.5.3 (Fase E) | Timnas Indonesia playable: pemanggilan, kualifikasi, turnamen ASEAN/AFC | bertahap |
+| V2.5.3 (Fase E) | Timnas Indonesia playable: pemanggilan, kualifikasi Piala Dunia bertahap, Piala Asia, Piala AFF, ranking/federasi | selesai |
 | V2.5.4 (Fase F) | Konferensi pers/media, cuaca/lapangan/travel fatigue transparan | bertahap |
 | V2.5 (Fase G) | Drag-and-drop pitch, suara/haptic, audit UI ulang, polish penutup | bertahap |
 | V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
