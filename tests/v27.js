@@ -74,8 +74,11 @@ test('kurva nilai: monoton, landai, bintang top dalam rentang', () => {
     prev = v;
   }
   const v90 = MG.marketValueFor(mk(90), elite);
-  assert.ok(v90 > 120 * B && v90 < 260 * B,
-    'bintang 90 elite Rp' + (v90 / B).toFixed(0) + 'M (dulu ~Rp200 triliun)');
+  // V2.9.3: kebijakan harga baru atas koreksi user — elite dunia
+  // ratusan miliar mengikuti pasar nyata (bukan Rp20M, tidak wajib
+  // triliunan). Rentang lama V2.7 (120-260M) diganti sadar.
+  assert.ok(v90 > 350 * B && v90 < 800 * B,
+    'bintang 90 elite Rp' + (v90 / B).toFixed(0) + 'M (kebijakan V2.9.3)');
   const v85 = MG.marketValueFor(mk(85), { financeScale: 7 });
   assert.ok(v85 > 40 * B && v85 < 130 * B, '85 Brasil Rp' + (v85 / B).toFixed(0) + 'M');
   const v75 = MG.marketValueFor(mk(75), { financeScale: 1 });
@@ -98,9 +101,13 @@ test('bintang top terjangkau: budget AI elite & saldo karier elite', () => {
   const asking = MG.transferAskingPrice(s, 'en-arsenal', Object.assign(
     { id: 'x', name: 'Bintang', pos: 'FW', wage: 1e9, loyalty: 50,
       value: MG.marketValueFor(star, MG.clubData('en-arsenal')) }, star), 'en-chelsea', {});
-  assert.ok(asking < 400 * B, 'harga minta bintang 90 Rp' + (asking / B).toFixed(0) + 'M');
-  assert.ok(s.balance > asking, 'saldo awal Arsenal Rp' + (s.balance / B).toFixed(0) +
-    'M cukup untuk satu bintang top');
+  // V2.9.3: harga minta bintang 90 Premier League ratusan miliar
+  // (kebijakan baru); saldo awal Arsenal menutup sebagian besar dan
+  // sisanya usaha (jual pemain/cicilan), bukan belanja impulsif.
+  assert.ok(asking > 400 * B && asking < 1200 * B,
+    'harga minta bintang 90 Rp' + (asking / B).toFixed(0) + 'M');
+  assert.ok(s.balance > asking * 0.5, 'saldo awal Arsenal Rp' + (s.balance / B).toFixed(0) +
+    'M sepadan harga bintang top');
   const budget = MG.aiTransferBudget(s, 'en-chelsea');
   assert.ok(budget > 60 * B, 'budget AI elite Rp' + (budget / B).toFixed(0) + 'M nyata');
 });
@@ -149,8 +156,8 @@ test('karier Liga 4 klub skuad baru: pemain asli terinstansiasi', () => {
 });
 
 test('guard file V2.7: cache-bust 23, SW v3-20, zip & workflow', () => {
-  assert.match(read('index.html'), /js\/generate\.js\?v=20261229-31/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-28/);
+  assert.match(read('index.html'), /js\/generate\.js\?v=20261229-32/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-29/);
   assert.ok(fs.existsSync(path.join(root, 'v27-assets.zip')), 'v27-assets.zip ada');
   assert.match(read('.github/workflows/validate.yml'), /v27-assets\.zip/);
   assert.match(read('.github/workflows/validate.yml'), /node tests\/v27\.js/);

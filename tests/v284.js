@@ -25,11 +25,11 @@ function career(seed, opts) {
     gameMode: 'normal', clubId: 'persija', seed: seed || 284 }, opts || {}));
 }
 
-test('browse negara: 23 negara, 705 klub, bendera + jumlah liga/klub', () => {
+test('browse negara: 24 negara, 735 klub, bendera + jumlah liga/klub', () => {
   const s = career();
   const countries = MG.browseCountries(s);
-  assert.equal(countries.length, 23);
-  assert.equal(countries.reduce((a, c) => a + c.clubCount, 0), 705);
+  assert.equal(countries.length, 24); // +AS V2.9.3
+  assert.equal(countries.reduce((a, c) => a + c.clubCount, 0), 735);
   const id = countries.find((c) => c.id === 'ID');
   assert.equal(id.clubCount, 119);
   assert.equal(id.leagueCount, 4);
@@ -206,7 +206,7 @@ test('save lama utuh: migrasi tidak merusak, browse+marketplace langsung jalan',
   const migrated = MG.migrateSaveData(raw);
   assert.ok(migrated);
   assert.equal(migrated.clubs[migrated.userClubId].squad.map((p) => p.id).join(','), squadIds);
-  assert.equal(MG.browseCountries(migrated).length, 23);
+  assert.equal(MG.browseCountries(migrated).length, 24); // +AS V2.9.3
   MG.ensureMarketListings(migrated);
   assert.ok(MG.marketplacePlayers(migrated, {}).total > 0);
   const pv = MG.previewClubSquad(migrated, 'br-flamengo');
@@ -235,11 +235,11 @@ test('UI: Jelajahi Negara, Marketplace halaman sendiri (V2.9.1), breadcrumb, aks
 });
 
 test('guard: cache-bust 28, SW v3-25, anti-zoom & form 16px utuh', () => {
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-31/);
-  assert.match(read('index.html'), /js\/world\.js\?v=20261229-31/);
-  assert.match(read('index.html'), /css\/style\.css\?v=20261229-31/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-32/);
+  assert.match(read('index.html'), /js\/world\.js\?v=20261229-32/);
+  assert.match(read('index.html'), /css\/style\.css\?v=20261229-32/);
   assert.match(read('index.html'), /maximum-scale=1/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-28/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-29/);
   assert.match(read('css/style.css'), /touch-action:manipulation/);
   assert.match(read('.github/workflows/validate.yml'), /tests\/v284\.js/);
 });

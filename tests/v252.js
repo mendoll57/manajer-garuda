@@ -47,10 +47,10 @@ function playSeason(state) {
 const EXPECTED = { 'br-seriea': 20, 'br-serieb': 20, 'ar-primera': 30,
   'ar-nacional': 36, 'uy-primera': 16, 'cl-primera': 16, 'co-primera': 20 };
 
-test('katalog: 23 negara, 36 liga, 705 klub, Amerika Selatan lengkap', () => {
-  assert.equal(MG.COUNTRIES.length, 23);
-  assert.equal(MG.LEAGUES.length, 36);
-  assert.equal(MG.catalogClubs().length, 705);
+test('katalog: 24 negara, 37 liga, 735 klub, Amerika Selatan lengkap', () => {
+  assert.equal(MG.COUNTRIES.length, 24); // +AS/MLS V2.9.3
+  assert.equal(MG.LEAGUES.length, 37);
+  assert.equal(MG.catalogClubs().length, 735);
   for (const [id, n] of Object.entries(EXPECTED)) {
     const league = MG.leagueById(id);
     assert.ok(league, 'liga ' + id);
@@ -228,10 +228,10 @@ test('migrasi save lama: katalog bertambah, karier lama utuh', () => {
 
 test('guard file fase D: script, cache-bust 23, SW v3-20, zip & workflow', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(index, /js\/data-southamerica\.js\?v=20261229-31/, 'data-southamerica dimuat');
+  assert.match(index, /js\/data-southamerica\.js\?v=20261229-32/, 'data-southamerica dimuat');
   assert.ok(!index.includes('20261228-14'), 'cache-bust lama bersih');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /manajer-garuda-v3-28/, 'SW v3-20');
+  assert.match(sw, /manajer-garuda-v3-29/, 'SW v3-20');
   assert.match(sw, /js\/data-southamerica\.js/, 'data-southamerica di precache');
   for (const cc of ['br', 'ar', 'uy', 'cl', 'co'])
     assert.ok(sw.includes('assets/flags/' + cc + '.png'), 'bendera ' + cc + ' di precache');

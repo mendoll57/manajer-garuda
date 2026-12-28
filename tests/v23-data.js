@@ -30,8 +30,8 @@ const root = path.join(__dirname, '..');
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 
-test('bendera: 23 negara punya file flag + flagImg di onboarding', () => {
-  assert.equal(MG.COUNTRIES.length, 23); // 18 V2.3 + 5 Amerika Selatan V2.5.2
+test('bendera: 24 negara punya file flag + flagImg di onboarding', () => {
+  assert.equal(MG.COUNTRIES.length, 24); // 18 V2.3 + 5 Amerika Selatan V2.5.2 + AS V2.9.3
   for (const c of MG.COUNTRIES) {
     const f = path.join(root, 'assets/flags', c.id.toLowerCase() + '.png');
     assert.ok(fs.existsSync(f) && fs.statSync(f).size > 100, 'flag ' + c.id + ' ada');
@@ -46,7 +46,7 @@ test('bendera: 23 negara punya file flag + flagImg di onboarding', () => {
 
 test('logo asli: cakupan file logo katalog tinggi, fallback prosedural hanya onerror', () => {
   const clubs = MG.catalogClubs();
-  assert.equal(clubs.length, 705, 'katalog 547 V2.4.1 + 158 Amerika Selatan V2.5.2');
+  assert.equal(clubs.length, 735, 'katalog 705 V2.5.2 + 30 MLS V2.9.3');
   let have = 0; const missing = [];
   for (const c of clubs) {
     const f = path.join(root, 'assets/logos', c.id + '.png');
@@ -54,7 +54,7 @@ test('logo asli: cakupan file logo katalog tinggi, fallback prosedural hanya one
     else missing.push(c.id);
   }
   console.log('   logo asli:', have, '/', clubs.length, 'kurang:', missing.slice(0, 12).join(','));
-  assert.ok(have >= 670, 'minimal 670/705 logo asli, dapat ' + have);
+  assert.ok(have >= 670, 'minimal 670 logo asli (30 MLS badge prosedural berlabel), dapat ' + have);
   for (const id of ['en-arsenal', 'es-real-madrid', 'persija', 'en-coventry-city']) {
     assert.ok(fs.existsSync(path.join(root, 'assets/logos', id + '.png')), 'logo ' + id);
   }
