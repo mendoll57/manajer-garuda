@@ -509,5 +509,208 @@
     return data;
   };
 
+  // ---- V2.8.4: Jelajahi Negara > Klub > Pemain + Marketplace Pemain ----
+  // Browse membaca katalog penuh (23 negara/36 liga/705 klub). Klub yang
+  // belum aktif di save TIDAK langsung diinstansiasi saat skuadnya dilihat:
+  // skuad pratinjau dibuat deterministik (seed karier + klub + musim) dan
+  // hanya disimpan di memori, jadi save tidak menggelembung hanya karena
+  // user membuka-buka klub. Klub baru masuk save saat user benar-benar
+  // Bid/Pinjam/Shortlist pemainnya (MG.instantiateBrowseClub), dan skuad
+  // hasil instansiasi identik dengan pratinjau (RNG ber-seed yang sama),
+  // hanya id pemainnya yang menjadi id save sungguhan.
+  function browseHash(s) {
+    var h = 2166136261;
+    s = String(s || '');
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  MG.browseCountries = function (state) {
+    var catalog = MG.catalogClubs ? MG.catalogClubs() : [];
+    return (MG.COUNTRIES || []).map(function (c) {
+      var leagues = MG.leaguesInCountry ? MG.leaguesInCountry(c.id) : [];
+      return { id: c.id, name: c.name, region: c.region, flag: c.flag,
+        leagueCount: leagues.length,
+        clubCount: catalog.filter(function (x) { return x.country === c.id; }).length,
+        isUserCountry: !!state && state.countryId === c.id };
+    }).filter(function (c) { return c.clubCount > 0; });
+  };
+  MG.browseCountryClubs = function (state, countryId) {
+    var leagues = (MG.leaguesInCountry ? MG.leaguesInCountry(countryId) : [])
+      .slice().sort(function (a, b) { return a.tier - b.tier; });
+    return leagues.map(function (league) {
+      var clubs = (MG.clubsInLeague ? MG.clubsInLeague(league.id) : [])
+        .slice().sort(function (a, b) { return b.strength - a.strength; })
+        .map(function (c) {
+          return { club: c, leagueId: league.id, countryId: countryId,
+            instantiated: !!(state && state.clubs && state.clubs[c.id]),
+            isUserClub: !!state && state.userClubId === c.id };
+        });
+      return { league: league, clubs: clubs };
+    }).filter(function (g) { return g.clubs.length; });
+  };
+  function browseSeed(state, clubId) {
+    return browseHash((state && state.seed || 1) + '|' + clubId + '|' + (state && state.season || 2026));
+  }
+  // Sebagian pemain klub lawan ditandai dijual secara deterministik (model
+  // game: klub melepas pemain pelapis/muda), konsisten antara pratinjau
+  // dan instansiasi. Bintang inti (rating jauh di atas kekuatan klub)
+  // tidak pernah ditandai.
+  function markBrowseListed(club, squad) {
+    squad.forEach(function (p) {
+      if (p.listed || p.transferRequest) return;
+      var h = browseHash(club.id + '|' + p.name) % 100;
+      if (p.rating <= club.strength + 1 && h < 14) p.listed = true;
+      else if (p.rating <= club.strength - 2 && h >= 96) { p.transferRequest = true; p.listed = true; }
+    });
+    return squad;
+  }
+  var previewCache = {};
+  MG.previewClubSquad = function (state, clubId) {
+    var cd = MG.clubData ? MG.clubData(clubId) : null;
+    if (!cd) return null;
+    var inst = state && state.clubs && state.clubs[clubId];
+    if (inst) {
+      return { club: cd, players: inst.squad.slice(), instantiated: true, preview: false,
+        realData: inst.squad.some(function (p) { return p.real; }) };
+    }
+    var real = MG.realSquadFor ? MG.realSquadFor(cd) : null;
+    var key = browseSeed(state, clubId) + '|' + clubId + '|' + (real ? 'real' : 'gen');
+    if (!previewCache[key]) {
+      if (Object.keys(previewCache).length > 40) previewCache = {};
+      var rng = new MG.RNG(browseSeed(state, clubId));
+      var n = 0;
+      var squad = MG.makeSquad(rng, cd, function () { return 'pv' + (++n); });
+      squad.forEach(function (p) { if (p.scouted == null) p.scouted = 30; });
+      markBrowseListed(cd, squad);
+      previewCache[key] = squad;
+    }
+    return { club: cd, players: previewCache[key].slice(), instantiated: false, preview: true,
+      realData: !!real };
+  };
+  // Instansiasi tertunda: dipanggil hanya saat aksi nyata (Bid/Pinjam/
+  // Shortlist). Skuad identik pratinjau karena seed RNG sama.
+  MG.instantiateBrowseClub = function (state, clubId) {
+    if (state.clubs[clubId]) return state.clubs[clubId];
+    var rng = new MG.RNG(browseSeed(state, clubId));
+    var club = MG.ensureClubInstantiated(state, rng, clubId);
+    if (club) markBrowseListed(MG.clubData(clubId), club.squad);
+    return club;
+  };
+  // Selesaikan target aksi browse: instansiasi klub bila perlu, lalu cari
+  // pemainnya (id pratinjau berbeda dari id save, jadi cocokkan nama).
+  MG.resolveBrowsePlayer = function (state, clubId, playerId, playerName) {
+    if (clubId === 'free') {
+      var fa = (state.freeAgents || []).find(function (p) { return p.id === playerId; });
+      return fa ? { player: fa, clubId: 'free' } : null;
+    }
+    var club = MG.instantiateBrowseClub(state, clubId);
+    if (!club) return null;
+    var p = club.squad.find(function (x) { return x.id === playerId; }) ||
+      (playerName ? club.squad.find(function (x) { return x.name === playerName; }) : null);
+    return p ? { player: p, clubId: clubId } : null;
+  };
+  MG.addToShortlist = function (state, clubId, player, source) {
+    MG.initWorld(state);
+    if (!player || clubId === state.userClubId)
+      return { ok: false, msg: 'Pemain klub sendiri tidak masuk shortlist.' };
+    var exists = state.shortlist.some(function (x) {
+      return x.clubId === clubId && (x.playerId === player.id || x.name === player.name);
+    });
+    if (exists) return { ok: false, msg: player.name + ' sudah ada di shortlist.' };
+    var cd = clubId === 'free' ? null : MG.clubData(clubId);
+    state.shortlist.unshift({ playerId: player.id, name: player.name, pos: player.pos,
+      age: player.age, rating: player.rating, potential: player.potential,
+      clubId: clubId, clubName: cd ? cd.name : 'Bebas Transfer', real: !!player.real,
+      source: source || 'Jelajahi Negara', season: state.season });
+    state.shortlist = state.shortlist.slice(0, 40);
+    return { ok: true, msg: player.name + ' masuk shortlist scout.' };
+  };
+  // Status marketplace pemain. "Pinjaman" = klub lazim melepas pinjaman:
+  // pemain muda (≤23) atau yang masuk daftar jual, dan tidak sedang
+  // dipinjam dari klub lain.
+  MG.loanAvailable = function (p) {
+    return !!p && !p.loanFrom && (p.age <= 23 || !!p.listed);
+  };
+  MG.playerMarketStatus = function (p, clubId) {
+    if (clubId === 'free') return 'bebas';
+    if (p.transferRequest) return 'minta-dijual';
+    if (p.listed) return 'dijual';
+    if (p.contract <= 1) return 'kontrak';
+    if (MG.loanAvailable(p)) return 'pinjaman';
+    return 'tersedia';
+  };
+  // Klub AI yang aktif di save juga melepas sebagian pemain pelapisnya ke
+  // daftar jual (deterministik per klub+pemain, sekali per musim, maks
+  // ±4 per klub) supaya filter "Dijual" marketplace hidup sejak awal.
+  MG.ensureMarketListings = function (state) {
+    if (!state || state.marketListingsSeason === state.season) return false;
+    Object.keys(state.clubs || {}).forEach(function (clubId) {
+      if (clubId === state.userClubId) return;
+      var cd = MG.clubData ? MG.clubData(clubId) : null;
+      var squad = (state.clubs[clubId] || {}).squad || [];
+      if (!cd || squad.filter(function (p) { return p.listed; }).length >= 4) return;
+      markBrowseListed(cd, squad);
+    });
+    state.marketListingsSeason = state.season;
+    return true;
+  };
+  // Marketplace Pemain: pool = pemain klub yang sudah aktif di save
+  // (liga/piramida/ASEAN/kontinental/klub yang pernah diinstansiasi lewat
+  // Jelajahi Negara) + bebas transfer. Klub katalog yang belum aktif
+  // tidak digenerate massal (705 klub) — buka lewat Jelajahi Negara.
+  // Pemain klub sendiri tidak pernah jadi target.
+  MG.MARKET_PAGE_SIZE = 30;
+  MG.marketplacePlayers = function (state, filters) {
+    var f = filters || {};
+    var q = String(f.q || '').trim().toLowerCase();
+    var items = [];
+    Object.keys(state.clubs || {}).forEach(function (clubId) {
+      if (clubId === state.userClubId) return;
+      var cd = MG.clubData ? MG.clubData(clubId) : null;
+      ((state.clubs[clubId] || {}).squad || []).forEach(function (p) {
+        items.push({ player: p, clubId: clubId, clubName: cd ? cd.name : clubId,
+          countryId: cd ? cd.country : null, leagueId: cd ? cd.leagueId : null,
+          status: MG.playerMarketStatus(p, clubId) });
+      });
+    });
+    (state.freeAgents || []).forEach(function (p) {
+      items.push({ player: p, clubId: 'free', clubName: 'Bebas Transfer',
+        countryId: null, leagueId: null, status: 'bebas' });
+    });
+    var poolSize = items.length;
+    items = items.filter(function (x) {
+      var p = x.player;
+      if (q && (p.name + ' ' + x.clubName).toLowerCase().indexOf(q) < 0) return false;
+      if (f.pos && f.pos !== 'semua' && p.pos !== f.pos) return false;
+      if (f.ageMin && p.age < Number(f.ageMin)) return false;
+      if (f.ageMax && p.age > Number(f.ageMax)) return false;
+      if (f.minRating && p.rating < Number(f.minRating)) return false;
+      if (f.minPotential && p.potential < Number(f.minPotential)) return false;
+      if (f.maxValue && p.value > Number(f.maxValue)) return false;
+      if (f.countryId && f.countryId !== 'semua' && x.countryId !== f.countryId) return false;
+      if (f.leagueId && f.leagueId !== 'semua' && x.leagueId !== f.leagueId) return false;
+      if (f.status && f.status !== 'semua') {
+        if (f.status === 'dijual' && !(p.listed || p.transferRequest)) return false;
+        else if (f.status === 'pinjaman' && !(x.clubId !== 'free' && MG.loanAvailable(p))) return false;
+        else if (f.status === 'bebas' && x.clubId !== 'free') return false;
+        else if (f.status === 'kontrak' && !(x.clubId !== 'free' && p.contract <= 1)) return false;
+      }
+      return true;
+    });
+    var sorters = {
+      rating: function (a, b) { return b.player.rating - a.player.rating; },
+      potensi: function (a, b) { return b.player.potential - a.player.potential || b.player.rating - a.player.rating; },
+      muda: function (a, b) { return a.player.age - b.player.age || b.player.potential - a.player.potential; },
+      murah: function (a, b) { return a.player.value - b.player.value; },
+      mahal: function (a, b) { return b.player.value - a.player.value; }
+    };
+    items.sort(sorters[f.sort] || sorters.rating);
+    var pageSize = Math.max(1, Number(f.pageSize) || MG.MARKET_PAGE_SIZE);
+    var pages = Math.max(1, Math.ceil(items.length / pageSize));
+    var page = clamp(Math.round(Number(f.page) || 1), 1, pages);
+    return { total: items.length, poolSize: poolSize, page: page, pages: pages,
+      pageSize: pageSize, items: items.slice((page - 1) * pageSize, page * pageSize) };
+  };
+
   if (typeof module !== 'undefined' && module.exports) module.exports = MG;
 })(typeof window !== 'undefined' ? window : globalThis);
