@@ -25,21 +25,15 @@ jobs:
         uses: actions/checkout@v4
       - name: Setup Pages
         uses: actions/configure-pages@v5
-      - name: Unzip game package
+      - name: Build static site from current source
         run: |
           mkdir -p _site
-          unzip -o manajer-garuda-repo.zip -d _site
-          rm -f _site/manajer-garuda-repo.zip
-          if [ ! -f _site/index.html ]; then
-            inner=$(find _site -mindepth 2 -maxdepth 2 -name index.html | head -n 1)
-            if [ -n "$inner" ]; then
-              dir=$(dirname "$inner")
-              cp -a "$dir"/. _site/
-              rm -rf "$dir"
-            fi
-          fi
+          cp index.html _site/
+          cp -R css js assets _site/
+          touch _site/.nojekyll
           test -f _site/index.html
-          ls -la _site
+          test -f _site/js/state.js
+          test -f _site/css/style.css
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
