@@ -365,6 +365,50 @@ tersalin). Service worker butuh HTTPS atau localhost.
   risiko intensitas, transisi musim, migrasi save lama, ekonomi
   representatif, guard UI/cache).
 
+## Manajer Garuda V2.5.1 (Fase C: Transfer lanjutan)
+
+- **Counter-offer dua arah** (menu Transfer): menawar pemain klub lain
+  tidak lagi instan. Klub penjual menerima, menolak, atau membalas
+  harga (maks 3 putaran) berdasarkan nilai pasar, kontrak tersisa,
+  status daftar jual/minta dijual, kebutuhan posisi, pemain kunci,
+  kekuatan klub pembeli, dan deadline day. Negosiasi tersimpan sebagai
+  thread dengan riwayat tawaran, status, dan batas kedaluwarsa jendela;
+  user bisa menerima counter, membalas, atau mundur. Tawaran masuk
+  untuk pemain user juga bisa di-counter harga, lalu klub penawar
+  membalas. Setelah fee sepakat, pemain+agen tetap bisa menolak karena
+  gaji, loyalitas, atau level klub, dengan alasan jelas.
+- **Klausul nyata**: sell-on % dibayar ke klub berhak saat pemain
+  dijual lagi; buy-back (harga + masa berlaku) bisa dieksekusi dari
+  kartu Klausul & Kewajiban Transfer; cicilan fee ditagih musim depan
+  dan masuk cadangan proyeksi Keuangan; bonus penampilan/gol dibayar
+  sekali saat target tercapai. Sell-on/buy-back/bonus menurunkan fee
+  tunai yang diminta, cicilan meringankan tunai sekarang. Semua arus
+  uang tercatat di log keuangan dan Berita kategori Transfer; fee
+  pembeli benar-benar masuk anggaran klub penjual (termasuk AI).
+- **Agen & loyalitas**: tiap pemain punya agen (nama + gaya
+  kooperatif/keras/serakah) dan loyalitas 5-98, tampil di modal Detail
+  Pemain. Agen meminta fee saat transfer dan perpanjangan kontrak,
+  serta menaikkan tuntutan gaji sesuai gayanya. Pemain loyal menolak
+  klub setara; pemain jarang main/moral rendah bisa tidak bahagia lalu
+  meminta dijual (berita, moral turun, masuk daftar jual, tawaran
+  masuk lebih sering, strip perhatian Beranda).
+- **Deadline day**: kalender jendela terbaca di Beranda/Transfer
+  (Awal Musim matchday 0-6, Paruh Musim matchday 19-24). Pekan
+  terakhir ditandai DEADLINE DAY dengan banner hitung mundur, tawaran
+  AI lebih sering, harga pemain incaran bisa naik, dan negosiasi belum
+  selesai kedaluwarsa saat jendela tutup dengan berita ringkasan.
+- **AI memakai mekanisme sama**: transfer AI antar klub memilih posisi
+  kebutuhan, memeriksa anggaran transfer dan beban gaji, memakai
+  harga minta + klausul wajar (sell-on/cicilan/buy-back), tidak
+  menduplikasi pemain, dan tidak mengosongkan posisi kunci penjual.
+  Deal AI masuk Berita + riwayat transfer dengan fee/klausulnya.
+- Save lama termigrasi: `pendingOffer` lama menjadi thread tawaran
+  masuk, agen/loyalitas disemai deterministik, anggaran AI dibuat.
+- Cache-bust `20261228-14`, cache SW `manajer-garuda-v3-11`, modul baru
+  `js/transfer.js`, test baru `tests/v251.js` (counter dua arah,
+  sell-on/buy-back/cicilan/bonus, agen/loyalitas, deadline day,
+  transfer AI, migrasi save lama, ekonomi representatif, guard UI).
+
 ## Sistem yang jalan
 
 - **Piramida karier Indonesia (branch ekspansi)**: karier dapat dimulai dari 18 klub Super League, 18 Championship, atau 24 peserta Liga Nusantara 2026/27. Tiap tier punya kalender dan skuad AI. Tiga klub promosi/degradasi saat musim berganti; untuk divisi tetangga yang tidak sedang dimainkan, slot pergerakan ditentukan dari kekuatan klub. Sejak V2.4.1 Liga 4 playable pool penuh (59 klub, 4 grup regional); snapshot historis Jatim/Jateng 2025/26 tetap disimpan sebagai arsip.
@@ -505,7 +549,7 @@ pekerjaan bertahap:
 | V2.4.2 (Fase A) | UI min 16px/anti-overflow, IndexedDB save, rebalance ekonomi, slot komersial multi-slot, dewan adil | selesai |
 | V2.4.3 (Fase A.1) | Hotfix kontrak akan habis + UI anti-overlap (badge inline, toast tepi, modal sticky) | selesai |
 | V2.5.0 (Fase B) | Akademi U19/U23 + kompetisi muda, mentoring, latihan per atribut | selesai |
-| V2.5.1 (Fase C) | Transfer lanjutan: counter-offer, sell-on/buy-back, cicilan, agen, deadline day | bertahap |
+| V2.5.1 (Fase C) | Transfer lanjutan: counter-offer, sell-on/buy-back, cicilan, agen, deadline day | selesai |
 | V2.5.2 (Fase D) | Liga Amerika Selatan playable (Brasil & Argentina minimal), region scout terisi | bertahap |
 | V2.5.3 (Fase E) | Timnas Indonesia playable: pemanggilan, kualifikasi, turnamen ASEAN/AFC | bertahap |
 | V2.5.4 (Fase F) | Konferensi pers/media, cuaca/lapangan/travel fatigue transparan | bertahap |

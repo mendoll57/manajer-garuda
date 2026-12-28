@@ -214,3 +214,14 @@ atau PSSI.
 - Rating, potensial, gaji muda, dan hasil kompetisi muda adalah
   kalibrasi game yang diskalakan dari kekuatan klub, fasilitas, staf,
   dan `financeScale` liga, bukan data akademi klub nyata.
+
+## V2.5.1 — Transfer lanjutan: agen, loyalitas, klausul (28 Des 2026)
+
+- Nama agen pemain adalah nama **fiktif** yang disemai deterministik
+  dari ID/nama pemain di dalam game; bukan agen nyata dan tidak ada
+  afiliasi dengan perwakilan pemain mana pun.
+- Gaya agen (kooperatif/keras/serakah), loyalitas, ketidakbahagiaan,
+  permintaan dijual, harga minta, anggaran transfer AI, dan klausul
+  sell-on/buy-back/cicilan/bonus adalah model game. Nilai fee, gaji,
+  dan fee agen adalah kalibrasi game, bukan data transfer nyata.
+- Tidak ada sumber data eksternal baru pada fase ini.
