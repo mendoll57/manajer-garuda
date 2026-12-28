@@ -88,5 +88,7 @@ jobs:
         run: node tests/v284.js
       - name: Run V2.9.0 tests (tanpa form angka, button seragam, dropdown, beranda, berita)
         run: node tests/v290.js
+      - name: Run V2.9.1 tests (scouting & marketplace halaman sendiri)
+        run: node tests/v291.js
       - name: Check patch whitespace
         run: git diff --check
