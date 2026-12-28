@@ -106,7 +106,7 @@
         '<button class="btn" data-act="continue">Lanjutkan Karier</button>' +
         '<button class="btn secondary mt" data-act="delete-save">Hapus Save &amp; Mulai Baru</button></div>';
     }
-    if (draft.step === 1) {
+    if (draft.step !== 2) {
       html += '<div class="card"><h2>Buat Karier Baru</h2>' +
         '<label>Nama manajer</label><input id="in-manager" placeholder="mis. Bos Sarah" value="' + esc(draft.manager) + '">' +
         '<label>Tingkat kesulitan</label><select id="in-diff">' +
