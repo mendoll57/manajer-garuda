@@ -26,6 +26,61 @@
   var nationalTab = 'ringkasan';
   var nationalPos = '';
   var nationalQ = '';
+  // V2.5.5: pilihan tap-to-swap di pitch taktik + mesin suara/getaran.
+  var tapSelection = null; // {type:'slot', idx} | {type:'bench', playerId}
+  var suppressClickUntil = 0; // klik sesudah drag selesai tidak dianggap tap
+  var audioCtx = null;
+  var audioUnlocked = false;
+  function unlockAudio() {
+    if (audioUnlocked) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = audioCtx || new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      audioUnlocked = true;
+    } catch (e) { /* suara opsional, jangan ganggu game */ }
+  }
+  // AudioContext hanya dibuat/dibuka setelah gestur user (autoplay policy).
+  document.addEventListener('pointerdown', unlockAudio);
+  document.addEventListener('keydown', unlockAudio);
+  function tone(freq, startIn, dur, type, gain) {
+    if (!audioCtx) return;
+    var t0 = audioCtx.currentTime + startIn;
+    var osc = audioCtx.createOscillator();
+    var g = audioCtx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain || 0.12, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.05);
+  }
+  function playCue(kind) {
+    if (!MG.feedbackCue) return;
+    var settings = state && MG.ensureFeedbackSettings ? MG.ensureFeedbackSettings(state) : null;
+    var cue = MG.feedbackCue(kind, settings, { reducedMotion: reducedMotion });
+    if (cue.sound && audioCtx) {
+      if (cue.sound === 'goal') { tone(523, 0, 0.16, 'triangle', 0.14); tone(659, 0.12, 0.16, 'triangle', 0.14); tone(784, 0.24, 0.34, 'triangle', 0.16); }
+      else if (cue.sound === 'concede') { tone(392, 0, 0.18, 'sine', 0.08); tone(311, 0.16, 0.3, 'sine', 0.08); }
+      else if (cue.sound === 'whistle') { tone(2200, 0, 0.14, 'square', 0.045); tone(2200, 0.2, 0.14, 'square', 0.045); tone(2200, 0.4, 0.42, 'square', 0.05); }
+      else if (cue.sound === 'click') { tone(660, 0, 0.06, 'sine', 0.05); }
+    }
+    if (cue.vibrate && navigator.vibrate) {
+      try { navigator.vibrate(cue.vibrate); } catch (e) {}
+    }
+  }
+  function feedbackSettingsHtml() {
+    var s = MG.ensureFeedbackSettings ? MG.ensureFeedbackSettings(state) : { sound: true, vibration: true };
+    return '<div class="card feedback-card"><h2>' + ic('settings',20) + ' Suara &amp; Getaran</h2>' +
+      '<p class="small muted mb">Bunyi gol tim Anda, peluit akhir laga, dan getaran di perangkat yang mendukung. ' +
+      'Suara baru aktif setelah Anda menyentuh/mengklik layar. Mode gerak dikurangi (prefers-reduced-motion) mematikan getaran dan animasi.</p>' +
+      '<div class="flex">' +
+      '<button class="btn secondary" data-act="toggle-sound" aria-pressed="' + s.sound + '">Suara: ' + (s.sound ? 'Nyala' : 'Mute') + '</button>' +
+      '<button class="btn secondary" data-act="toggle-vibration" aria-pressed="' + s.vibration + '">Getaran: ' + (s.vibration ? 'Nyala' : 'Mati') + '</button>' +
+      '</div></div>';
+  }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function club(id) { return MG.clubData(id); }
@@ -591,6 +646,7 @@
     html += '<div class="card"><h2>' + ic('news',20) + ' Berita Terbaru</h2>' +
       (state.news.length ? state.news.slice(0, 3).map(function (n) { return newsHtml(n, true); }).join('') : emptyState('news', 'Belum ada berita', 'Hasil laga dan kabar klub akan muncul di sini.')) +
       '<button class="btn secondary small mt" data-act="nav" data-id="berita">Semua berita</button></div>';
+    html += feedbackSettingsHtml();
     html += '<div class="card"><h2>' + ic('save',20) + ' Save</h2><p class="small muted mb">Otomatis tersimpan di slot ' + activeSlot +
       ' setiap aksi. Seed dunia: ' + esc(state.seed) + '.</p>' +
       '<div class="flex"><button class="btn secondary" data-act="export">Ekspor Save (JSON)</button>' +
@@ -1240,9 +1296,14 @@
           return '<option value="' + esc(p.id) + '"' + (p.id === player.id ? ' selected' : '') + '>' +
             esc(p.name) + ' · ' + p.pos + ' · ' + p.rating + '</option>';
         }).join('');
-        return '<div class="pitch-player"><span class="pitch-role">' + esc(x.e.slot) + '</span>' +
+        var tapSel = tapSelection && tapSelection.type === 'slot' && tapSelection.idx === x.i;
+        return '<div class="pitch-player' + (tapSel ? ' tap-selected' : '') + '" data-slot-idx="' + x.i + '">' +
+          '<button type="button" class="pitch-handle" data-act="pitch-tap" data-id="' + x.i +
+          '" data-drag-slot="' + x.i + '" data-name="' + esc(player.name) + '" aria-pressed="' + !!tapSel +
+          '" aria-label="Seret atau ketuk ' + esc(player.name) + ' di posisi ' + esc(x.e.slot) + ' untuk menukar posisi">' +
+          '<span class="pitch-role">' + esc(x.e.slot) + '</span>' +
           '<span class="pitch-rating">' + Math.round(MG.effRating(player, x.e.slot)) + '</span>' +
-          '<label class="pitch-player-name" for="lineup-' + x.i + '">' + esc(player.name) + '</label>' +
+          '<span class="pitch-player-name">' + esc(player.name) + '</span></button>' +
           '<select id="lineup-' + x.i + '" data-lineup="' + x.i + '" aria-label="Pilih pemain untuk posisi ' + esc(x.e.slot) + '">' + options + '</select>' +
           (player.pos !== x.e.slot ? '<small class="pitch-fit">Posisi alami: ' + esc(player.pos) + '</small>' : '') +
           '</div>';
@@ -1268,11 +1329,25 @@
         ['Biaya Stamina/Laga', Math.round(power.staminaCost) + ' poin']
       ]) + '</div>' +
       '<button class="btn mt" data-act="save-tactics">Simpan Taktik</button></div>' +
-      '<div class="card"><div class="flex"><div class="grow"><h2>Starting XI</h2><p class="small muted">Pilih pemain langsung dari lapangan. Setiap posisi menampilkan rating efektif.</p></div><span class="badge">' + picked.xi.length + '/11</span></div>' +
+      '<div class="card"><div class="flex"><div class="grow"><h2>Starting XI</h2><p class="small muted">Seret pemain antar posisi, atau ketuk pemain lalu ketuk posisi tujuan. Pemain bangku cadangan juga bisa diseret/diketuk masuk. Setiap posisi menampilkan rating efektif.</p></div><span class="badge">' + picked.xi.length + '/11</span></div>' +
+      (tapSelection ? '<p class="small mt tap-hint" aria-live="polite">Terpilih: <b>' +
+        esc(tapSelection.type === 'slot'
+          ? (picked.xi[tapSelection.idx] ? picked.xi[tapSelection.idx].player.name : '')
+          : ((state.clubs[state.userClubId].squad.find(function (p) { return p.id === tapSelection.playerId; }) || {}).name || '')) +
+        '</b> — ketuk posisi tujuan untuk menukar, ketuk lagi untuk batal.</p>' : '') +
       '<div class="pitch pitch-editor" aria-label="Visual lapangan dan susunan pemain">' +
       '<div class="pitch-mark pitch-halfway"></div><div class="pitch-mark pitch-center"></div>' +
       '<div class="pitch-box pitch-box-top"></div><div class="pitch-box pitch-box-bottom"></div>' + rowsHtml + '</div>' +
-      '<p class="small muted mt">Pemain cedera atau terkena skorsing tidak dapat dipilih. Pemain di luar posisi alaminya menerima penalti rating.</p>' +
+      '<h3 class="mt">Bangku Cadangan</h3><div class="bench-strip">' +
+      (picked.bench.length ? picked.bench.map(function (p) {
+        var sel = tapSelection && tapSelection.type === 'bench' && tapSelection.playerId === p.id;
+        return '<button type="button" class="bench-chip' + (sel ? ' tap-selected' : '') +
+          '" data-act="bench-tap" data-id="' + esc(p.id) + '" data-drag-bench="' + esc(p.id) +
+          '" data-name="' + esc(p.name) + '" aria-pressed="' + !!sel +
+          '" aria-label="Seret atau ketuk ' + esc(p.name) + ' dari bangku cadangan masuk Starting XI">' +
+          '<b>' + esc(p.name) + '</b> <span>' + esc(p.pos) + ' · ' + p.rating + '</span></button>';
+      }).join('') : '<p class="small muted">Tidak ada pemain cadangan yang fit.</p>') + '</div>' +
+      '<p class="small muted mt">Pemain cedera atau terkena skorsing tidak dapat dipilih. Pemain di luar posisi alaminya menerima penalti rating. Slot kiper hanya untuk pemain berposisi GK saat seret/ketuk; dropdown per posisi tetap tersedia.</p>' +
       '<button class="btn secondary mt" data-act="auto-xi">Reset XI Otomatis Terbaik</button></div>' +
       setPieceHtml() +
       '<div class="card"><h2>' + ic('dumbbell',20) + ' Fokus Latihan</h2><select id="training-focus">' +
@@ -2116,7 +2191,13 @@
     live.timer = setInterval(function () {
       if (!live || screen !== 'live') { stopLiveTimer(); return; }
       live.minute = Math.min(90, live.minute + 1);
-      if (live.minute >= 90) { live.finished = true; stopLiveTimer(); }
+      // V2.5.5: bunyi/getaran saat gol terungkap di timeline live.
+      var userSide = reportUserSide(live.report);
+      live.timeline.forEach(function (e) {
+        if (e.minute === live.minute && e.type === 'goal')
+          playCue(e.side === userSide ? 'goal-user' : 'goal-opp');
+      });
+      if (live.minute >= 90) { live.finished = true; stopLiveTimer(); playCue('fulltime'); }
       var body = document.getElementById('live-body');
       if (body) body.innerHTML = liveBodyHtml();
       else stopLiveTimer();
@@ -2170,6 +2251,11 @@
             return '<button class="btn small ' + (live.speed === sp ? '' : 'secondary') + '" data-act="live-speed" data-id="' + sp + '" aria-pressed="' + (live.speed === sp) + '">' + sp + 'x</button>';
           }).join('') +
           '<button class="btn secondary" data-act="live-skip">Lewati ke Akhir</button>') +
+      (function () {
+        var s = MG.ensureFeedbackSettings ? MG.ensureFeedbackSettings(state) : { sound: true };
+        return '<button class="btn small secondary" data-act="toggle-sound" aria-pressed="' + s.sound +
+          '">Suara: ' + (s.sound ? 'Nyala' : 'Mute') + '</button>';
+      })() +
       '</div>' +
       (reducedMotion && !live.finished && minute === 0
         ? '<p class="small muted mt">Mode gerak dikurangi aktif: tayangan dimulai dalam keadaan pause. Tekan Play untuk menjalankan.</p>' : '') +
@@ -2490,7 +2576,7 @@
     }
     else if (act === 'live-skip') {
       if (!live) return;
-      stopLiveTimer(); live.minute = 90; live.finished = true;
+      stopLiveTimer(); live.minute = 90; live.finished = true; playCue('fulltime');
       var lb3 = document.getElementById('live-body');
       if (lb3) lb3.innerHTML = liveBodyHtml();
     }
@@ -2660,7 +2746,44 @@
       };
       state.lineupOverride = {};
       save(); render(); toast('Taktik disimpan. XI disusun ulang otomatis, bisa diganti manual di bawah.');
-    } else if (act === 'auto-xi') { state.lineupOverride = {}; save(); render(); }
+    } else if (act === 'auto-xi') { state.lineupOverride = {}; tapSelection = null; save(); render(); }
+    else if (act === 'toggle-sound' || act === 'toggle-vibration') {
+      var key = act === 'toggle-sound' ? 'sound' : 'vibration';
+      var cur = MG.ensureFeedbackSettings(state);
+      var setRes = MG.setFeedbackSetting(state, key, !cur[key]);
+      save();
+      if (screen === 'live' && live) {
+        var lbMute = document.getElementById('live-body');
+        if (lbMute) lbMute.innerHTML = liveBodyHtml();
+      } else render();
+      toast(setRes.msg);
+      if (key === 'sound' && cur.sound) playCue('click');
+    }
+    else if (act === 'pitch-tap') {
+      if (Date.now() < suppressClickUntil) return;
+      var slotIdx = Number(id);
+      if (!tapSelection) { tapSelection = { type: 'slot', idx: slotIdx }; render(); }
+      else if (tapSelection.type === 'slot' && tapSelection.idx === slotIdx) { tapSelection = null; render(); }
+      else {
+        var swapRes = tapSelection.type === 'slot'
+          ? MG.swapLineupSlots(state, tapSelection.idx, slotIdx)
+          : MG.bringFromBench(state, tapSelection.playerId, slotIdx);
+        tapSelection = null;
+        if (swapRes.ok) { save(); playCue('swap'); }
+        render(); toast(swapRes.msg, !swapRes.ok);
+      }
+    }
+    else if (act === 'bench-tap') {
+      if (Date.now() < suppressClickUntil) return;
+      if (tapSelection && tapSelection.type === 'slot') {
+        var benchRes = MG.bringFromBench(state, id, tapSelection.idx);
+        tapSelection = null;
+        if (benchRes.ok) { save(); playCue('swap'); }
+        render(); toast(benchRes.msg, !benchRes.ok);
+      } else if (tapSelection && tapSelection.type === 'bench' && tapSelection.playerId === id) {
+        tapSelection = null; render();
+      } else { tapSelection = { type: 'bench', playerId: id }; render(); }
+    }
     else if (act === 'save-training') {
       state.trainingFocus = document.getElementById('training-focus').value;
       save(); render(); toast('Fokus latihan disimpan.');
@@ -2762,6 +2885,73 @@
       URL.revokeObjectURL(a.href);
     }
   });
+
+  // ---- Drag-and-drop pitch taktik (pointer events: mouse + sentuh) ----
+  var dragState = null; // {source, startX, startY, active, ghost, targetIdx}
+  function dragTargetAt(x, y) {
+    var el = document.elementFromPoint(x, y);
+    var slotEl = el && el.closest ? el.closest('[data-slot-idx]') : null;
+    return slotEl ? Number(slotEl.getAttribute('data-slot-idx')) : null;
+  }
+  function clearDropHighlights() {
+    document.querySelectorAll('.pitch-player.drop-target').forEach(function (el) {
+      el.classList.remove('drop-target');
+    });
+  }
+  document.addEventListener('pointerdown', function (ev) {
+    if (!state || screen !== 'taktik' || modal) return;
+    var handle = ev.target.closest ? ev.target.closest('[data-drag-slot],[data-drag-bench]') : null;
+    if (!handle) return;
+    dragState = {
+      source: handle.hasAttribute('data-drag-slot')
+        ? { type: 'slot', idx: Number(handle.getAttribute('data-drag-slot')) }
+        : { type: 'bench', playerId: handle.getAttribute('data-drag-bench') },
+      name: handle.getAttribute('data-name') || '',
+      startX: ev.clientX, startY: ev.clientY, active: false, ghost: null, targetIdx: null
+    };
+  });
+  document.addEventListener('pointermove', function (ev) {
+    if (!dragState) return;
+    if (!dragState.active) {
+      if (Math.hypot(ev.clientX - dragState.startX, ev.clientY - dragState.startY) < 10) return;
+      dragState.active = true;
+      var ghost = document.createElement('div');
+      ghost.className = 'drag-ghost';
+      ghost.textContent = dragState.name;
+      document.body.appendChild(ghost);
+      dragState.ghost = ghost;
+    }
+    if (dragState.ghost) {
+      dragState.ghost.style.left = ev.clientX + 'px';
+      dragState.ghost.style.top = ev.clientY + 'px';
+    }
+    dragState.targetIdx = dragTargetAt(ev.clientX, ev.clientY);
+    clearDropHighlights();
+    if (dragState.targetIdx != null) {
+      var target = document.querySelector('[data-slot-idx="' + dragState.targetIdx + '"]');
+      if (target) target.classList.add('drop-target');
+    }
+    ev.preventDefault();
+  }, { passive: false });
+  function endDrag(ev, cancelled) {
+    if (!dragState) return;
+    var drag = dragState;
+    dragState = null;
+    if (drag.ghost) drag.ghost.remove();
+    clearDropHighlights();
+    if (!drag.active) return; // ketukan biasa: biar handler klik tap-to-swap
+    suppressClickUntil = Date.now() + 350;
+    var targetIdx = cancelled ? null : dragTargetAt(ev.clientX, ev.clientY);
+    if (targetIdx == null) { toast('Seret dibatalkan, susunan tidak berubah.'); return; }
+    var res = drag.source.type === 'slot'
+      ? MG.swapLineupSlots(state, drag.source.idx, targetIdx)
+      : MG.bringFromBench(state, drag.source.playerId, targetIdx);
+    tapSelection = null;
+    if (res.ok) { save(); playCue('swap'); }
+    render(); toast(res.msg, !res.ok);
+  }
+  document.addEventListener('pointerup', function (ev) { endDrag(ev, false); });
+  document.addEventListener('pointercancel', function (ev) { endDrag(ev, true); });
 
   document.addEventListener('change', function (ev) {
     if (ev.target.classList && ev.target.classList.contains('import-file')) {

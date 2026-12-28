@@ -471,6 +471,8 @@
       MG.ensureNational(data);
       if (!hadNational && MG.offerNationalJob) MG.offerNationalJob(data, false);
     }
+    // V2.5.5: pengaturan suara/getaran default untuk save lama.
+    if (MG.ensureFeedbackSettings) MG.ensureFeedbackSettings(data);
     if (MG.crud && MG.crud.applyClubOverrides) MG.crud.applyClubOverrides(data);
     return data;
   };

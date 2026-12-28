@@ -338,6 +338,8 @@
     }
     // Media & lingkungan (V2.5.4): hubungan media, pitch, konferensi pers.
     if (MG.ensureMedia) { MG.ensureMedia(state); MG.maybeCreatePrePress(state); }
+    // Suara & getaran (V2.5.5): default menyala, bisa di-mute di Beranda.
+    if (MG.ensureFeedbackSettings) MG.ensureFeedbackSettings(state);
     state.sponsorOffers = MG.createSponsorOffers ? MG.createSponsorOffers(state, rng) : [];
     MG.addNews(state, 'Selamat datang di ' + club.name + ', ' + state.manager + '! Target dewan musim ini: finis peringkat ' + state.board.targetPos + ' atau lebih baik, jaga gaji di bawah ' + MG.fmtRp(state.board.wageBudget) + '/bulan, dan beri ' + state.board.youthTarget + ' menit untuk pemain U-21.');
     MG.addNews(state, 'Belum ada sponsor utama. Direktur Komersial akan mencari penawaran; manajer dapat menegosiasikan kontrak melalui menu Komersial. Hak siar liga cair bertahap.');
