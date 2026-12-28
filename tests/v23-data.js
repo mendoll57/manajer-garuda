@@ -14,6 +14,7 @@ require('../js/data-real.js');
 require('../js/icons.js');
 require('../js/data-world.js');
 require('../js/data-lower.js');
+require('../js/data-southamerica.js');
 require('../js/data-liga4.js');
 require('../js/generate.js');
 require('../js/engine.js');
@@ -29,8 +30,8 @@ const root = path.join(__dirname, '..');
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 
-test('bendera: 18 negara punya file flag + flagImg di onboarding', () => {
-  assert.equal(MG.COUNTRIES.length, 18);
+test('bendera: 23 negara punya file flag + flagImg di onboarding', () => {
+  assert.equal(MG.COUNTRIES.length, 23); // 18 V2.3 + 5 Amerika Selatan V2.5.2
   for (const c of MG.COUNTRIES) {
     const f = path.join(root, 'assets/flags', c.id.toLowerCase() + '.png');
     assert.ok(fs.existsSync(f) && fs.statSync(f).size > 100, 'flag ' + c.id + ' ada');
@@ -45,7 +46,7 @@ test('bendera: 18 negara punya file flag + flagImg di onboarding', () => {
 
 test('logo asli: cakupan file logo katalog tinggi, fallback prosedural hanya onerror', () => {
   const clubs = MG.catalogClubs();
-  assert.equal(clubs.length, 547, 'katalog 488 V2.3 + 59 Liga 4 V2.4.1');
+  assert.equal(clubs.length, 705, 'katalog 547 V2.4.1 + 158 Amerika Selatan V2.5.2');
   let have = 0; const missing = [];
   for (const c of clubs) {
     const f = path.join(root, 'assets/logos', c.id + '.png');
@@ -53,7 +54,7 @@ test('logo asli: cakupan file logo katalog tinggi, fallback prosedural hanya one
     else missing.push(c.id);
   }
   console.log('   logo asli:', have, '/', clubs.length, 'kurang:', missing.slice(0, 12).join(','));
-  assert.ok(have >= 515, 'minimal 515/547 logo asli, dapat ' + have);
+  assert.ok(have >= 670, 'minimal 670/705 logo asli, dapat ' + have);
   for (const id of ['en-arsenal', 'es-real-madrid', 'persija', 'en-coventry-city']) {
     assert.ok(fs.existsSync(path.join(root, 'assets/logos', id + '.png')), 'logo ' + id);
   }

@@ -14,6 +14,7 @@ require('../js/data-real.js');
 require('../js/icons.js');
 require('../js/data-world.js');
 require('../js/data-lower.js');
+require('../js/data-southamerica.js');
 require('../js/data-liga4.js');
 require('../data/players/id-liga4.js');
 require('../js/generate.js');
@@ -171,7 +172,7 @@ test('Scout scope: klub/liga/negara/region/dunia + biaya/durasi naik', () => {
   assert.equal(countryCount, 44, 'Inggris tier1+tier2');
   assert.ok(regionCount > 60, 'ASEAN banyak klub: ' + regionCount);
   assert.ok(worldCount >= 500, 'dunia = katalog penuh: ' + worldCount);
-  assert.equal(MG.scoutScopeClubs(st, 'region', 'amerika-selatan').length, 0);
+  assert.equal(MG.scoutScopeClubs(st, 'region', 'amerika-selatan').length, 158, 'Amerika Selatan terisi V2.5.2');
   const r1 = MG.assignScoutScope(st, { scope: 'country', target: 'JP', pos: 'FW', ageMax: 24, minPotential: 75 });
   assert.ok(r1.ok, r1.msg);
   assert.equal(r1.task.weeks, 4);
