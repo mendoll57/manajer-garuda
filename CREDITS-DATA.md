@@ -274,3 +274,11 @@ atau PSSI.
   lapangan diturunkan dari fasilitas/statur klub dan keausan jadwal,
   dan pertanyaan/jawaban konferensi pers adalah template fiktif.
   Semua besaran efek adalah kalibrasi game dan ditampilkan ke pemain.
+
+## V2.5.5 — Polish penutup 2.5 (28 Des 2026)
+
+- Tidak ada sumber data eksternal baru dan tidak ada file audio
+  eksternal: bunyi gol/peluit/klik dibuat prosedural dengan WebAudio
+  (osilator) di perangkat pemain, getaran memakai navigator.vibrate.
+  Drag-and-drop/tap-to-swap pitch hanya mengubah susunan pemain yang
+  sudah ada di save pemain.

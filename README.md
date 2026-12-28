@@ -549,6 +549,45 @@ tersalin). Service worker butuh HTTPS atau localhost.
   pers berbasis template pertanyaan, dan efek lingkungan sengaja
   dibatasi agar tidak mengubah hasil secara absurd.
 
+## Manajer Garuda V2.5.5 (Fase G: Polish Penutup 2.5)
+
+- **Drag-and-drop pitch taktik**: seret pemain antar posisi Starting
+  XI untuk menukar posisi (pointer events, jalan di mouse dan sentuh),
+  dengan ghost nama pemain mengikuti jari/kursor dan posisi tujuan
+  menyala; melepas di luar pitch membatalkan tanpa mengubah susunan.
+  Pemain **bangku cadangan** juga bisa diseret masuk ke satu slot XI.
+- **Tap-to-swap** sebagai alternatif aksesibel/layar kecil: ketuk
+  pemain (atau chip bangku cadangan), lalu ketuk posisi tujuan; ketuk
+  lagi untuk batal. Pilihan terpilih ditandai jelas dan diumumkan.
+  Aturan kiper dijaga: slot GK hanya untuk pemain berposisi GK dan
+  kiper tidak bisa dipindah ke outfield lewat seret/ketuk; pemain
+  cedera/skorsing tidak bisa masuk XI. Dropdown per posisi lama tetap
+  tersedia.
+- **Suara prosedural WebAudio** (tanpa file eksternal): bunyi gol saat
+  tim Anda mencetak gol di tayangan live, bunyi kebobolan yang lebih
+  pelan, peluit akhir laga, dan klik halus saat swap berhasil.
+  AudioContext hanya dibuka setelah gestur pertama pemain (kebijakan
+  autoplay browser), volume wajar.
+- **Getaran (haptic)** `navigator.vibrate` saat gol tim Anda, peluit
+  akhir, dan swap berhasil, di perangkat yang mendukung.
+- **Toggle mute suara dan getaran** di kartu Suara & Getaran Beranda
+  (plus tombol mute cepat di layar live), tersimpan di save dan
+  bertahan setelah save/load. `prefers-reduced-motion` mematikan
+  getaran dan animasi.
+- **Audit UI menyeluruh penutup**: semua layar (onboarding termasuk
+  Amerika Selatan, Beranda + kondisi laga + suara/getaran, Skuat +
+  modal pemain, Akademi 3 tab, Taktik + pitch + bangku, Staff,
+  Transfer, Keuangan, Kompetisi, Penghargaan, Jadwal, Fasilitas,
+  Berita, Timnas 5 tab, Karier, Editor, live + laporan) di
+  320/360/390/768/1024/1280/1440px — overflow, font <16px, teks
+  terpotong, dan kontrol/teks tertutup. Hasil dan screenshot sampel
+  di laporan fase; target 0 temuan.
+- Cache-bust `20261228-18`, cache SW `manajer-garuda-v3-15`, modul
+  baru `js/feedback.js`, test baru `tests/v255.js` 9/9 (swap dua slot,
+  aturan kiper, bangku masuk XI, indeks invalid, toggle tersimpan,
+  cue mute/reduced-motion, migrasi save lama, semusim tanpa regresi,
+  guard UI). Ini menutup rangkaian fase sampai tahap 2.5.
+
 ## Sistem yang jalan
 
 - **Piramida karier Indonesia (branch ekspansi)**: karier dapat dimulai dari 18 klub Super League, 18 Championship, atau 24 peserta Liga Nusantara 2026/27. Tiap tier punya kalender dan skuad AI. Tiga klub promosi/degradasi saat musim berganti; untuk divisi tetangga yang tidak sedang dimainkan, slot pergerakan ditentukan dari kekuatan klub. Sejak V2.4.1 Liga 4 playable pool penuh (59 klub, 4 grup regional); snapshot historis Jatim/Jateng 2025/26 tetap disimpan sebagai arsip.
@@ -653,8 +692,15 @@ Tidak ada kode yang disalin; algoritma umum diimplementasikan ulang.
   (hanya inisial + warna).
 - ~~Klub AI tidak transfer antar-mereka~~ — selesai di V2 (lihat di atas).
 - Save `localStorage` sekitar 2 MB; ekspor JSON disarankan untuk cadangan.
-- Belum ada: latihan per atribut detail, konferensi pers, timnas, mode
-  multiplayer, dan suara.
+- Sisa gap jujur setelah penutup 2.5 (V2.5.5): Copa
+  Libertadores/Sudamericana belum playable (baru liga dunia latar +
+  label kualifikasi kontinental), turnamen Piala Dunia belum
+  dimainkan (baru kualifikasi bertahap + playoff + label lolos),
+  Liga 4 masih 20 logo dummy dan 46 skuad generated berlabel, nilai
+  pasar pemain rating sangat tinggi masih eksponensial sehingga
+  bintang top praktis tidak terjangkau, dan format
+  Apertura/Clausura + playoff Argentina/Uruguay/Kolombia belum
+  dimodelkan. Belum ada mode multiplayer.
 
 
 ## Ekspansi real-world (branch pengembangan)
@@ -693,7 +739,9 @@ pekerjaan bertahap:
 | V2.5.2 (Fase D) | Liga Amerika Selatan playable: Brasil A/B, Argentina Primera/Nacional, Uruguay, Chile, Kolombia; region scout terisi | selesai |
 | V2.5.3 (Fase E) | Timnas Indonesia playable: pemanggilan, kualifikasi Piala Dunia bertahap, Piala Asia, Piala AFF, ranking/federasi | selesai |
 | V2.5.4 (Fase F) | Konferensi pers/media, cuaca/lapangan/travel fatigue transparan | selesai |
-| V2.5 (Fase G) | Drag-and-drop pitch, suara/haptic, audit UI ulang, polish penutup | bertahap |
+| V2.5.5 (Fase G) | Drag-and-drop + tap-to-swap pitch, bangku cadangan seret masuk, suara WebAudio + getaran dengan toggle mute, audit UI menyeluruh 7 lebar, polish penutup 2.5 | selesai |
+| V2.6 (usulan) | Copa Libertadores/Sudamericana playable, turnamen Piala Dunia dimainkan (bukan hanya kualifikasi), format Apertura/Clausura Argentina/Uruguay/Kolombia | 10–16 jam |
+| V2.7 (usulan) | Lengkapi data Liga 4 (20 logo dummy + 46 skuad generated), kalibrasi ulang nilai pasar bintang top yang masih eksponensial, update skuad musim berjalan | 8–14 jam + kurasi data |
 | V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
