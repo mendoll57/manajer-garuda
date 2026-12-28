@@ -15,8 +15,9 @@ function career(clubId, seed) {
   return MG.newCareer({ manager: 'Test Manager', difficulty: 'normal', clubId, seed });
 }
 
-function orderedLeagueResults(state, firstId) {
-  const order = [firstId].concat(state.leagueIds.filter((id) => id !== firstId));
+function orderedLeagueResults(state, rankedId, atBottom) {
+  const others = state.leagueIds.filter((id) => id !== rankedId);
+  const order = atBottom ? others.concat([rankedId]) : [rankedId].concat(others);
   const rank = new Map(order.map((id, index) => [id, index]));
   const results = [];
   state.fixtures.filter((fixture) => fixture.type === 'liga').forEach((fixture) => {
@@ -34,6 +35,14 @@ function orderedLeagueResults(state, firstId) {
   return results;
 }
 
+function finishAndAdvance(state) {
+  state.results = orderedLeagueResults(state, state.userClubId, state.forceBottom);
+  MG.endSeason(state, MG.rng(state));
+  MG.nextSeason(state, false);
+  assert.ok(state.leagueIds.includes(state.userClubId), 'manager club remains in its new division');
+  assert.equal(new Set(state.leagueIds).size, state.leagueIds.length, 'new division has no duplicate clubs');
+}
+
 [1, 2, 3].forEach((tier) => {
   const clubs = MG.divisionClubs(tier);
   const chosen = clubs[0];
@@ -47,24 +56,32 @@ function orderedLeagueResults(state, firstId) {
 
 {
   const state = career(MG.CLUBS_L3[0].id, 20261301);
-  state.results = orderedLeagueResults(state, state.userClubId);
-  MG.endSeason(state, MG.rng(state));
-  MG.nextSeason(state, false);
+  finishAndAdvance(state);
   assert.equal(state.division, 2, 'top Liga Nusantara club is promoted to Championship');
-  assert.ok(state.leagueIds.includes(state.userClubId), 'promoted club is retained in its new division');
   assert.equal(state.leagueIds.length, 18, 'promoted division has 18 clubs');
-  assert.equal(new Set(state.leagueIds).size, 18, 'promoted division has no duplicate clubs');
 }
 
 {
   const state = career('persija', 20261302);
-  state.results = orderedLeagueResults(state, state.leagueIds[state.leagueIds.length - 1]);
-  MG.endSeason(state, MG.rng(state));
-  MG.nextSeason(state, false);
+  state.forceBottom = true;
+  finishAndAdvance(state);
   assert.equal(state.division, 2, 'bottom Super League club is relegated to Championship');
-  assert.ok(state.leagueIds.includes('persija'), 'relegated club is retained in its new division');
   assert.equal(state.leagueIds.length, 18, 'relegated division has 18 clubs');
-  assert.equal(new Set(state.leagueIds).size, 18, 'relegated division has no duplicate clubs');
 }
 
-console.log('Competition smoke tests passed: tier 1–3 career setup, fixtures, promotion and relegation.');
+{
+  const state = career('psis', 20261303);
+  finishAndAdvance(state);
+  assert.equal(state.division, 1, 'top Championship club is promoted to Super League');
+  assert.equal(state.leagueIds.length, 18, 'promoted top division has 18 clubs');
+}
+
+{
+  const state = career('psis', 20261304);
+  state.forceBottom = true;
+  finishAndAdvance(state);
+  assert.equal(state.division, 3, 'bottom Championship club is relegated to Liga Nusantara');
+  assert.equal(state.leagueIds.length, 24, 'relegated third tier has 24 clubs');
+}
+
+console.log('Competition smoke tests passed: tier 1–3 setup, fixtures, promotion and relegation in both directions.');
