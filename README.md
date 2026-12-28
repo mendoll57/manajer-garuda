@@ -190,21 +190,25 @@ tersalin). Service worker butuh HTTPS atau localhost.
 
 ## Manajer Garuda V2.4 (Liga 4, UI/UX, Berita inbox, scouting region)
 
-- **Liga 4 Indonesia playable**: 32 klub asli fase nasional 2024-25
-  (kurasi dari pool 59 klub, prioritas logo + skuad tersedia), dibagi
-  2 grup regional Barat/Timur x16. Pirami Indonesia jadi 4 tier:
-  4 spot promosi Liga 4 -> Liga Nusantara (2 per grup) dan 4 degradasi
-  sebaliknya; karier bisa dimulai di Liga 4 dengan finansial skala kecil
-  (target dewan 2 besar grup). Onboarding Indonesia menampilkan 4 liga.
-  Katalog total 18 negara / 29 liga / 520 klub. Ini **bukan** daftar resmi
+- **Liga 4 Indonesia playable (V2.4.1: pool penuh)**: seluruh 59 klub
+  fase nasional 2024-25 (66 ter-parse dikurangi 7 yang kini di Liga
+  Nusantara), dibagi 4 grup regional: A Sumatra & Banten (16), B Jawa
+  (17, termasuk PS Mojokerto Putra), C Kalimantan & Sulawesi (14),
+  D Bali/Nusa Tenggara, Papua & Maluku (12). Piramida Indonesia 4 tier:
+  juara tiap grup promosi ke Liga Nusantara (4 spot) dan 4 degradasi
+  sebaliknya; karier bisa dimulai di klub Liga 4 mana pun dengan
+  finansial skala kecil (target dewan 2 besar grup). Klub tanpa logo/
+  skuad asli tetap dimasukkan dengan badge dummy/pemain generated
+  berlabel (keputusan user). Onboarding Indonesia menampilkan 4 liga.
+  Katalog total 18 negara / 29 liga / 547 klub. Ini **bukan** daftar resmi
   peserta musim berjalan (Liga 4 formatnya fase provinsi Asprov lalu fase
   nasional, pesertanya berubah tiap musim) — label data `semi-real`.
   Arsip regional Jatim/Jateng 2025/26 tetap ada sebagai data historis,
   bukan karier playable.
-- **Logo & skuad Liga 4**: logo asli Wikipedia 30/32 klub (Tri Brata
-  Rafflesia & PS Kab. Tapin tidak punya gambar infobox -> badge
-  prosedural). Skuad asli Wikipedia 13/32 klub (337 pemain, umur hanya
-  8/337 diketahui); 19 klub lain pemain generated berlabel generated.
+- **Logo & skuad Liga 4**: logo asli Wikipedia 39/59 klub; 20 klub tanpa
+  gambar infobox memakai badge prosedural/dummy. Skuad asli Wikipedia
+  13/59 klub (337 pemain, umur hanya 8/337 diketahui); 46 klub lain
+  pemain generated berlabel generated.
   Skuad PS Palembang dari seksi "Players (2021)" Wikipedia — snapshot
   lama, dicatat apa adanya di `CREDITS-DATA.md`.
 - **UI/UX dirapikan**: design tokens spacing/radius/type scale, nav HP
@@ -230,14 +234,14 @@ tersalin). Service worker butuh HTTPS atau localhost.
   Fog-of-war terungkap bertahap, laporan selesai masuk Berita kategori
   Scout dengan logo klub, pemain terbaik masuk Shortlist di menu
   Transfer. Penugasan scout save lama termigrasi ke scope klub.
-- **Paket aset**: aset baru V2.4 (30 logo Liga 4 + data skuad) dikemas di
+- **Paket aset**: aset Liga 4 (39 logo + data skuad) dikemas di
   `v24-assets.zip`; workflow validate/deploy mengekstrak `v23-assets.zip`
-  lalu `v24-assets.zip`. Cache-bust `20261228-9`, cache SW
-  `manajer-garuda-v3-6`.
+  lalu `v24-assets.zip`. Cache-bust `20261228-10`, cache SW
+  `manajer-garuda-v3-7`.
 
 ## Sistem yang jalan
 
-- **Piramida karier Indonesia (branch ekspansi)**: karier dapat dimulai dari 18 klub Super League, 18 Championship, atau 24 peserta Liga Nusantara 2026/27. Tiap tier punya kalender dan skuad AI. Tiga klub promosi/degradasi saat musim berganti; untuk divisi tetangga yang tidak sedang dimainkan, slot pergerakan ditentukan dari kekuatan klub. Sejak V2.4 Liga 4 playable (32 klub, 2 grup regional); snapshot historis Jatim/Jateng 2025/26 tetap disimpan sebagai arsip.
+- **Piramida karier Indonesia (branch ekspansi)**: karier dapat dimulai dari 18 klub Super League, 18 Championship, atau 24 peserta Liga Nusantara 2026/27. Tiap tier punya kalender dan skuad AI. Tiga klub promosi/degradasi saat musim berganti; untuk divisi tetangga yang tidak sedang dimainkan, slot pergerakan ditentukan dari kekuatan klub. Sejak V2.4.1 Liga 4 playable pool penuh (59 klub, 4 grup regional); snapshot historis Jatim/Jateng 2025/26 tetap disimpan sebagai arsip.
 
 - **Super League (18 klub, komposisi 2026-27) / Championship**: 34 pekan double round-robin (metode
   lingkaran/Berger), promosi-degradasi 3 tim, kalender Agustus–Mei dengan
