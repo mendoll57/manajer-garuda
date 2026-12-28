@@ -26,6 +26,7 @@ jobs:
         run: |
           unzip -o -q v23-assets.zip
           unzip -o -q v24-assets.zip
+          unzip -o -q v252-assets.zip
       - name: Check JavaScript syntax
         shell: bash
         run: |
@@ -56,5 +57,7 @@ jobs:
         run: node tests/v250.js
       - name: Run V2.5.1 tests (transfer lanjutan, klausul, agen, deadline day)
         run: node tests/v251.js
+      - name: Run V2.5.2 tests (liga Amerika Selatan, scout region, ekonomi)
+        run: node tests/v252.js
       - name: Check patch whitespace
         run: git diff --check
