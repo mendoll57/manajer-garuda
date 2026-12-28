@@ -188,3 +188,20 @@ input[type=file]{min-height:44px}
 @media(min-width:900px){
   .live-feed{max-height:520px}
 }
+
+/* V2.2 onboarding bertahap, badge prosedural, profil manajer */
+.steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 14px}
+.step{padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);font-size:13px;font-weight:700;color:var(--muted);min-height:36px;display:inline-flex;align-items:center}
+.step.active{border-color:var(--accent);color:var(--text);background:var(--accent-dim)}
+.step.done{color:var(--accent2)}
+.step-sep{color:var(--muted)}
+.modepick,.leaguepick{text-align:left;min-height:44px}
+.country-code{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:40px;padding:0 10px;border-radius:10px;background:var(--accent-dim);border:1px solid var(--accent);font-weight:900;letter-spacing:.08em}
+.club-badge.procedural{background:transparent;border:none;padding:0}
+.club-badge .badge-svg{display:block}
+.offer-row{padding:12px 0;border-bottom:1px solid var(--line)}
+.offer-row:last-child{border-bottom:none}
+.rating-ring{flex:none;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:var(--text);background:conic-gradient(var(--accent) calc(var(--pct)*1%),var(--surface2) 0);border:2px solid var(--line)}
+.rating-ring.big{width:84px;height:84px;font-size:30px}
+.manager-card{border-color:var(--accent)}
+@media(max-width:560px){.rating-ring{width:54px;height:54px;font-size:19px}.steps{gap:4px}.step{padding:6px 9px;font-size:12px}}
