@@ -54,5 +54,7 @@ jobs:
         run: node tests/v243.js
       - name: Run V2.5.0 tests (akademi U19/U23, latihan per atribut)
         run: node tests/v250.js
+      - name: Run V2.5.1 tests (transfer lanjutan, klausul, agen, deadline day)
+        run: node tests/v251.js
       - name: Check patch whitespace
         run: git diff --check
