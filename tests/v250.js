@@ -314,10 +314,10 @@ test('ekonomi representatif dengan akademi: slot terisi tetap sehat', () => {
 
 test('guard file fase B: script, cache-bust, SW, menu Akademi', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(index, /js\/academy\.js\?v=20261228-18/, 'academy.js dimuat cache-bust 18');
+  assert.match(index, /js\/academy\.js\?v=20261228-19/, 'academy.js dimuat cache-bust 19');
   assert.ok(!index.includes('20261228-14'), 'cache-bust lama bersih');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /manajer-garuda-v3-15/, 'SW v3-15');
+  assert.match(sw, /manajer-garuda-v3-16/, 'SW v3-16');
   assert.match(sw, /js\/academy\.js/, 'academy.js di precache SW');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   assert.match(ui, /\['akademi', 'sprout', 'Akademi'\]/, 'menu Akademi di nav');
