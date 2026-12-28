@@ -36,8 +36,17 @@ const root = path.join(__dirname, '..');
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 function career(seed, opts) {
-  return MG.newCareer(Object.assign({ manager: 'Bos', difficulty: 'normal',
-    gameMode: 'normal', clubId: 'persija', seed: seed || 253 }, opts || {}));
+  opts = Object.assign({}, opts || {});
+  const wantNational = !!opts.nationalTeam; delete opts.nationalTeam;
+  const s = MG.newCareer(Object.assign({ manager: 'Bos', difficulty: 'normal',
+    gameMode: 'normal', clubId: 'persija', seed: seed || 253 }, opts));
+  // V2.8.2: kursi Garuda tidak dari awal karier; simulasi tawaran
+  // federasi di tengah karier (rating cukup + sudah 6 pekan liga).
+  if (wantNational) {
+    s.managerProfile.rating = 70; s.matchdayIndex = 8;
+    MG.offerNationalJob(s, false); MG.acceptNationalJob(s);
+  }
+  return s;
 }
 function playAllNational(state) {
   let guard = 0, reports = [];
@@ -60,6 +69,9 @@ test('tawaran federasi berbasis rating: terima, tolak, mundur tanpa ganggu klub'
   assert.equal(s.national.coach, false, 'belum pelatih timnas');
   assert.equal(MG.offerNationalJob(s, false), null, 'rating awal belum cukup untuk tawaran');
   s.managerProfile.rating = 70;
+  assert.equal(MG.offerNationalJob(s, false), null,
+    'rating cukup tapi belum 6 pekan: belum ditawari (tidak di awal)');
+  s.matchdayIndex = 8;
   const offer = MG.offerNationalJob(s, false);
   assert.ok(offer && /rating/.test(offer.reason), 'tawaran muncul dengan alasan rating');
   assert.ok(s.news.some((n) => n.cat === 'timnas'), 'berita kategori Timnas');
@@ -72,9 +84,13 @@ test('tawaran federasi berbasis rating: terima, tolak, mundur tanpa ganggu klub'
   assert.equal(s.userClubId, 'persija', 'klub tetap sama');
   const resigned = MG.resignNational(s);
   assert.ok(resigned.ok && !s.national.coach && !s.sacked, 'mundur timnas tidak mengganggu klub');
-  // Dipilih sejak karier baru juga bisa.
+  // V2.8.2: opsi sejak karier baru sudah dihapus; helper mensimulasikan
+  // tawaran tengah karier.
   const s2 = career(2532, { nationalTeam: true });
-  assert.ok(s2.national.coach, 'opsi latih timnas sejak karier baru');
+  assert.ok(s2.national.coach, 'latih timnas lewat tawaran tengah karier');
+  const s3 = MG.newCareer({ manager: 'Bos', difficulty: 'normal', gameMode: 'normal',
+    clubId: 'persija', seed: 25321, nationalTeam: true });
+  assert.equal(s3.national.coach, false, 'newCareer mengabaikan opsi timnas di awal');
 });
 
 test('pool Indonesia, auto-pick valid, panggil/coret, cedera tidak bisa dipanggil', () => {
@@ -189,7 +205,7 @@ test('federasi memecat pelatih timnas tanpa memecat dari klub', () => {
 test('migrasi save lama: struktur timnas muncul, skuad klub utuh, tawaran bisa datang', () => {
   const s = career(2539);
   const squadBefore = Object.values(s.clubs).reduce((n, c) => n + c.squad.length, 0);
-  s.managerProfile.rating = 70;
+  s.managerProfile.rating = 70; s.matchdayIndex = 10; // karier sudah berjalan
   delete s.national;
   const raw = JSON.parse(JSON.stringify(MG.compactStateForSave(s)));
   const migrated = MG.migrateSaveData(MG.expandStateFromSave(raw));
@@ -224,8 +240,8 @@ test('guard file fase E: script, cache-bust 23, SW v3-20, UI timnas', () => {
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   const validate = fs.readFileSync(path.join(root, '.github/workflows/validate.yml'), 'utf8');
-  assert.match(index, /js\/national\.js\?v=20261228-25/, 'national.js dimuat cache-bust 23');
-  assert.match(sw, /manajer-garuda-v3-22/, 'SW v3-20');
+  assert.match(index, /js\/national\.js\?v=20261228-26/, 'national.js dimuat cache-bust 23');
+  assert.match(sw, /manajer-garuda-v3-23/, 'SW v3-20');
   assert.match(sw, /js\/national\.js/, 'national.js di precache SW');
   assert.match(ui, /\['timnas', 'flag', 'Timnas'\]/, 'menu Timnas di nav');
   assert.match(ui, /function viewTimnas/, 'layar Timnas ada');

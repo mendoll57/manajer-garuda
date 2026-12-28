@@ -19,8 +19,15 @@ const root = path.join(__dirname, '..');
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 function career(clubId, seed, opts) {
-  return MG.newCareer(Object.assign({ manager: 'Bos', difficulty: 'normal',
-    gameMode: 'normal', clubId, seed: seed || 262 }, opts || {}));
+  opts = Object.assign({}, opts || {});
+  const wantNational = !!opts.nationalTeam; delete opts.nationalTeam;
+  const s = MG.newCareer(Object.assign({ manager: 'Bos', difficulty: 'normal',
+    gameMode: 'normal', clubId, seed: seed || 262 }, opts));
+  if (wantNational) { // V2.8.2: tawaran federasi tengah karier
+    s.managerProfile.rating = 70; s.matchdayIndex = 8;
+    MG.offerNationalJob(s, false); MG.acceptNationalJob(s);
+  }
+  return s;
 }
 function playSeason(s) {
   let guard = 0;
@@ -279,8 +286,8 @@ test('guard file V2.6.2: cache-bust 23, SW v3-20, UI Piala Dunia & split, font',
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   const national = fs.readFileSync(path.join(root, 'js/national.js'), 'utf8');
   const validate = fs.readFileSync(path.join(root, '.github/workflows/validate.yml'), 'utf8');
-  assert.match(index, /js\/national\.js\?v=20261228-25/, 'cache-bust 23');
-  assert.match(sw, /manajer-garuda-v3-22/, 'SW v3-20');
+  assert.match(index, /js\/national\.js\?v=20261228-26/, 'cache-bust 23');
+  assert.match(sw, /manajer-garuda-v3-23/, 'SW v3-20');
   assert.match(ui, /function worldCupHtml/, 'UI Piala Dunia ada');
   assert.match(ui, /function splitSeasonHtml/, 'UI Apertura/Clausura ada');
   assert.match(national, /WORLD_CUP_SLOTS/, 'jatah konfederasi terdokumentasi di kode');
