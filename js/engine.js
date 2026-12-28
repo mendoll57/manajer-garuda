@@ -25,16 +25,33 @@
     return rounds.concat(second);
   };
 
-  MG.POS_ORDER = { GK: 0, DF: 1, MF: 2, FW: 3 };
-  // Kecocokan posisi: pemain di luar posisi alaminya kena penalti rating efektif.
-  MG.posFit = function (playerPos, slotPos) {
+  MG.POS_ORDER = {
+    GK:0, DF:1, CB:1, LCB:1, RCB:1, SW:1, LB:1, RB:1, LWB:1, RWB:1,
+    DMF:2, CMF:2, LMF:2, RMF:2, AMF:2, MF:2,
+    LW:3, RW:3, LWF:3, RWF:3, SS:3, CF:3, ST:3, FW:3
+  };
+  MG.positionGroup = function (pos) {
+    if (pos === 'DF' || ['CB','LCB','RCB','SW','LB','RB','LWB','RWB'].indexOf(pos) >= 0) return 'DF';
+    if (pos === 'MF' || ['DMF','CMF','LMF','RMF','AMF'].indexOf(pos) >= 0) return 'MF';
+    if (pos === 'FW' || ['LW','RW','LWF','RWF','SS','CF','ST'].indexOf(pos) >= 0) return 'FW';
+    return pos === 'GK' ? 'GK' : 'MF';
+  };
+  // Kecocokan posisi memakai peran spesifik, grup taktis dan familiarity.
+  MG.posFit = function (playerPos, slotPos, player) {
     if (playerPos === slotPos) return 0;
     if (playerPos === 'GK' || slotPos === 'GK') return -18;
-    var d = Math.abs(MG.POS_ORDER[playerPos] - MG.POS_ORDER[slotPos]);
-    return d === 1 ? -3.5 : -7;
+    var pg = MG.positionGroup(playerPos), sg = MG.positionGroup(slotPos);
+    if (pg !== sg) return -10;
+    var familiarity = player && player.positionFamiliarity && player.positionFamiliarity[slotPos];
+    if (familiarity != null) return Math.max(-7, (familiarity - 70) * 0.08);
+    if (playerPos === 'DF' || playerPos === 'MF' || playerPos === 'FW') return -2.5;
+    if (pg === 'DF' && ((playerPos === 'LB' && slotPos === 'LWB') || (playerPos === 'RB' && slotPos === 'RWB'))) return -1;
+    if (pg === 'MF' && (playerPos === 'CMF' || playerPos === 'DMF' || playerPos === 'AMF')) return -1.5;
+    if (pg === 'FW' && (playerPos === 'ST' || playerPos === 'CF' || playerPos === 'SS')) return -1.5;
+    return -4;
   };
   MG.effRating = function (p, slotPos) {
-    return p.rating + MG.posFit(p.pos, slotPos)
+    return p.rating + MG.posFit(p.pos, slotPos, p)
       + (p.morale - 65) * 0.04 + (p.form - 65) * 0.05 - Math.max(0, 75 - p.fitness) * 0.12;
   };
 
