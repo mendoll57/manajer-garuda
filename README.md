@@ -1023,6 +1023,32 @@ auto zoom".
 - Cache-bust `20261229-29`, cache SW `manajer-garuda-v3-26`, test
   baru `tests/v290.js`.
 
+## Manajer Garuda V2.9.1 (Scouting & Marketplace halaman sendiri)
+
+- **Menu Scouting sendiri** (bukan tab Transfer), fokus pemain muda:
+  prospek klub aktif di save + bebas transfer terurut potensi, filter
+  umur maks (≤19/21/23/25), posisi, potensi min, negara, wilayah, liga,
+  dan klub — semua dropdown, tanpa form angka. Sortir potensi / ruang
+  tumbuh / rating / termuda, paginasi 30 per halaman, fog-of-war scout %
+  tetap, aksi Shortlist/Bid/Pinjam per pemain. Penugasan scout
+  (klub/liga/negara/region/dunia), shortlist, dan rekomendasi pemandu
+  bakat pindah ke halaman ini.
+- **Menu Marketplace Pemain sendiri**: seluruh filter V2.8.4 utuh
+  (posisi, status Dijual/Minta Dijual/Pinjaman/Bebas/Kontrak ≤1, negara,
+  liga, umur, rating/potensi min, nilai maks), sortir, paginasi
+  30/halaman, Bid/Rekrut/Pinjam/Shortlist, plus info jendela transfer.
+- **Menu Transfer** kini hanya Jelajahi Negara + Negosiasi, dengan
+  tombol pintas ke Scouting/Marketplace; daftar bebas transfer dan
+  pasar liga yang duplikat dihapus dari Transfer. Bid dari halaman
+  mana pun mendarat di tab Negosiasi.
+- Navigasi: Scouting & Marketplace masuk grup Klub di rel
+  landscape/desktop dan sheet "Lainnya" di portrait; bottom nav tetap
+  satu baris ramping. Aturan V2.9.0 berlaku (button 48px seragam,
+  dropdown chevron 16px, nol form angka, anti-zoom, scroll aman).
+  Pool tidak mass-generate 705 klub; save lama aman, ekonomi tetap.
+- Cache-bust `20261229-30`, cache SW `manajer-garuda-v3-27`, test
+  baru `tests/v291.js`.
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -1084,10 +1110,13 @@ pekerjaan bertahap:
 | V2.8.3 | Staff redesign total (kartu peran berikon, efek transparan, fokus tugas trade-off nyata) + marketplace staff sendiri (filter peran/cari/sortir, kandidat berkonteks level klub, pesangon+kompensasi, penolakan elite ke klub kecil) | selesai |
 | V2.8.4 | Transfer scout Jelajahi Negara > Klub > Pemain dengan Bid/Pinjam/Shortlist langsung (instansiasi tertunda, pratinjau skuad tanpa menggelembungkan save) + Marketplace Pemain berfilter usia/posisi/status/negara/liga/nilai dengan paginasi | selesai |
 | V2.9.0 | Aturan UI global: tanpa form angka mentah (rectangle nilai + button), button seragam, dropdown terdesain, Beranda simple, filter Berita satu dropdown, teks dipangkas | selesai |
-| V2.9.1 | Halaman Scouting sendiri (terutama pemain muda) + halaman Marketplace Pemain sendiri | berikutnya |
+| V2.9.1 | Halaman Scouting sendiri (terutama pemain muda) + halaman Marketplace Pemain sendiri | selesai |
 | V2.9.2 | Nama staff sesuai negara klub (rekrut lintas negara tetap bisa) + undangan melatih timnas banyak negara sesuai rating manajer & peringkat FIFA | berikutnya |
 | V2.9.3 | Kompetisi luar liga (UCL/ACL/CWC dll) halaman sendiri: bracket + klasemen + top skor/assist, dropdown kompetisi lain di halaman Kompetisi | berikutnya |
 | V2.9.4 | Sponsor redesign: slot komersial berkartu berbatas jelas + sponsor lebih banyak | berikutnya |
+| V2.9.5 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | berikutnya |
+| V2.9.6 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran di skuad, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan | berikutnya |
+| V2.9.7 | Bahasa Inggris opsional | berikutnya |
 | V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
