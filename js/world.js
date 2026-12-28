@@ -196,6 +196,15 @@
     MG.initWorld(data);
     // V2.1: mode live + eksekutor bola mati untuk save lama.
     if (MG.ensureMatchSettings) MG.ensureMatchSettings(data);
+    // V2.2: mode karier + profil/rating manajer + negara/liga untuk save lama.
+    var userClub = MG.clubData ? MG.clubData(data.userClubId) : null;
+    if (!data.countryId) data.countryId = userClub && userClub.country ? userClub.country : 'ID';
+    if (!data.leagueId) data.leagueId = userClub && userClub.leagueId ? userClub.leagueId : 'id-super';
+    if (data.financeScale == null) {
+      var lg = MG.leagueById ? MG.leagueById(data.leagueId) : null;
+      data.financeScale = lg ? lg.financeScale : 1;
+    }
+    if (MG.ensureManager) MG.ensureManager(data);
     Object.keys(data.clubs || {}).forEach(function (clubId) {
       (data.clubs[clubId].squad || []).forEach(function (p) {
         if (p.naturalFitness == null) p.naturalFitness = 65;

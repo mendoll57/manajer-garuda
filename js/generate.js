@@ -5,12 +5,17 @@
   var MG = root.MG = root.MG || {};
   var clamp = MG.clamp;
 
-  MG.playerName = function (rng, used) {
+  // Nama pemain generated per negara (pool nama depan/belakang; kombinasi
+  // acak, bukan nama pemain asli). Indonesia memakai pool lama.
+  MG.playerName = function (rng, used, countryId) {
+    var pool = MG.namePoolFor ? MG.namePoolFor(countryId) : null;
+    var first = pool ? pool[0] : MG.FIRST_NAMES;
+    var last = pool ? pool[1] : MG.LAST_NAMES;
     for (var i = 0; i < 40; i++) {
-      var n = rng.pick(MG.FIRST_NAMES) + ' ' + rng.pick(MG.LAST_NAMES);
+      var n = rng.pick(first) + ' ' + rng.pick(last);
       if (!used || !used[n]) { if (used) used[n] = 1; return n; }
     }
-    return rng.pick(MG.FIRST_NAMES) + ' ' + rng.pick(MG.LAST_NAMES) + ' ' + rng.int(2, 99);
+    return rng.pick(first) + ' ' + rng.pick(last) + ' ' + rng.int(2, 99);
   };
 
   // Gaji bulanan dari rating: 65→~Rp35jt, 72→~Rp112jt, 78→~Rp300jt, 82→~Rp585jt.
@@ -33,8 +38,8 @@
     var role = opts.role || 'squad'; // star|starter|squad|youth
     var age, rating;
     if (role === 'youth') { age = rng.int(16, 19); rating = clamp(rng.gauss(strength - 13, 3), 50, 70); }
-    else if (role === 'star') { age = rng.int(24, 31); rating = clamp(rng.gauss(strength + 4.5, 1.6), 62, 86); }
-    else if (role === 'starter') { age = rng.int(21, 32); rating = clamp(rng.gauss(strength + 0.5, 2.4), 60, 84); }
+    else if (role === 'star') { age = rng.int(24, 31); rating = clamp(rng.gauss(strength + 4.5, 1.6), 62, Math.max(86, strength + 5)); }
+    else if (role === 'starter') { age = rng.int(21, 32); rating = clamp(rng.gauss(strength + 0.5, 2.4), 60, Math.max(84, strength + 3)); }
     else { age = rng.int(19, 34); rating = clamp(rng.gauss(strength - 4, 2.8), 56, 80); }
     rating = Math.round(rating);
     var pot;
@@ -42,7 +47,7 @@
     else if (age <= 23) pot = rating + rng.int(2, 9);
     else if (age <= 27) pot = rating + rng.int(0, 4);
     else pot = rating + rng.int(0, 1);
-    pot = clamp(pot, rating, 87);
+    pot = clamp(pot, rating, Math.max(87, strength + 6));
     var p = {
       id: opts.id, name: opts.name, pos: opts.pos, age: age,
       rating: rating, potential: pot,
@@ -106,11 +111,25 @@
     ];
     plan.forEach(function (pl) {
       squad2.push(MG.makePlayer(rng, {
-        id: nextId('p'), name: MG.playerName(rng, used), pos: pl[0], role: pl[1],
+        id: nextId('p'), name: MG.playerName(rng, used, club.country), pos: pl[0], role: pl[1],
         strength: club.strength, homegrown: rng.chance(0.35)
       }));
     });
+    MG.scaleSquadFinance(squad2, club);
     return squad2;
+  };
+
+  // Gaji/nilai diskalakan ke ekonomi liga (Premier League jauh di atas Liga Nusantara).
+  MG.scaleSquadFinance = function (squad, club) {
+    var scale = club.financeScale || 1;
+    if (scale === 1) return squad;
+    squad.forEach(function (p) {
+      p.wage = Math.round(p.wage * scale / 1e6) * 1e6;
+      p.value = Math.round(p.value * scale / 50e6) * 50e6;
+      p.releaseClause = Math.round(p.value * 2 / 50e6) * 50e6;
+      p.nat = p.nat || club.country;
+    });
+    return squad;
   };
 
   MG.makeStaff = function (rng, roleKey, quality, nextId) {
