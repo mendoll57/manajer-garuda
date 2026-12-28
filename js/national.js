@@ -545,6 +545,8 @@
   function pseudoClub(team) {
     return { id: 'nat-' + team.id, name: team.name, short: team.short,
       stadium: team.id === 'IDN' ? 'Stadion Utama Gelora Bung Karno' : 'Stadion ' + team.name,
+      city: team.id === 'IDN' ? 'Jakarta' : team.name,
+      country: team.id === 'IDN' ? 'ID' : team.id,
       island: team.region, strength: team.strength, fan: 8, cap: 60000, rival: '' };
   }
 
@@ -923,7 +925,26 @@
       injuryRisk: 1, travelFatigue: fixture.neutral ? 0.02 : 0, setPiece: null };
     var home = fixture.homeId === 'IDN' ? idnSide : oppSide;
     var away = fixture.homeId === 'IDN' ? oppSide : idnSide;
-    var res = MG.simMatch(rng, home, away, { detail: true, neutral: fixture.neutral });
+    // Lingkungan laga timnas (V2.5.4): cuaca venue, lapangan, perjalanan
+    // tandang lintas negara — transparan di laporan pertandingan.
+    var natEnv = null;
+    if (MG.weatherFor && MG.pitchFor) {
+      var natWeather = MG.weatherFor(state, home.club, null,
+        'nat-' + fixture.id + '-' + state.season);
+      var natPitch = MG.pitchFor(state, home.club, natWeather);
+      var natTravel = MG.travelFor(state, away.club, home.club, false, 'normal');
+      away.travelFatigue = fixture.neutral ? Math.max(0.02, natTravel.fatigue) : natTravel.fatigue;
+      away.travelFitness = natTravel.fitnessCost;
+      natEnv = { weather: natWeather, pitch: natPitch, travelAway: natTravel,
+        attendanceMult: natWeather.attendanceMult,
+        lines: ['Cuaca ' + natWeather.label + ' ' + natWeather.temp + '°C di ' +
+          natWeather.city + '. ' + natWeather.desc,
+          'Lapangan ' + home.club.stadium + ': kualitas ' + natPitch.quality +
+          '/100 (' + natPitch.label + '). ' + natPitch.effect,
+          'Perjalanan ' + away.club.name + ': ±' + MG.fmtNum(natTravel.km) +
+          ' km (' + natTravel.label + '), peluang tim tamu −' + natTravel.fatiguePct + '%.'] };
+    }
+    var res = MG.simMatch(rng, home, away, { detail: true, neutral: fixture.neutral, env: natEnv });
     if (fixture.knockout && res.homeGoals === res.awayGoals) {
       var idnWin = rng.chance(0.5 + (idnTeam.strength - oppTeam.strength) / 120);
       var homeWin = fixture.homeId === 'IDN' ? idnWin : !idnWin;
@@ -1011,10 +1032,14 @@
     if (nat.federationConfidence >= 45) nat.warned = false;
 
     nat.squadFor = null;
+    // Konferensi pers pasca-laga Garuda untuk hasil besar (V2.5.4).
+    if (nat.coach && MG.maybeCreateNationalPostPress) {
+      MG.maybeCreateNationalPostPress(state, fixture, outcome.gf, outcome.ga);
+    }
     if (MG.saveRng) MG.saveRng(state, rng);
     return {
       match: { homeId: res.homeId, awayId: res.awayId, knockout: fixture.knockout },
-      res: res, label: fixture.label, date: null, national: true,
+      res: res, label: fixture.label, date: null, national: true, env: natEnv,
       homeName: home.club.name, awayName: away.club.name,
       homeShort: home.club.short, awayShort: away.club.short,
       homeSquad: home.squad, awaySquad: away.squad,

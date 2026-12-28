@@ -133,7 +133,38 @@
     return pool[pool.length - 1].p;
   }
 
+  // Indeks gaya tim dari atribut XI + taktik (V2.5.4): positif = teknik/
+  // possession, negatif = fisik/direct. Dipakai efek lapangan & cuaca.
+  MG.teamStyleIndex = function (xi, tactics) {
+    var tech = 0, phys = 0, n = 0;
+    (xi || []).forEach(function (e) {
+      var a = e.player.attributes || {};
+      tech += ((a.passing || e.player.rating) + (a.technique || e.player.rating) +
+        (a.firstTouch || e.player.rating)) / 3;
+      phys += ((a.strength || e.player.rating) + (a.stamina || e.player.rating) +
+        (a.pace || e.player.rating)) / 3;
+      n++;
+    });
+    if (!n) return 0;
+    var t = tactics || {};
+    var idx = (tech - phys) / n;
+    if (t.tempo === 'lambat') idx += 1.2; else if (t.tempo === 'cepat') idx -= 1.2;
+    if (t.width === 'lebar') idx += 0.6; else if (t.width === 'sempit') idx -= 0.6;
+    if (t.pressing === 'tinggi') idx -= 0.5;
+    return Math.round(idx * 10) / 10;
+  };
+  // Pengali peluang dari kondisi lapangan untuk satu tim: pitch buruk
+  // menghukum tim teknik, menguntungkan tim fisik; pitch mulus sebaliknya.
+  MG.pitchChanceMult = function (quality, styleIndex) {
+    var style = clamp(styleIndex / 10, -1, 1);
+    if (quality >= 80) return 1 + style * 0.03 * ((quality - 80) / 17);
+    if (quality >= 65) return 1;
+    return 1 - style * 0.11 * ((65 - quality) / 40);
+  };
+
   // Simulasi satu laga. home/away: {club, squad, tactics, xi, bench, bonus:{att,def}, travelFatigue, derby}
+  // opts.env (V2.5.4): {weather, pitch} dari MG.matchEnvironment — efeknya
+  // persis angka yang ditampilkan di pratinjau laga.
   // detail=true menghasilkan laporan momen; false = simulasi cepat AI vs AI.
   MG.simMatch = function (rng, home, away, opts) {
     opts = opts || {};
@@ -147,6 +178,19 @@
     var lambdaA = clamp(1.12 * Math.exp((aAtt - hDef) / 16), 0.15, 3.4);
     if (away.travelFatigue) lambdaA *= (1 - away.travelFatigue);
     if (home.travelFatigue) lambdaH *= (1 - home.travelFatigue);
+    // Lingkungan: cuaca menggeser peluang kedua tim; lapangan menggeser
+    // sesuai gaya main masing-masing tim.
+    var env = opts.env || null;
+    var styleH = MG.teamStyleIndex(home.xi, home.tactics);
+    var styleA = MG.teamStyleIndex(away.xi, away.tactics);
+    if (env && env.weather) {
+      lambdaH *= env.weather.chanceMult;
+      lambdaA *= env.weather.chanceMult;
+    }
+    if (env && env.pitch) {
+      lambdaH *= MG.pitchChanceMult(env.pitch.quality, styleH);
+      lambdaA *= MG.pitchChanceMult(env.pitch.quality, styleA);
+    }
 
     var res = {
       homeId: home.club.id, awayId: away.club.id,
@@ -155,6 +199,21 @@
       lambdaH: lambdaH, lambdaA: lambdaA, scorers: [], assists: [], cards: [], injuries: []
     };
     res.stats.possH = Math.round(clamp(50 + (hp.overall - ap.overall) * 1.6 + (opts.neutral ? 0 : 3) + rng.gauss(0, 4), 28, 72));
+    if (env && env.weather && env.weather.possTechShift) {
+      // Hujan: tim yang lebih teknik kehilangan penguasaan bola.
+      var techEdge = clamp((styleH - styleA) / 10, -1, 1);
+      res.stats.possH = Math.round(clamp(res.stats.possH +
+        env.weather.possTechShift * techEdge, 28, 72));
+    }
+    if (env) {
+      res.env = {
+        weather: { type: env.weather.type, label: env.weather.label,
+          temp: env.weather.temp, city: env.weather.city, desc: env.weather.desc },
+        pitch: { quality: env.pitch.quality, label: env.pitch.label, effect: env.pitch.effect },
+        styleH: styleH, styleA: styleA, attendanceMult: env.attendanceMult || 1,
+        lines: env.lines || []
+      };
+    }
 
     var sides = [
       { key: 'H', team: home, lambda: lambdaH, xi: home.xi.slice(), bench: (home.bench || []).slice(), subsUsed: 0, windows: 0 },
@@ -265,14 +324,17 @@
         }
         // Pelanggaran per menit (hanya laga detail/live agar statistik live
         // bisa dihitung dari event; simulasi AI tetap memakai agregat akhir).
-        if (opts.detail && rng.chance(0.13 * (side.team.tactics && side.team.tactics.pressing === 'tinggi' ? 1.35 : 1))) {
+        if (opts.detail && rng.chance(0.13 * (side.team.tactics && side.team.tactics.pressing === 'tinggi' ? 1.35 : 1) *
+            (env && env.weather ? env.weather.cardMult : 1))) {
           var fouler = rng.pick(side.xi.filter(function (e) { return e.slot !== 'GK'; }) || side.xi);
           if (side.key === 'H') res.stats.foulsH++; else res.stats.foulsA++;
           if (fouler) res.events.push({ minute: minute, type: 'foul', side: side.key, playerId: fouler.player.id,
             text: 'Pelanggaran ' + fouler.player.name + ' (' + side.team.club.name + '), tendangan bebas untuk lawan.' });
         }
         // Kartu: pressing tinggi & derby menaikkan risiko.
-        var cardP = 0.016 * (side.team.tactics && side.team.tactics.pressing === 'tinggi' ? 1.5 : 1) * (opts.derby ? 1.6 : 1);
+        var cardP = 0.016 * (side.team.tactics && side.team.tactics.pressing === 'tinggi' ? 1.5 : 1) * (opts.derby ? 1.6 : 1) *
+          (env && env.weather ? env.weather.cardMult : 1) *
+          (env && env.pitch && env.pitch.quality < 50 ? 1.2 : 1);
         if (rng.chance(cardP)) {
           var booked = rng.pick(side.xi.filter(function (e) { return e.slot !== 'GK'; }) || side.xi);
           if (booked) {
@@ -283,7 +345,9 @@
           }
         }
         // Cedera di laga.
-        if (rng.chance(0.0035 * (side.team.injuryRisk || 1))) {
+        if (rng.chance(0.0035 * (side.team.injuryRisk || 1) *
+            (env && env.weather ? env.weather.injuryMult : 1) *
+            (env && env.pitch ? env.pitch.injuryMult : 1))) {
           var hurt = rng.pick(side.xi);
           if (hurt) {
             var weeks = rng.int(1, 6);
@@ -301,7 +365,12 @@
       H: home.xi.map(function (e) { return { playerId: e.player.id, slot: e.slot }; }),
       A: away.xi.map(function (e) { return { playerId: e.player.id, slot: e.slot }; })
     };
-    res.staminaCost = { H: hp.staminaCost, A: ap.staminaCost };
+    var envStamina = (env && env.weather ? env.weather.staminaExtra : 0) +
+      (env && env.pitch && env.pitch.quality < 50 ? 2 : 0);
+    res.staminaCost = {
+      H: hp.staminaCost + envStamina + (home.travelFitness || 0),
+      A: ap.staminaCost + envStamina + (away.travelFitness || 0)
+    };
     // Penjelasan hasil: kenapa skornya begitu.
     res.explanation = MG.explainResult(res, home, away);
     return res;
@@ -318,6 +387,23 @@
     else if (res.stats.possH <= 40) bits.push(away.club.name + ' menguasai bola ' + (100 - res.stats.possH) + '% meski bermain tandang.');
     var reds = res.cards.filter(function (c) { return c.red; });
     if (reds.length) bits.push('Kartu merah mengubah jalannya pertandingan.');
+    if (res.env) {
+      if (res.env.weather.type === 'hujan-deras' || res.env.weather.type === 'hujan') {
+        bits.push('Cuaca ' + res.env.weather.label.toLowerCase() + ' (' + res.env.weather.temp +
+          '°C) membuat lapangan licin dan menekan kualitas peluang kedua tim.');
+      } else if (res.env.weather.type === 'panas') {
+        bits.push('Panas ' + res.env.weather.temp + '°C menguras stamina kedua tim.');
+      } else if (res.env.weather.type === 'berangin') {
+        bits.push('Angin kencang mengganggu bola jauh dan antisipasi kiper.');
+      }
+      if (res.env.pitch.quality < 50) {
+        bits.push('Kondisi lapangan ' + res.env.pitch.label.toLowerCase() + ' (' +
+          res.env.pitch.quality + '/100) menyulitkan permainan umpan pendek.');
+      } else if (res.env.pitch.quality >= 85) {
+        bits.push('Lapangan sangat baik (' + res.env.pitch.quality +
+          '/100) membantu permainan teknik.');
+      }
+    }
     return bits.join(' ');
   };
 

@@ -389,6 +389,92 @@
     }).join('') + '</div>';
   }
 
+
+  // ---------- Media & lingkungan (V2.5.4) ----------
+  function envCardHtml() {
+    if (!MG.nextMatchEnvironment) return '';
+    var env = MG.nextMatchEnvironment(state);
+    if (!env) return '';
+    var w = env.weather, pitch = env.pitch, travel = env.travelAway;
+    var html = '<div class="card env-card"><h3>' + ic(w.icon, 20) +
+      ' Kondisi Laga Berikutnya</h3>' +
+      '<div class="mt">' + kpi([
+        ['Cuaca', w.label + ' ' + w.temp + '°C', esc(w.city || '')],
+        ['Lapangan', pitch.quality + '/100', pitch.label],
+        ['Perjalanan Tamu', '±' + MG.fmtNum(travel.km) + ' km', travel.label],
+        ['Kelelahan Tamu', travel.fatiguePct ? '−' + travel.fatiguePct + '% peluang' : 'Tidak ada',
+          travel.fitnessCost ? 'fitness −' + travel.fitnessCost + ' poin' : 'segar']
+      ]) + '</div>' +
+      '<div class="meter mt" aria-label="Kualitas lapangan ' + pitch.quality + ' dari 100">' +
+      '<i class="' + (pitch.quality < 50 ? 'low' : pitch.quality < 65 ? 'mid' : '') +
+      '" style="width:' + pitch.quality + '%"></i></div>' +
+      env.lines.map(function (line) {
+        return '<p class="small muted mt">' + esc(line) + '</p>';
+      }).join('');
+    if (env.userAway && travel.km >= 300) {
+      html += '<h3>Persiapan Perjalanan</h3><div class="flex">' +
+        Object.keys(MG.TRAVEL_PLANS).map(function (key) {
+          var plan = MG.TRAVEL_PLANS[key];
+          return '<button class="btn small ' + (travel.plan === key ? '' : 'secondary') +
+            '" data-act="travel-plan" data-id="' + key + '">' + esc(plan.label) + '</button>';
+        }).join('') + '</div><p class="small muted mt">' +
+        esc(MG.TRAVEL_PLANS[travel.plan].desc) +
+        ' Rotasi pemain lelah juga membantu, bos.</p>';
+    }
+    if (!env.userAway) {
+      html += '<p class="small muted mt">Lapangan kandang bisa dirawat di menu Fasilitas; ' +
+        'naikkan fasilitas Stadion untuk kualitas dasar lebih tinggi.</p>';
+    }
+    return html + '</div>';
+  }
+  function pressCardHtml() {
+    if (!MG.ensureMedia) return '';
+    var m = MG.ensureMedia(state);
+    if (!m.pending) return '';
+    var press = m.pending;
+    var answered = Object.keys(press.answers).length;
+    return '<div class="card attention press-card"><h2>' + ic('mic', 20) +
+      ' Konferensi Pers Menunggu</h2><p class="small"><b>' + esc(press.title) + '</b>' +
+      (press.reason ? ' — ' + esc(press.reason) : '') + '. ' +
+      press.questions.length + ' pertanyaan wartawan (' + answered + ' terjawab). ' +
+      'Jawaban berpengaruh ke moral skuad, hubungan media (' + Math.round(m.relation) +
+      '/100, ' + MG.mediaRelationLabel(state) + '), dan ' +
+      (press.national ? 'kepercayaan federasi.' : 'kepercayaan dewan.') +
+      ' Melewatkannya: hubungan media ' + (answered ? '−1' : '−3') + '.</p>' +
+      '<div class="flex mt"><button class="btn" data-act="press-open">' + ic('mic', 18) +
+      ' Hadiri Konferensi Pers</button>' +
+      '<button class="btn secondary" data-act="press-skip">Lewati</button></div></div>';
+  }
+  function pressModal() {
+    var m = MG.ensureMedia(state);
+    var press = m.pending;
+    if (!press) { modal = null; return; }
+    var html = '<p class="small muted">' + esc(press.label || '') +
+      (press.reason ? ' • ' + esc(press.reason) : '') +
+      '<br>Hubungan media: <b>' + Math.round(m.relation) + '/100 (' +
+      MG.mediaRelationLabel(state) + ')</b>. Efek tiap jawaban ditampilkan sebelum Anda memilih.</p>' +
+      '<div class="meter mt"><i class="' + (m.relation < 35 ? 'low' : m.relation < 55 ? 'mid' : '') +
+      '" style="width:' + Math.round(m.relation) + '%"></i></div>';
+    press.questions.forEach(function (q, qi) {
+      var ans = press.answers[qi];
+      html += '<div class="card mt press-q"><h3>Pertanyaan ' + (qi + 1) + '</h3>' +
+        '<p><b>“' + esc(q.q) + '”</b></p>';
+      if (ans) {
+        html += '<p class="small good mt">' + ic('check', 18) + ' Dijawab gaya <b>' +
+          esc(ans.style) + '</b>: ' + esc(ans.notes.join('; ')) + '.</p>';
+      } else {
+        html += q.options.map(function (o) {
+          return '<button class="btn secondary press-option" data-act="press-answer" data-id="' +
+            qi + ':' + o.id + '"><span><b>' + esc(o.style) + '</b> — ' + esc(o.label) +
+            '<br><span class="small muted">' + esc(o.effectText) + '</span></span></button>';
+        }).join('');
+      }
+      html += '</div>';
+    });
+    modal = { title: 'Konferensi Pers — ' + press.title, html: html,
+      footer: '<button class="btn secondary" data-act="press-skip">Lewati Sisa Konferensi</button>' };
+  }
+
   function attentionHtml() {
     var items = [];
     var offers = state.jobOffers || [];
@@ -433,6 +519,9 @@
           : 'Skuad Garuda belum valid untuk vs ' + nextNat.opponentName + ' — ' + natValid.problems[0], 'timnas']);
       }
     }
+    if (MG.ensureMedia && MG.ensureMedia(state).pending) {
+      items.push(['mic', 'Konferensi pers menunggu: ' + MG.ensureMedia(state).pending.title, 'beranda', 'press-open']);
+    }
     if (state.balance < 0) items.push(['alert', 'Saldo minus ' + MG.fmtRp(state.balance) + ' — cek proyeksi & pinjaman dewan', 'keuangan']);
     if (state.confidence < 35) items.push(['alert', 'Kepercayaan dewan rendah (' + Math.round(state.confidence) + '%)', 'karier']);
     var unread = MG.newsUnreadCount ? MG.newsUnreadCount(state) : 0;
@@ -441,7 +530,7 @@
       ' <b>Semua beres, bos.</b> <span class="muted small">Tidak ada yang perlu perhatian khusus. Fokus ke laga berikutnya.</span></div>';
     return '<div class="card attention"><h2>' + ic('alert', 20) + ' Perlu Perhatian</h2><div class="attention-list">' +
       items.map(function (it) {
-        return '<button class="attention-item" data-act="nav" data-id="' + it[2] + '">' + ic(it[0], 18) +
+        return '<button class="attention-item" data-act="' + (it[3] || 'nav') + '" data-id="' + it[2] + '">' + ic(it[0], 18) +
           '<span class="grow">' + esc(it[1]) + '</span>' + ic('arrow', 16) + '</button>';
       }).join('') + '</div></div>';
   }
@@ -467,7 +556,7 @@
         ['Gaji / Bulan', MG.fmtRp(MG.monthlyWageBill(state, state.userClubId)), 'Anggaran ' + MG.fmtRp(state.board.wageBudget)]
       ]) + '</div>' +
       '<div class="meter"><i class="' + (state.confidence < 30 ? 'low' : state.confidence < 55 ? 'mid' : '') + '" style="width:' + state.confidence + '%"></i></div></div>' +
-      attentionHtml() + transferWindowBannerHtml() + managerCardHtml();
+      attentionHtml() + pressCardHtml() + transferWindowBannerHtml() + managerCardHtml();
 
     if (md) {
       html += '<div class="card"><h2>Laga Berikutnya</h2><p><b>' + esc(md.label) + '</b></p>' + matchModeHtml();
@@ -479,7 +568,7 @@
           '<div class="small muted">' + fmtDate(m.date || md.date) + ' • ' + esc(m.time || '19:00') + ' WIB • ' + esc(club(m.homeId).stadium) + (derby ? ' • ' + ic('flame',20) + ' DERBY' : '') + '</div></div>' + badge(m.awayId, 64) + '</div></div>' +
           '<button class="btn mt" data-act="play">' + ic('play', 18) + ' Main Laga Sekarang</button>' +
           '<div class="formrow"><span>' + esc(club(m.homeId).short) + ' ' + formChips(m.homeId) + '</span><span>' + formChips(m.awayId) + ' ' + esc(club(m.awayId).short) + '</span></div>' +
-          h2hHtml(oppId) +
+          h2hHtml(oppId) + envCardHtml() +
           '<p class="small muted mt">Analis Data (rating ' + fx.analyst + '): lawan berkekuatan ' + opp.strength + ', Elo ' + Math.round(state.clubs[oppId].elo) +
           (opp.island !== c.island ? ', perjalanan antarpulau akan menguras stamina tim tamu.' : '.') +
           ' Jendela transfer ' + (MG.transferWindowOpen(state) ? '<b class="good">TERBUKA</b>' : '<b class="warn">tutup</b>') + '.</p>';
@@ -525,6 +614,9 @@
       p.matches + ' laga • ' + p.wins + 'M ' + p.draws + 'S ' + p.losses + 'K • ' + p.trophies + ' trofi</div>' +
       (ch ? '<div class="small mt"><b>' + esc(ch.title) + '</b> — ' + esc(ch.desc) + '</div>' : '') +
       (offers.length ? '<div class="small mt"><b class="good">' + offers.length + ' tawaran kerja</b> menunggu di menu Karier. Terbesar: ' + esc(offers[0].clubName) + '.</div>' : '') +
+      (MG.ensureMedia ? '<div class="small mt">' + ic('mic', 16) + ' Hubungan media <b>' +
+        Math.round(MG.ensureMedia(state).relation) + '/100</b> (' + MG.mediaRelationLabel(state) +
+        ') — dijaga lewat konferensi pers laga penting.</div>' : '') +
       '</div><div class="rating-ring" style="--pct:' + Math.round(p.rating) + '">' + Math.round(p.rating) + '</div></div>' +
       '<div class="meter mt"><i style="width:' + Math.round(p.rating) + '%"></i></div>' +
       '<button class="btn secondary small mt" data-act="nav" data-id="karier">Profil, Rating &amp; Tawaran</button></div>';
@@ -1161,7 +1253,7 @@
         return '<option value="' + o[0] + '"' + (val === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
       }).join('') + '</select></div>';
     }
-    return '<div class="card"><h2>' + ic('tactics',20) + ' Taktik</h2>' +
+    return envCardHtml() + '<div class="card"><h2>' + ic('tactics',20) + ' Taktik</h2>' +
       '<div class="grid grid2">' +
       sel('t-formation', 'Formasi', Object.keys(MG.FORMATIONS).map(function (f) { return [f, f]; }), t.formation) +
       sel('t-mentality', 'Mentalitas', [['bertahan','Bertahan'],['seimbang','Seimbang'],['menyerang','Menyerang']], t.mentality) +
@@ -1779,7 +1871,7 @@
       training: ['' + ic('dumbbell',20) + ' Fasilitas Latihan', 'Mempercepat perkembangan pemain.'],
       academy: ['' + ic('sprout',20) + ' Akademi', 'Prospek muda lebih bagus tiap musim, bersama Direktur Akademi.'],
       medical: ['' + ic('medical',20) + ' Fasilitas Medis', 'Menurunkan risiko cedera, bersama Kepala Medis.'],
-      stadium: ['' + ic('building',20) + ' Stadion', 'Menaikkan okupansi dan kenyamanan suporter.'],
+      stadium: ['' + ic('building',20) + ' Stadion', 'Menaikkan okupansi, kenyamanan suporter, dan kualitas dasar lapangan (pitch).'],
       commercial: ['' + ic('bag',20) + ' Area Komersial', 'Menaikkan penjualan merchandise, bersama Direktur Komersial.']
     };
     var html = '<div class="card"><h2>' + ic('building',20) + ' Fasilitas Klub</h2><p class="small muted">Level 1–5. Peningkatan butuh biaya dan 6 pekan pembangunan.</p></div>';
@@ -1794,6 +1886,19 @@
           : '<button class="btn small" data-act="upgrade" data-id="' + key + '">Upgrade ' + MG.fmtRp(level * 4e9) + '</button>') +
         '</div></div>';
     });
+    if (MG.pitchFor) {
+      var pitchNow = MG.pitchFor(state, club(state.userClubId), null);
+      var maintainCost = MG.pitchMaintenanceCost(state);
+      html += '<div class="card"><h3>' + ic('ball',20) + ' Kondisi Lapangan Kandang</h3>' +
+        '<p class="small">Kualitas pitch saat ini <b>' + pitchNow.quality + '/100 (' +
+        pitchNow.label + ')</b>' + (pitchNow.wear ? ', keausan jadwal ' + pitchNow.wear + ' poin' : '') +
+        '. ' + esc(pitchNow.effect) + ' Hujan dan jadwal padat membuat lapangan aus; ' +
+        'perawatan memulihkannya.</p>' +
+        '<div class="meter mt"><i class="' + (pitchNow.quality < 50 ? 'low' : pitchNow.quality < 65 ? 'mid' : '') +
+        '" style="width:' + pitchNow.quality + '%"></i></div>' +
+        '<button class="btn secondary mt" data-act="pitch-maintain">Rawat Lapangan (' +
+        MG.fmtRp(maintainCost) + ')</button></div>';
+    }
     return html;
   }
 
@@ -2046,6 +2151,9 @@
     }
     return '<p class="small muted" style="text-align:center">' + esc(report.label) + ' • ' +
       esc(MG.MATCH_MODES[live.mode].label) + ' • ' + (report.national ? 'FIFA Matchday' : fmtDate(report.date)) + '</p>' +
+      (res.env ? '<p class="small muted" style="text-align:center">' + ic('cloud', 16) + ' ' +
+        esc(res.env.weather.label) + ' ' + res.env.weather.temp + '°C • Lapangan ' +
+        res.env.pitch.quality + '/100 (' + esc(res.env.pitch.label) + ')</p>' : '') +
       '<div class="flex mt">' + badge(m.homeId, 48) + '<div class="grow"><div class="scorebig">' +
       stats.homeGoals + ' - ' + stats.awayGoals + '</div>' +
       '<p style="text-align:center"><b>' + esc(reportTeamName(report, m.homeId)) + '</b> vs <b>' + esc(reportTeamName(report, m.awayId)) + '</b><br>' +
@@ -2125,10 +2233,18 @@
         return '<i class="' + (goals ? 'hot' : '') + '" style="height:' + h + 'px"></i>';
       }).join('') + '</div>' +
       '<p class="mt"><b>Kenapa hasilnya begitu?</b><br>' + esc(res.explanation) + '</p>';
+    if (res.env) {
+      html += '<div class="card mt env-card"><h3>' + ic('cloud', 20) + ' Faktor Lingkungan</h3>' +
+        res.env.lines.map(function (line) {
+          return '<p class="small muted mt">' + esc(line) + '</p>';
+        }).join('') + '</div>';
+    }
     if (report.finance) {
       var f = report.finance;
       html += '<p class="small mt">' + ic('ticket',20) + ' ' + MG.fmtNum(f.attendance) + ' penonton (okupansi ' + Math.round(f.occupancy * 100) + '%)' +
-        (f.derby ? ' — derby penuh!' : '') + '<br>Tiket ' + MG.fmtRp(f.ticketIncome) + ' + merchandise ' + MG.fmtRp(f.merch) +
+        (f.derby ? ' — derby penuh!' : '') +
+        (f.weatherLabel ? ' Cuaca ' + esc(f.weatherLabel) + ' memengaruhi okupansi (×' +
+          Number(f.weatherMult || 1).toFixed(2) + ').' : '') + '<br>Tiket ' + MG.fmtRp(f.ticketIncome) + ' + merchandise ' + MG.fmtRp(f.merch) +
         ' − operasional ' + MG.fmtRp(f.opsCost) + ' = <b class="' + (f.net >= 0 ? 'good' : 'bad') + '">' + MG.fmtRp(f.net) + '</b></p>';
     }
     if (report.travelCost) html += '<p class="small mt">' + ic('plane',20) + ' Biaya perjalanan tandang: ' + MG.fmtRp(report.travelCost) + '</p>';
@@ -2324,7 +2440,33 @@
       var fr = MG.sandboxAddFunds(state, amt);
       if (fr.ok) save();
       render(); toast(fr.msg, !fr.ok);
-    } else if (act === 'nav') { stopLiveTimer(); live = null; screen = id; modal = null; render(); }
+    } else if (act === 'press-open') { pressModal(); render(); }
+    else if (act === 'press-answer') {
+      var parts = String(id || '').split(':');
+      var pa = MG.answerPress(state, Number(parts[0]), parts[1]);
+      if (pa.ok) save();
+      if (pa.finished) modal = null; else if (pa.ok) pressModal();
+      render(); toast(pa.msg, !pa.ok);
+    }
+    else if (act === 'press-skip') {
+      var ps = MG.skipPress(state);
+      if (ps.ok) save();
+      modal = null; render(); toast(ps.msg, !ps.ok);
+    }
+    else if (act === 'travel-plan') {
+      var envNow = MG.nextMatchEnvironment ? MG.nextMatchEnvironment(state) : null;
+      if (envNow) {
+        var tp = MG.setTravelPlan(state, envNow.key, id);
+        if (tp.ok) save();
+        render(); toast(tp.msg, !tp.ok);
+      }
+    }
+    else if (act === 'pitch-maintain') {
+      var pm = MG.maintainPitch(state);
+      if (pm.ok) save();
+      render(); toast(pm.msg, !pm.ok);
+    }
+    else if (act === 'nav') { stopLiveTimer(); live = null; screen = id; modal = null; render(); }
     else if (act === 'close-modal') { modal = null; render(); }
     else if (act === 'close-modal-bg') { if (ev.target === el) { modal = null; render(); } }
     else if (act === 'match-mode') {
