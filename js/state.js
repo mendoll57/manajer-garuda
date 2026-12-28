@@ -50,7 +50,7 @@
     if (startingDivision === 4) throw new Error('Liga 4 masih berupa arsip historis regional 2025/26 dan belum tersedia sebagai mode karier.');
     var rng = new MG.RNG(opts.seed || Math.floor(Math.random() * 1e9));
     var state = {
-      version: 1, seed: rng.s, nextId: 1,
+      version: 3, seed: rng.s, nextId: 1,
       manager: opts.manager || 'Bos', difficulty: opts.difficulty || 'normal',
       userClubId: opts.clubId, season: 2026, division: startingDivision,
       matchdayIndex: 0, balance: 0, confidence: 70, warnings: 0, failedSeasons: 0,
@@ -61,7 +61,8 @@
       facilities: { training: 2, academy: 2, medical: 2, stadium: 2, commercial: 2 },
       facilityQueue: [], sponsor: null, sponsorOffers: [], apparel: null, board: null,
       financeLog: [], transferLog: [], seasonOver: false, sacked: false, jobOffer: null,
-      youthMinutes: 0, lastReport: null, transferWindowNote: ''
+      youthMinutes: 0, lastReport: null, transferWindowNote: '',
+      worldLeagues: [], scouting: [], aiManagers: {}, clubOverrides: {}
     };
     var nextId = nextIdFactory(state);
     var diff = MG.DIFFICULTY[state.difficulty];
@@ -109,6 +110,10 @@
       youthTarget: 900 // menit pemain U-21 semusim
     };
 
+    if (MG.initWorld) MG.initWorld(state);
+    Object.keys(state.clubs).forEach(function (cid) {
+      state.clubs[cid].squad.forEach(function (p) { if (p.scouted == null) p.scouted = cid === state.userClubId ? 100 : 30; });
+    });
     MG.buildSeason(state, rng);
     state.sponsorOffers = MG.createSponsorOffers(state, rng);
     MG.addNews(state, 'Selamat datang di ' + club.name + ', ' + state.manager + '! Target dewan musim ini: finis peringkat ' + state.board.targetPos + ' atau lebih baik, jaga gaji di bawah ' + MG.fmtRp(state.board.wageBudget) + '/bulan, dan beri ' + state.board.youthTarget + ' menit untuk pemain U-21.');
@@ -447,6 +452,8 @@
       if (state.confidence < 15 && state.warnings === 1) { state.warnings = 2; MG.addNews(state, 'Peringatan terakhir dari dewan. Kekalahan berikutnya bisa berujung pemecatan.', 'warn'); }
       if (state.confidence <= 2) { state.sacked = true; MG.addNews(state, 'Dewan memecat Anda. Karier di klub ini berakhir.', 'bad'); }
     }
+    // Dunia latar: transfer AI, scouting fog-of-war, dinamika liga dunia.
+    if (MG.worldTick) MG.worldTick(state, rng);
   };
 
   MG.generateIncomingOffer = function (state, rng) {
@@ -834,9 +841,15 @@
       });
     });
     list.sort(function (a, b) { return b.score - a.score; });
-    return list.slice(0, 8).map(function (x) {
-      return { playerId: x.player.id, clubId: x.clubId, shownRating: clamp(x.player.rating + (fx.scoutError ? Math.round((Math.random() * 2 - 1) * fx.scoutError) : 0), 40, 99) };
+    var rng = MG.rng(state);
+    var out = list.slice(0, 8).map(function (x) {
+      var level = MG.scoutedLevel ? MG.scoutedLevel(state, x.player, x.clubId) : 100;
+      var err = level >= 75 ? 0 : Math.max(1, Math.round((fx.scoutError || 3) * (100 - level) / 100));
+      return { playerId: x.player.id, clubId: x.clubId, scouted: level,
+        shownRating: clamp(x.player.rating + Math.round(rng.range(-err, err)), 40, 99) };
     });
+    MG.saveRng(state, rng);
+    return out;
   };
 
   MG.buyPlayer = function (state, clubId, playerId, fee, wageOffer, years) {
