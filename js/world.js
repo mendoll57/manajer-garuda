@@ -235,6 +235,12 @@
 
   // ---- Transfer antar-klub AI + dinamika dunia ------------------------------
   function aiTransferTick(state, rng) {
+    // V2.5.1: AI memakai anggaran, kebutuhan posisi, klausul & fee agen
+    // yang sama dengan user (js/transfer.js).
+    if (MG.aiTransferTickAdvanced && MG.transferWindowOpen(state)) {
+      MG.aiTransferTickAdvanced(state, rng);
+      return;
+    }
     if (!MG.transferWindowOpen(state)) {
       if (rng.chance(0.22)) {
         var rumorClub = rng.pick(state.leagueIds.filter(function (id) { return id !== state.userClubId; }));
@@ -448,6 +454,9 @@
       data.economyV242 = true;
     }
     if (MG.ensureCommercial) MG.ensureCommercial(data);
+    // V2.5.1: agen/loyalitas + thread negosiasi/klausul/kewajiban.
+    // Save lama pendingOffer dikonversi jadi thread tawaran masuk.
+    if (MG.ensureTransferState) MG.ensureTransferState(data);
     // V2.5.0: akademi U19/U23 disemai dari pemain muda existing +
     // intake awal; tidak ada pemain yang hilang (lihat academy.js).
     if (MG.ensureAcademy) MG.ensureAcademy(data);

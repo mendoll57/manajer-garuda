@@ -80,12 +80,32 @@
       return { ok: false, player: p, msg: 'Kontrak ' + p.name + ' masih aman (' + p.contract +
         ' musim). Perpanjangan dibuka lagi saat kontrak tersisa 2 musim.' };
     }
+    // Agen ikut negosiasi perpanjangan: fee agen + tuntutan gaji
+    // mengikuti gaya agen & loyalitas (V2.5.1).
+    var agentFee = 0, wageMult = 1.15;
+    if (MG.ensurePlayerAgent) {
+      MG.ensurePlayerAgent(p, state.userClubId);
+      var style = MG.AGENT_STYLES[p.agent.style];
+      wageMult = 1.08 + style.wagePush + (p.loyalty >= 80 ? -0.04 : p.unhappy ? 0.06 : 0);
+      agentFee = Math.round(p.wage * 12 * MG.agentFeeRate(p) / 1e6) * 1e6;
+      if (agentFee > state.balance) {
+        return { ok: false, player: p, msg: 'Dana tidak cukup untuk fee agen ' + p.agent.name +
+          ' (' + MG.fmtRp(agentFee) + ') pada perpanjangan ' + p.name + '.' };
+      }
+    }
     p.contract += 2;
-    p.wage = Math.max(1e6, Math.round(p.wage * 1.15 / 1e6) * 1e6);
+    p.wage = Math.max(1e6, Math.round(p.wage * wageMult / 1e6) * 1e6);
     p.morale = Math.min(99, p.morale + 6);
+    if (p.loyalty != null) p.loyalty = clamp(p.loyalty + 6, 5, 98);
+    p.unhappy = false; p.transferRequest = false;
     p.contractRenewedSeason = state.season;
+    if (agentFee) {
+      state.balance -= agentFee;
+      if (MG.logFinance) MG.logFinance(state, 'Fee agen perpanjangan ' + p.name + ' (' + p.agent.name + ')', -agentFee);
+    }
     var msg = 'Kontrak ' + p.name + ' diperpanjang. Kontrak baru: ' + p.contract +
-      ' musim, gaji ' + MG.fmtRp(p.wage) + '/bulan.';
+      ' musim, gaji ' + MG.fmtRp(p.wage) + '/bulan' +
+      (agentFee ? ', fee agen ' + MG.fmtRp(agentFee) : '') + '.';
     if (MG.addNews) MG.addNews(state, msg, 'good');
     return { ok: true, player: p, msg: msg };
   };
@@ -302,6 +322,7 @@
     MG.buildSeason(state, rng);
     if (MG.ensureCommercial) MG.ensureCommercial(state);
     if (MG.ensureAcademy) MG.ensureAcademy(state);
+    if (MG.ensureTransferState) MG.ensureTransferState(state);
     state.sponsorOffers = MG.createSponsorOffers ? MG.createSponsorOffers(state, rng) : [];
     MG.addNews(state, 'Selamat datang di ' + club.name + ', ' + state.manager + '! Target dewan musim ini: finis peringkat ' + state.board.targetPos + ' atau lebih baik, jaga gaji di bawah ' + MG.fmtRp(state.board.wageBudget) + '/bulan, dan beri ' + state.board.youthTarget + ' menit untuk pemain U-21.');
     MG.addNews(state, 'Belum ada sponsor utama. Direktur Komersial akan mencari penawaran; manajer dapat menegosiasikan kontrak melalui menu Komersial. Hak siar liga cair bertahap.');
@@ -753,8 +774,15 @@
         MG.logFinance(state, 'Termin hak siar liga', tvPay);
       }
     }
-    // Tawaran masuk untuk pemain user yang dilist / bintang.
-    if (MG.transferWindowOpen(state) && rng.chance(0.45)) MG.generateIncomingOffer(state, rng);
+    // Transfer lanjutan: kedaluwarsa negosiasi, bonus, cicilan,
+    // pemain tidak bahagia, buy-back AI (V2.5.1).
+    if (MG.transferWeeklyTick) MG.transferWeeklyTick(state, rng);
+    // Tawaran masuk untuk pemain user yang dilist / bintang / minta dijual.
+    // Deadline day & pemain minta dijual membuat tawaran lebih sering.
+    var incomingChance = 0.45;
+    if (MG.transferWindowInfo && MG.transferWindowInfo(state).isDeadlineDay) incomingChance = 0.9;
+    else if (state.clubs[state.userClubId].squad.some(function (pl) { return pl.transferRequest; })) incomingChance = 0.75;
+    if (MG.transferWindowOpen(state) && rng.chance(incomingChance)) MG.generateIncomingOffer(state, rng);
     // Tawaran kerja berbasis rating manajer (paruh musim & menjelang akhir).
     if ((md === 14 || md === 26) && MG.refreshJobOffers) MG.refreshJobOffers(state, rng, true);
     // Evaluasi posisi vs target BERKALA (tiap 4 pekan), bukan hukuman
@@ -1035,6 +1063,7 @@
 
   // Musim berikutnya: promosi/degradasi lintas tiga tier yang memiliki data peserta.
   MG.nextSeason = function (state, acceptJobOffer) {
+    if (MG.transferBeforeNextSeason) MG.transferBeforeNextSeason(state);
     var rng = MG.rng(state);
     var nextId = nextIdFactory(state);
     var summary = state.seasonSummary;
@@ -1262,6 +1291,8 @@
     // Slot komersial hanya diperpanjang melalui negosiasi; tidak ada auto-renew.
     if (MG.repayBoardLoan) MG.repayBoardLoan(state);
     if (MG.commercialNextSeason) MG.commercialNextSeason(state, rng);
+    // Cicilan transfer jatuh tempo + klausul kedaluwarsa (V2.5.1).
+    if (MG.transferSeasonTick) MG.transferSeasonTick(state);
     state.sponsorOffers = MG.createSponsorOffers ? MG.createSponsorOffers(state, rng) : [];
     // Target dewan baru.
     var sorted = state.leagueIds.map(function (id) { return MG.clubData(id); }).sort(function (a, b) { return b.strength - a.strength; });
@@ -1342,6 +1373,7 @@
     MG.buildSeason(state, rng);
     if (MG.ensureCommercial) MG.ensureCommercial(state);
     if (MG.ensureAcademy) MG.ensureAcademy(state);
+    if (MG.ensureTransferState) MG.ensureTransferState(state);
     state.sponsorOffers = MG.createSponsorOffers ? MG.createSponsorOffers(state, rng) : [];
     MG.addNews(state, 'Anda pindah dari ' + fromName + ' ke ' + club.name + ' (' + MG.leagueNameOf(state) + '). Gaji manajer ' +
       MG.fmtRp(offer.salary || 0) + '/bulan, dana klub ' + MG.fmtRp(state.balance) + ', target peringkat ' + state.board.targetPos + '.', 'good');
@@ -1383,6 +1415,17 @@
   };
 
   MG.buyPlayer = function (state, clubId, playerId, fee, wageOffer, years) {
+    // V2.5.1: pembelian lewat negosiasi counter-offer. Fee yang langsung
+    // diterima klub penjual diselesaikan saat itu juga (syarat pribadi
+    // pemain+agen tetap dicek); fee kurang menjadi thread counter.
+    if (MG.startBuyNegotiation) {
+      var started = MG.startBuyNegotiation(state, clubId, playerId,
+        { fee: fee, wage: wageOffer, years: years });
+      if (!started.thread) return started;
+      if (started.thread.status === 'fee-agreed')
+        return MG.acceptBuyCounter(state, started.thread.id);
+      return { ok: false, thread: started.thread, msg: started.msg };
+    }
     var rng = MG.rng(state);
     var from = clubId === 'free' ? state.freeAgents : state.clubs[clubId].squad;
     var p = from.find(function (x) { return x.id === playerId; });

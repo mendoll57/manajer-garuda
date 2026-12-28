@@ -403,8 +403,10 @@
     var tvMonthly = Math.round(MG.tvIncomePerSeason(state) / 10);
     // Estimasi tiket: ~2 laga kandang/bulan, okupansi kasar 35%.
     var ticketMonthly = Math.round((club ? club.cap : 10000) * 0.35 * c.ticketPrices.liga * 2);
+    var transferFin = MG.transferFinanceSummary ? MG.transferFinanceSummary(state)
+      : { obligationsDueNextSeason: 0, receivablesDueNextSeason: 0, bonusPotential: 0, monthlyReserve: 0 };
     var income = merchMonthly + commercialMonthly + tvMonthly + ticketMonthly;
-    var expense = wages + ops + academy.total;
+    var expense = wages + ops + academy.total + transferFin.monthlyReserve;
     var empty = MG.emptyCommercialSlots(state);
     var suggestions = [];
     if (empty.length) suggestions.push('Isi ' + empty.length + ' slot komersial kosong (' +
@@ -413,6 +415,11 @@
     if (income < expense) suggestions.push('Proyeksi minus: pertimbangkan jual pemain bergaji besar, ' +
       'naikkan harga tiket secara wajar, atau strategi merchandise premium.');
     if (state.balance < 0) suggestions.push('Saldo minus: pinjaman dewan tersedia sekali semusim di menu Keuangan.');
+    if (transferFin.obligationsDueNextSeason > 0) suggestions.push('Cicilan transfer ' +
+      MG.fmtRp(transferFin.obligationsDueNextSeason) + ' jatuh tempo musim depan; cadangan ' +
+      MG.fmtRp(transferFin.monthlyReserve) + '/bulan sudah masuk proyeksi.');
+    if (transferFin.receivablesDueNextSeason > 0) suggestions.push('Piutang cicilan transfer ' +
+      MG.fmtRp(transferFin.receivablesDueNextSeason) + ' masuk musim depan.');
     return {
       wages: wages, ops: ops, academyMonthly: academy.total,
       academyWages: academy.wages, academyOps: academy.ops,
@@ -420,6 +427,10 @@
       commercialMonthly: commercialMonthly, tvMonthly: tvMonthly,
       ticketMonthly: ticketMonthly, incomeMonthly: income,
       expenseMonthly: expense, netMonthly: income - expense,
+      transferObligationsDue: transferFin.obligationsDueNextSeason,
+      transferReceivablesDue: transferFin.receivablesDueNextSeason,
+      transferBonusPotential: transferFin.bonusPotential,
+      transferMonthlyReserve: transferFin.monthlyReserve,
       emptySlots: empty.map(function (s) { return s.key; }),
       suggestions: suggestions
     };

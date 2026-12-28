@@ -377,7 +377,17 @@
     var items = [];
     var offers = state.jobOffers || [];
     if (offers.length) items.push(['briefcase', offers.length + ' tawaran kerja menunggu', 'karier']);
-    if (state.pendingOffer) items.push(['transfer', 'Tawaran masuk untuk ' + state.pendingOffer.playerName, 'transfer']);
+    if (MG.ensureTransferState) {
+      MG.ensureTransferState(state);
+      var negAtt = MG.activeNegotiations(state);
+      if (negAtt.length) items.push(['transfer', negAtt.length + ' negosiasi transfer menunggu keputusan (' +
+        negAtt[0].playerName + ')', 'transfer']);
+      var winAtt = MG.transferWindowInfo(state);
+      if (winAtt.isDeadlineDay) items.push(['alert', 'DEADLINE DAY jendela transfer — selesaikan negosiasi hari ini', 'transfer']);
+      else if (winAtt.nearDeadline) items.push(['transfer', 'Deadline day ' + winAtt.weeksLeft + ' pekan lagi (matchday ' + winAtt.toMd + ')', 'transfer']);
+      var unhappyAtt = state.clubs[state.userClubId].squad.filter(function (pl) { return pl.transferRequest; });
+      if (unhappyAtt.length) items.push(['alert', unhappyAtt.length + ' pemain meminta dijual (' + unhappyAtt[0].name + ')', 'transfer']);
+    } else if (state.pendingOffer) items.push(['transfer', 'Tawaran masuk untuk ' + state.pendingOffer.playerName, 'transfer']);
     var injured = state.clubs[state.userClubId].squad.filter(function (pl) { return pl.injury > 0 || pl.suspension > 0; });
     if (injured.length) items.push(['medical', injured.length + ' pemain cedera/skorsing', 'skuat']);
     var expiring = MG.expiringContracts ? MG.expiringContracts(state)
@@ -430,7 +440,7 @@
         ['Gaji / Bulan', MG.fmtRp(MG.monthlyWageBill(state, state.userClubId)), 'Anggaran ' + MG.fmtRp(state.board.wageBudget)]
       ]) + '</div>' +
       '<div class="meter"><i class="' + (state.confidence < 30 ? 'low' : state.confidence < 55 ? 'mid' : '') + '" style="width:' + state.confidence + '%"></i></div></div>' +
-      attentionHtml() + managerCardHtml();
+      attentionHtml() + transferWindowBannerHtml() + managerCardHtml();
 
     if (md) {
       html += '<div class="card"><h2>Laga Berikutnya</h2><p><b>' + esc(md.label) + '</b></p>' + matchModeHtml();
@@ -679,6 +689,7 @@
         ['Gaji', MG.fmtRp(p.wage) + '/bln', 'Kontrak ' + p.contract + ' musim'],
         ['Nilai Pasar', MG.fmtRp(p.value), 'Klausul lepas ' + MG.fmtRp(p.releaseClause)]
       ]) + '</div>' +
+      agentLoyaltyHtml(p) +
       (inAcademy ? '<p class="small mt">Kompetisi ' + MG.ACADEMY_LABEL[where] + ' musim ini: ' +
         ys.apps + ' main, ' + ys.goals + ' gol, ' + ys.assists + ' assist, ' + ys.minutes +
         ' menit, rating rata-rata ' + (ys.apps ? (ys.ratingSum / ys.apps).toFixed(1) : '-') + '.' +
@@ -996,20 +1007,181 @@
     return html;
   }
 
+  // ---------- Transfer lanjutan V2.5.1 ----------
+  function transferWindowBannerHtml() {
+    if (!MG.transferWindowInfo) return '';
+    var info = MG.transferWindowInfo(state);
+    if (!info.open && !info.nearDeadline) return '';
+    return '<div class="card transfer-window' + (info.isDeadlineDay ? ' deadline' : '') + '">' +
+      '<h2>' + ic('transfer',20) + ' ' + (info.isDeadlineDay ? 'Deadline Day!' : 'Jendela Transfer') + '</h2>' +
+      '<p class="small">' + esc(info.text) + ' Kalender: Jendela Awal Musim matchday 0–6, ' +
+      'Jendela Paruh Musim matchday 19–24. Negosiasi belum selesai kedaluwarsa saat jendela tutup.</p>' +
+      '<button class="btn secondary small mt" data-act="nav" data-id="transfer">Buka Menu Transfer</button></div>';
+  }
+  function agentLoyaltyHtml(p) {
+    if (!MG.ensurePlayerAgent) return '';
+    MG.ensurePlayerAgent(p);
+    var style = MG.AGENT_STYLES[p.agent.style];
+    var clauses = MG.activeClauses ? MG.activeClauses(state).filter(function (c) {
+      return c.playerId === p.id;
+    }) : [];
+    return '<div class="card mt agent-card"><h3>' + ic('briefcase',20) + ' Agen &amp; Loyalitas</h3>' +
+      '<p class="small">Agen: <b>' + esc(p.agent.name) + '</b> (' + esc(style.label) +
+      ', fee agen ' + Math.round(style.feeRate * 100) + '% dari fee transfer). ' +
+      'Loyalitas ke klub: <b>' + p.loyalty + '/100</b>' +
+      (p.transferRequest ? ' — <b class="bad">meminta dijual</b>' : p.unhappy ? ' — <b class="warn">tidak bahagia</b>' : '') +
+      '. Pemain loyal bisa menolak klub setara; agen keras/serakah menaikkan tuntutan gaji dan fee.</p>' +
+      '<div class="meter"><i class="' + (p.loyalty < 35 ? 'low' : p.loyalty < 60 ? 'mid' : '') +
+      '" style="width:' + p.loyalty + '%"></i></div>' +
+      (clauses.length ? '<p class="small mt">Klausul aktif: ' + clauses.map(function (c) {
+        return c.type === 'sell-on'
+          ? 'sell-on ' + c.pct + '% untuk ' + esc(club(c.beneficiaryClubId).name)
+          : 'buy-back ' + MG.fmtRp(c.fee) + ' oleh ' + esc(club(c.beneficiaryClubId).name) +
+            ' sampai musim ' + c.expiresSeason;
+      }).join('; ') + '.</p>' : '') + '</div>';
+  }
+  function clauseSummaryText(offer) {
+    var parts = [];
+    if (offer.sellOnPct) parts.push('sell-on ' + offer.sellOnPct + '%');
+    if (offer.buyBackFee) parts.push('buy-back ' + MG.fmtRp(offer.buyBackFee) +
+      ' (' + (offer.buyBackSeasons || 2) + ' musim)');
+    if (offer.installmentPct) parts.push('cicilan ' + offer.installmentPct + '% musim depan');
+    if (offer.bonusAmount) parts.push('bonus ' + MG.fmtRp(offer.bonusAmount) +
+      ' bila ' + (offer.bonusApps ? offer.bonusApps + ' main' : '') +
+      (offer.bonusApps && offer.bonusGoals ? ' + ' : '') +
+      (offer.bonusGoals ? offer.bonusGoals + ' gol' : ''));
+    return parts.length ? parts.join(', ') : 'tanpa klausul tambahan';
+  }
+  function negotiationHtml(thread) {
+    var incoming = thread.direction === 'in';
+    var otherId = incoming ? thread.toClubId : thread.fromClubId;
+    var statusLabel = {
+      'awaiting-user': 'Menunggu keputusan Anda', counter: 'Counter-offer menunggu',
+      'fee-agreed': 'Fee sepakat — selesaikan syarat pribadi'
+    }[thread.status] || thread.status;
+    var currentFee = thread.status === 'counter' && thread.counterFee != null
+      ? thread.counterFee : thread.offer.fee;
+    var html = '<div class="card negotiation-card"><div class="flex"><div class="grow">' +
+      '<h3>' + ic('transfer',20) + ' ' + (incoming ? 'Tawaran Masuk: ' : 'Negosiasi Beli: ') +
+      esc(thread.playerName) + '</h3>' +
+      '<p class="small muted">' + esc(club(thread.fromClubId).name) + ' → ' +
+      esc(club(thread.toClubId).name) + ' • ' + esc(statusLabel) + ' • putaran ' +
+      thread.round + '/' + thread.maxRounds +
+      (thread.expiresMd != null ? ' • kedaluwarsa setelah matchday ' + thread.expiresMd : '') + '</p></div>' +
+      badge(otherId === 'free' ? state.userClubId : otherId, 44) + '</div>' +
+      '<p class="small">Fee saat ini: <b>' + MG.fmtRp(currentFee) + '</b> • gaji tawaran ' +
+      MG.fmtRp(thread.offer.wage) + '/bulan • kontrak ' + thread.offer.years + ' musim<br>' +
+      'Klausul: ' + esc(clauseSummaryText(thread.offer)) + '</p>' +
+      (thread.reason ? '<p class="small mt">' + esc(thread.reason) + '</p>' : '') +
+      '<details class="mt"><summary>Riwayat negosiasi</summary>' +
+      thread.history.map(function (h) {
+        return '<div class="listrow"><div class="grow small">' + esc(h.label) +
+          '<div class="small muted">Musim ' + h.season + ' • matchday ' + h.md + '</div></div>' +
+          '<b>' + MG.fmtRp(h.fee) + '</b></div>';
+      }).join('') + '</details>';
+    if (incoming) {
+      html += '<div class="negotiation-actions mt">' +
+        '<button class="btn" data-act="accept-incoming" data-id="' + esc(thread.id) + '">Terima ' +
+        MG.fmtRp(currentFee) + '</button>' +
+        '<button class="btn secondary" data-act="reject-incoming" data-id="' + esc(thread.id) + '">Tolak</button></div>' +
+        '<label>Harga minta Anda (Rp) untuk counter</label>' +
+        '<div class="negotiation-counter"><input id="counter-' + esc(thread.id) + '" type="number" min="0" step="50000000" value="' +
+        Math.round(currentFee * 1.15) + '">' +
+        '<button class="btn secondary" data-act="counter-incoming" data-id="' + esc(thread.id) + '">Counter Harga</button></div>';
+    } else {
+      if (thread.status === 'fee-agreed') {
+        html += '<div class="negotiation-actions mt"><button class="btn" data-act="accept-buy-counter" data-id="' +
+          esc(thread.id) + '">Selesaikan Transfer</button>' +
+          '<button class="btn secondary" data-act="withdraw-negotiation" data-id="' + esc(thread.id) + '">Mundur</button></div>';
+      } else {
+        html += '<div class="negotiation-actions mt"><button class="btn" data-act="accept-buy-counter" data-id="' +
+          esc(thread.id) + '">Terima Counter ' + MG.fmtRp(currentFee) + '</button>' +
+          '<button class="btn secondary" data-act="withdraw-negotiation" data-id="' + esc(thread.id) + '">Mundur</button></div>' +
+          '<label>Tawaran balasan Anda (Rp)</label>' +
+          '<div class="negotiation-counter"><input id="counter-' + esc(thread.id) + '" type="number" min="0" step="50000000" value="' +
+          Math.round(currentFee * 0.97) + '">' +
+          '<button class="btn secondary" data-act="counter-buy" data-id="' + esc(thread.id) + '">Balas Tawaran</button></div>';
+      }
+    }
+    return html + '</div>';
+  }
+  function clausesHtml() {
+    if (!MG.ensureTransferState) return '';
+    MG.ensureTransferState(state);
+    var clauses = MG.activeClauses(state);
+    var obligations = MG.transferObligations(state, true);
+    var bonuses = state.transferMarket.bonuses.filter(function (b) { return b.status === 'pending'; });
+    if (!clauses.length && !obligations.length && !bonuses.length) return '';
+    var html = '<div class="card"><h2>' + ic('scroll',20) + ' Klausul &amp; Kewajiban Transfer</h2>';
+    clauses.forEach(function (c) {
+      html += '<div class="listrow clause-row"><div class="grow"><b>' + esc(c.playerName) + '</b> — ' +
+        (c.type === 'sell-on'
+          ? 'sell-on ' + c.pct + '% untuk ' + esc(club(c.beneficiaryClubId).name) +
+            ' bila dijual lagi dari ' + esc(club(c.currentClubId).name)
+          : 'buy-back ' + MG.fmtRp(c.fee) + ' oleh ' + esc(club(c.beneficiaryClubId).name) +
+            ', berlaku sampai musim ' + c.expiresSeason) + '</div>' +
+        (c.type === 'buy-back' && c.beneficiaryClubId === state.userClubId
+          ? '<button class="btn small" data-act="execute-buyback" data-id="' + esc(c.id) + '">Eksekusi Buy-Back</button>' : '') +
+        '</div>';
+    });
+    obligations.forEach(function (o) {
+      var payer = o.payerClubId === state.userClubId;
+      html += '<div class="listrow clause-row"><div class="grow"><b>Cicilan ' + esc(o.playerName) + '</b> — ' +
+        esc(club(o.payerClubId).name) + ' membayar ' + esc(club(o.payeeClubId).name) +
+        ' pada musim ' + o.dueSeason + '</div><b class="' + (payer ? 'bad' : 'good') + '">' +
+        (payer ? '-' : '+') + MG.fmtRp(o.amount) + '</b></div>';
+    });
+    bonuses.forEach(function (b) {
+      html += '<div class="listrow clause-row"><div class="grow"><b>Bonus ' + esc(b.playerName) + '</b> — ' +
+        MG.fmtRp(b.amount) + ' bila ' + (b.appsTarget ? b.appsTarget + ' main' : '') +
+        (b.appsTarget && b.goalsTarget ? ' + ' : '') + (b.goalsTarget ? b.goalsTarget + ' gol' : '') +
+        ' (progres ' + b.progressApps + ' main, ' + b.progressGoals + ' gol)</div></div>';
+    });
+    return html + '</div>';
+  }
+
+
   // ---------- Transfer ----------
   function viewTransfer() {
     var open = MG.transferWindowOpen(state);
     var fx = MG.staffEffects(state);
-    var html = '<div class="card"><h2>' + ic('transfer',20) + ' Transfer</h2>' +
-      '<p>Jendela transfer: ' + (open ? '<b class="good">TERBUKA</b>' : '<b class="warn">TUTUP</b> (pemain bebas transfer tetap bisa direkrut)') +
-      '<br><span class="small muted">Dana: ' + MG.fmtRp(state.balance) + ' • Kepala Pemandu Bakat rating ' + fx.scout +
-      (fx.scoutError ? ' (penilaian meleset ±' + fx.scoutError + ')' : ' (penilaian akurat)') + '</span></p>';
-    if (state.pendingOffer) {
-      html += '<div class="card" style="border-color:var(--accent2)"><h3>' + ic('briefcase',20) + ' Tawaran Masuk</h3><p>' + esc(state.pendingOffer.buyerName) +
-        ' menawar <b>' + esc(state.pendingOffer.playerName) + '</b> sebesar <b>' + MG.fmtRp(state.pendingOffer.fee) + '</b>.</p>' +
+    if (MG.ensureTransferState) MG.ensureTransferState(state);
+    var winInfo = MG.transferWindowInfo ? MG.transferWindowInfo(state) : null;
+    var html = '<div class="card transfer-window' + (winInfo && winInfo.isDeadlineDay ? ' deadline' : '') +
+      '"><h2>' + ic('transfer',20) + ' Transfer</h2>' +
+      '<p>' + (winInfo ? esc(winInfo.text) : 'Jendela transfer: ' + (open ? 'TERBUKA' : 'TUTUP')) +
+      '<br><span class="small muted">Kalender jendela: Awal Musim matchday 0–6 • Paruh Musim matchday 19–24 • ' +
+      'sekarang matchday ' + state.matchdayIndex + '. Pemain bebas transfer tetap bisa direkrut saat jendela tutup.' +
+      '<br>Dana: ' + MG.fmtRp(state.balance) + ' • Kepala Pemandu Bakat rating ' + fx.scout +
+      (fx.scoutError ? ' (penilaian meleset ±' + fx.scoutError + ')' : ' (penilaian akurat)') + '</span></p></div>';
+    if (MG.activeNegotiations) {
+      var threads = MG.activeNegotiations(state);
+      html += threads.length ? threads.map(negotiationHtml).join('')
+        : '<div class="card"><h2>' + ic('briefcase',20) + ' Negosiasi Berjalan</h2>' +
+          '<p class="small muted">Belum ada negosiasi. Klik Beli pada shortlist, rekomendasi, bebas transfer, atau pasar pemain; ' +
+          'klub penjual bisa menerima, menolak, atau counter-offer sampai 3 putaran.</p></div>';
+      html += clausesHtml();
+      var unhappyList = state.clubs[state.userClubId].squad.filter(function (pl) {
+        return pl.transferRequest || pl.unhappy;
+      });
+      if (unhappyList.length) {
+        html += '<div class="card"><h2>' + ic('alert',20) + ' Pemain Tidak Bahagia / Minta Dijual</h2>' +
+          unhappyList.map(function (pl) {
+            return '<div class="listrow"><div class="grow"><b>' + esc(pl.name) + '</b>' +
+              '<div class="small muted">' + (pl.transferRequest ? 'meminta dijual' : 'tidak bahagia') +
+              ' • loyalitas ' + pl.loyalty + '/100 • moral ' + Math.round(pl.morale) +
+              ' • agen ' + esc(pl.agent.name) + '</div></div>' +
+              '<button class="btn secondary small" data-act="player" data-id="' + pl.id + '">Detail</button></div>';
+          }).join('') + '</div>';
+      }
+    } else if (state.pendingOffer) {
+      html += '<div class="card"><h3>Tawaran Masuk</h3><p>' + esc(state.pendingOffer.buyerName) +
+        ' menawar <b>' + esc(state.pendingOffer.playerName) + '</b> sebesar <b>' +
+        MG.fmtRp(state.pendingOffer.fee) + '</b>.</p>' +
         '<div class="flex mt"><button class="btn" data-act="accept-offer">Terima</button>' +
         '<button class="btn secondary" data-act="reject-offer">Tolak</button></div></div>';
     }
+    html += '<div class="card">';
     html += '<label>Filter posisi</label><select id="transfer-filter">' +
       ['semua','GK','DF','MF','FW'].map(function (f) { return '<option value="' + f + '"' + (transferFilter === f ? ' selected' : '') + '>' + (f === 'semua' ? 'Semua posisi' : f) + '</option>'; }).join('') +
       '</select></div>';
@@ -1131,17 +1303,43 @@
     var p = clubId === 'free' ? state.freeAgents.find(function (x) { return x.id === playerId; })
       : state.clubs[clubId].squad.find(function (x) { return x.id === playerId; });
     if (!p) return;
+    if (MG.ensurePlayerAgent) MG.ensurePlayerAgent(p, clubId);
     var suggestedFee = clubId === 'free' ? 0 : p.value;
-    var suggestedWage = Math.round(p.wage * 1.15 / 1e6) * 1e6;
+    var demand = MG.wageDemandFor ? MG.wageDemandFor(state, p, state.userClubId)
+      : Math.round(p.wage * 1.15 / 1e6) * 1e6;
+    var asking = MG.transferAskingPrice
+      ? MG.transferAskingPrice(state, clubId, p, state.userClubId, {}) : p.value;
+    var agentFee = MG.agentFeeFor ? MG.agentFeeFor(p, suggestedFee, demand) : 0;
     modal = {
       title: 'Negosiasi: ' + p.name,
-      html: '<p class="small muted">' + p.pos + ' • ' + p.age + ' th • rating ' + p.rating + ' (potensial ' + p.potential + ') • ' +
-        (clubId === 'free' ? 'bebas transfer' : esc(club(clubId).name)) + '<br>Nilai pasar ' + MG.fmtRp(p.value) +
-        ' • klausul lepas ' + MG.fmtRp(p.releaseClause) + ' • gaji sekarang ' + MG.fmtRp(p.wage) + '/bulan</p>' +
+      html: '<p class="small muted">' + p.pos + ' • ' + p.age + ' th • rating ' + p.rating +
+        ' (potensial ' + p.potential + ') • ' +
+        (clubId === 'free' ? 'bebas transfer' : esc(club(clubId).name)) +
+        '<br>Nilai pasar ' + MG.fmtRp(p.value) + ' • perkiraan harga minta klub ' + MG.fmtRp(asking) +
+        ' • klausul lepas ' + MG.fmtRp(p.releaseClause) + ' • kontrak tersisa ' + p.contract + ' musim' +
+        (p.listed ? ' • masuk daftar jual' : '') + (p.transferRequest ? ' • pemain minta dijual' : '') +
+        '<br>Gaji sekarang ' + MG.fmtRp(p.wage) + '/bulan • tuntutan gaji ±' + MG.fmtRp(demand) +
+        '/bulan • agen ' + esc(p.agent.name) + ' (' + esc(MG.AGENT_STYLES[p.agent.style].label) +
+        ', fee agen ±' + MG.fmtRp(agentFee) + ') • loyalitas ' + p.loyalty + '/100</p>' +
         '<label>Biaya transfer (Rp)</label><input id="buy-fee" type="number" value="' + suggestedFee + '" step="50000000" min="0">' +
-        '<label>Tawaran gaji per bulan (Rp)</label><input id="buy-wage" type="number" value="' + suggestedWage + '" step="5000000" min="0">' +
+        '<label>Tawaran gaji per bulan (Rp)</label><input id="buy-wage" type="number" value="' + demand + '" step="5000000" min="0">' +
         '<label>Durasi kontrak (musim)</label><select id="buy-years"><option>2</option><option selected>3</option><option>4</option><option>5</option></select>' +
-        '<p class="small muted mt">Tawaran di bawah nilai pasar bisa ditolak klub. Membayar klausul lepas = otomatis diterima klub, tinggal sepakat gaji dengan pemain.</p>' +
+        '<h3>Klausul untuk Menurunkan Fee Tunai</h3>' +
+        '<div class="grid grid2">' +
+        '<div><label>Sell-on untuk klub penjual (%)</label><select id="buy-sellon">' +
+        '<option value="0">Tanpa sell-on</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="25">25%</option></select></div>' +
+        '<div><label>Cicilan musim depan (%)</label><select id="buy-installment">' +
+        '<option value="0">Bayar tunai semua</option><option value="30">30% cicilan</option><option value="50">50% cicilan</option><option value="70">70% cicilan</option></select></div>' +
+        '<div><label>Harga buy-back klub penjual (Rp, 0 = tanpa)</label><input id="buy-buyback" type="number" value="0" step="50000000" min="0"></div>' +
+        '<div><label>Masa buy-back (musim)</label><select id="buy-buyback-years">' +
+        '<option value="2">2 musim</option><option value="3">3 musim</option><option value="4">4 musim</option></select></div>' +
+        '<div><label>Bonus penampilan: target main</label><input id="buy-bonus-apps" type="number" value="0" step="1" min="0" max="60"></div>' +
+        '<div><label>Bonus gol: target gol</label><input id="buy-bonus-goals" type="number" value="0" step="1" min="0" max="40"></div>' +
+        '</div><label>Nominal bonus performa (Rp)</label><input id="buy-bonus-amount" type="number" value="0" step="50000000" min="0">' +
+        '<p class="small muted mt">Klub penjual bisa menerima, menolak, atau counter-offer (maks 3 putaran). ' +
+        'Sell-on/buy-back/bonus menurunkan fee tunai yang diminta; cicilan meringankan tunai sekarang tetapi ' +
+        'kewajibannya ditagih musim depan dan tampil di proyeksi Keuangan. Setelah fee sepakat, pemain dan agen ' +
+        'tetap bisa menolak bila gaji, loyalitas, atau level klub tidak cocok. Membayar klausul lepas = klub wajib melepas.</p>' +
         '<button class="btn mt" data-act="confirm-buy" data-club="' + clubId + '" data-id="' + p.id + '">Ajukan Tawaran</button>'
     };
   }
@@ -1173,12 +1371,20 @@
         ' + hak siar ' + MG.fmtRp(proj.tvMonthly) + ' + tiket ' + MG.fmtRp(proj.ticketMonthly) +
         ' + merch ' + MG.fmtRp(proj.merchMonthly) + ')</div><b class="good">+' + MG.fmtRp(proj.incomeMonthly) + '</b></div>' +
         '<div class="listrow"><div class="grow">Pengeluaran (gaji ' + MG.fmtRp(proj.wages) + ' + operasional ' + MG.fmtRp(proj.ops) +
-        (proj.academyMonthly ? ' + akademi U19/U23 ' + MG.fmtRp(proj.academyMonthly) : '') + ')</div>' +
+        (proj.academyMonthly ? ' + akademi U19/U23 ' + MG.fmtRp(proj.academyMonthly) : '') +
+        (proj.transferMonthlyReserve ? ' + cadangan cicilan/bonus transfer ' + MG.fmtRp(proj.transferMonthlyReserve) : '') + ')</div>' +
         '<b class="bad">-' + MG.fmtRp(proj.expenseMonthly) + '</b></div>' +
         '<div class="listrow"><div class="grow"><b>Net proyeksi / bulan</b></div><b class="' + (proj.netMonthly >= 0 ? 'good' : 'bad') + '">' +
         (proj.netMonthly >= 0 ? '+' : '') + MG.fmtRp(proj.netMonthly) + '</b></div>' +
         (proj.netMonthly < 0 ? '<p class="small bad mt">Peringatan: proyeksi bulanan minus. ' + esc(proj.suggestions.join(' ')) + '</p>'
           : (proj.suggestions.length ? '<p class="small muted mt">' + esc(proj.suggestions.join(' ')) + '</p>' : ''));
+    }
+    if (proj && (proj.transferObligationsDue || proj.transferReceivablesDue || proj.transferBonusPotential)) {
+      html += '<p class="small mt">Kewajiban transfer: cicilan jatuh tempo musim depan <b>' +
+        MG.fmtRp(proj.transferObligationsDue || 0) + '</b>' +
+        (proj.transferBonusPotential ? ', bonus performa potensial ' + MG.fmtRp(proj.transferBonusPotential) : '') +
+        (proj.transferReceivablesDue ? ', piutang cicilan masuk ' + MG.fmtRp(proj.transferReceivablesDue) : '') +
+        '. Rincian klausul ada di menu Transfer.</p>';
     }
     var loan = MG.boardLoanStatus ? MG.boardLoanStatus(state) : null;
     if (loan && (loan.available || loan.outstanding)) {
@@ -2037,12 +2243,48 @@
       render(); toast(r.msg, !r.ok);
     } else if (act === 'buy') { buyModal(el.getAttribute('data-club'), id); render(); }
     else if (act === 'confirm-buy') {
-      var fee = parseFloat(document.getElementById('buy-fee').value) || 0;
-      var wage = parseFloat(document.getElementById('buy-wage').value) || 0;
-      var years = parseInt(document.getElementById('buy-years').value, 10);
-      var res = MG.buyPlayer(state, el.getAttribute('data-club'), id, fee, wage, years);
-      if (res.ok) { modal = null; save(); }
-      render(); toast(res.msg, !res.ok);
+      var offer = {
+        fee: parseFloat(document.getElementById('buy-fee').value) || 0,
+        wage: parseFloat(document.getElementById('buy-wage').value) || 0,
+        years: parseInt(document.getElementById('buy-years').value, 10),
+        sellOnPct: parseInt((document.getElementById('buy-sellon') || {}).value, 10) || 0,
+        installmentPct: parseInt((document.getElementById('buy-installment') || {}).value, 10) || 0,
+        buyBackFee: parseFloat((document.getElementById('buy-buyback') || {}).value) || 0,
+        buyBackSeasons: parseInt((document.getElementById('buy-buyback-years') || {}).value, 10) || 2,
+        bonusApps: parseInt((document.getElementById('buy-bonus-apps') || {}).value, 10) || 0,
+        bonusGoals: parseInt((document.getElementById('buy-bonus-goals') || {}).value, 10) || 0,
+        bonusAmount: parseFloat((document.getElementById('buy-bonus-amount') || {}).value) || 0
+      };
+      var started = MG.startBuyNegotiation
+        ? MG.startBuyNegotiation(state, el.getAttribute('data-club'), id, offer)
+        : MG.buyPlayer(state, el.getAttribute('data-club'), id, offer.fee, offer.wage, offer.years);
+      modal = null; save(); screen = 'transfer';
+      render(); toast(started.msg, started.thread ? started.thread.status === 'rejected' : !started.ok);
+    } else if (act === 'counter-buy') {
+      var counterInput = document.getElementById('counter-' + id);
+      var cb = MG.counterBuyNegotiation(state, id,
+        { fee: parseFloat(counterInput && counterInput.value) || 0 });
+      save(); render(); toast(cb.msg, !cb.ok);
+    } else if (act === 'accept-buy-counter') {
+      var abc = MG.acceptBuyCounter(state, id);
+      save(); render(); toast(abc.msg, !abc.ok);
+    } else if (act === 'withdraw-negotiation') {
+      var wn = MG.withdrawNegotiation(state, id);
+      save(); render(); toast(wn.msg, !wn.ok);
+    } else if (act === 'accept-incoming') {
+      var ai = MG.acceptIncomingOffer(state, id);
+      save(); render(); toast(ai.msg, !ai.ok);
+    } else if (act === 'counter-incoming') {
+      var ciInput = document.getElementById('counter-' + id);
+      var ci = MG.counterIncomingOffer(state, id,
+        parseFloat(ciInput && ciInput.value) || 0);
+      save(); render(); toast(ci.msg, !ci.ok);
+    } else if (act === 'reject-incoming') {
+      var ri = MG.rejectIncomingOffer(state, id);
+      save(); render(); toast(ri.msg, !ri.ok);
+    } else if (act === 'execute-buyback') {
+      var bb = MG.executeBuyBack(state, id);
+      save(); render(); toast(bb.msg, !bb.ok);
     } else if (act === 'loan') {
       var lr = MG.loanPlayer(state, el.getAttribute('data-club'), id);
       if (lr.ok) save();
@@ -2052,7 +2294,9 @@
       if (ar.ok) save();
       render(); toast(ar.msg, !ar.ok);
     } else if (act === 'reject-offer') {
-      state.pendingOffer = null; save(); render(); toast('Tawaran ditolak.');
+      if (MG.rejectIncomingOffer) MG.rejectIncomingOffer(state);
+      else state.pendingOffer = null;
+      save(); render(); toast('Tawaran ditolak.');
     } else if (act === 'sign-sponsor' || act === 'sign-commercial') {
       var slotKey = el.getAttribute('data-slot') || 'main';
       var proposed = document.getElementById('com-offer-' + id) || document.getElementById('sponsor-offer-' + id);

@@ -265,6 +265,14 @@
           });
         }
         if (state.pendingOffer && state.pendingOffer.playerId === id) state.pendingOffer = null;
+        if (state.transferMarket) {
+          state.transferMarket.negotiations = (state.transferMarket.negotiations || [])
+            .filter(function (n) { return n.playerId !== id; });
+          state.transferMarket.clauses = (state.transferMarket.clauses || [])
+            .filter(function (c) { return c.playerId !== id; });
+          state.transferMarket.bonuses = (state.transferMarket.bonuses || [])
+            .filter(function (b) { return b.playerId !== id; });
+        }
         return { ok: true };
       }
       if (coll === 'staff') {

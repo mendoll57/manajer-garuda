@@ -67,6 +67,7 @@
     p.wage = MG.wageFor(p.rating, p.age);
     p.value = MG.valueFor(p);
     p.releaseClause = Math.round(p.value * rng.range(1.6, 2.6) / 50e6) * 50e6;
+    if (MG.ensurePlayerAgent) MG.ensurePlayerAgent(p);
     return p;
   };
 
