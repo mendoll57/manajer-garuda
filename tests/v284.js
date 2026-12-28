@@ -213,11 +213,11 @@ test('save lama utuh: migrasi tidak merusak, browse+marketplace langsung jalan',
   assert.ok(pv && pv.players.length >= 18);
 });
 
-test('UI: tab Jelajahi Negara & Marketplace, breadcrumb, aksi Bid/Pinjam/Shortlist', () => {
+test('UI: Jelajahi Negara, Marketplace halaman sendiri (V2.9.1), breadcrumb, aksi Bid/Pinjam/Shortlist', () => {
   const ui = read('js/ui.js');
   assert.match(ui, /Jelajahi Negara/);
   assert.match(ui, /Marketplace Pemain/);
-  assert.match(ui, /Negosiasi & Scout/);
+  assert.match(ui, /viewMarketplacePage/); // V2.9.1: bukan tab Transfer lagi
   ['browse-country', 'browse-club', 'browse-home', 'browse-buy', 'browse-loan',
    'browse-shortlist', 'market-search', 'market-reset', 'market-page', 'transfer-tab']
     .forEach((act) => assert.ok(ui.includes("'" + act + "'") || ui.includes('"' + act + '"'), act));
@@ -235,11 +235,11 @@ test('UI: tab Jelajahi Negara & Marketplace, breadcrumb, aksi Bid/Pinjam/Shortli
 });
 
 test('guard: cache-bust 28, SW v3-25, anti-zoom & form 16px utuh', () => {
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-29/);
-  assert.match(read('index.html'), /js\/world\.js\?v=20261229-29/);
-  assert.match(read('index.html'), /css\/style\.css\?v=20261229-29/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-30/);
+  assert.match(read('index.html'), /js\/world\.js\?v=20261229-30/);
+  assert.match(read('index.html'), /css\/style\.css\?v=20261229-30/);
   assert.match(read('index.html'), /maximum-scale=1/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-26/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-27/);
   assert.match(read('css/style.css'), /touch-action:manipulation/);
   assert.match(read('.github/workflows/validate.yml'), /tests\/v284\.js/);
 });
