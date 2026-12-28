@@ -17,6 +17,10 @@ Branch: `feature/real-world-football-expansion`
 - Added season awards for league champion, top scorer, player of the season and young player, plus a Hall of Fame UI.
 - Added board-target bonuses and sponsor performance bonuses.
 - Added a save migration path for older localStorage careers and surfaced localStorage save errors.
+- Made Indonesia tiers 1–3 playable career starts: 18 Super League clubs, 18 Championship clubs and 24 Liga Nusantara clubs each receive generated squads and their own round-robin calendar.
+- Added three-up/three-down movement between tiers 1–3 at season rollover. The user's active division uses its actual season table; adjacent divisions not being actively simulated use deterministic club-strength ranking to fill the movement slots.
+- Added division-aware onboarding, competition labels, board promotion targets, broadcast income and prize money.
+- Added automated Node smoke tests for all three tier career setups and promotion/relegation in both directions.
 
 ## Not yet complete — do not mistake the catalogs for a finished world database
 
@@ -24,12 +28,12 @@ Branch: `feature/real-world-football-expansion`
 2. Liga 4 2026/27 nationwide participant lists are not yet imported. The current 95-club import is explicitly limited to 2025/26 Jatim + Jateng.
 3. England, Italy, Spain and Germany currently have pyramid metadata only. Full season-specific club lists, badges, player squads, rules, calendars and promotion/relegation still need importing.
 4. Additional countries/leagues are specified but not yet populated as playable competitions.
-5. A/B/C reserve-team structures are specified but not yet wired into the match calendar, registration and promotion rules.
+5. Liga 4's 95-club snapshot (69 Jatim + 26 Jateng, season 2025/26) is data-only and is not yet a playable tier. A current-season nationwide import and provincial group/playoff rules are required before enabling it.
 6. The lineup screen now has a responsive pitch-based editor with player selectors embedded in each position card, effective ratings, and an automatic-XI reset. Drag/drop remains a future enhancement; the selector controls are keyboard- and touch-friendly.
 7. Award calculations currently cover a small core set. Fair play, assists/playmaker, goalkeeper, monthly, manager and continental awards still need dedicated statistics and selection criteria.
 8. Staff skill effects are only partially connected. Each role needs its own weighted skill profile, workload and bounded effect model.
 9. Real club badges and official trophy assets have not been bulk-imported. Unverified clubs use a fallback. Do not scrape Google Images and assume its results are licensed.
-10. A full automated browser/gameplay test pass has not yet been run. Verify new career creation, sponsor negotiation, a full season, old-save migration and mobile layout before merging.
+10. Automated smoke tests cover tier 1–3 career creation and tier movement, but a full browser/gameplay test pass has not yet been run. Verify sponsor negotiation, a full season, old-save migration and mobile layout before merging.
 
 ## Source snapshots
 
