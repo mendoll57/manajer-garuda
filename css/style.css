@@ -205,3 +205,6 @@ input[type=file]{min-height:44px}
 .rating-ring.big{width:84px;height:84px;font-size:30px}
 .manager-card{border-color:var(--accent)}
 @media(max-width:560px){.rating-ring{width:54px;height:54px;font-size:19px}.steps{gap:4px}.step{padding:6px 9px;font-size:12px}}
+.flag-img{display:inline-block;vertical-align:middle;border-radius:4px;border:1px solid var(--line);object-fit:cover;background:var(--surface2)}
+.clubpick .flag-img{display:block;margin:2px auto 4px}
+h3.flex .flag-img{margin-right:8px}
