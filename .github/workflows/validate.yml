@@ -52,5 +52,7 @@ jobs:
         run: node tests/v242.js
       - name: Run V2.4.3 tests (kontrak akan habis, UI anti-overlap)
         run: node tests/v243.js
+      - name: Run V2.5.0 tests (akademi U19/U23, latihan per atribut)
+        run: node tests/v250.js
       - name: Check patch whitespace
         run: git diff --check
