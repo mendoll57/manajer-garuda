@@ -49,7 +49,7 @@ jobs:
         run: node tests/v23-data.js
       - name: Run V2.4 tests (Liga 4, UI nav, Berita, scouting)
         run: node tests/v24.js
-      - name: Run V2.4.2 tests (font min 16px, storage IndexedDB, kompaksi save)
+      - name: Run V2.4.2 tests (font lantai 10px + form 16px, storage IndexedDB, kompaksi save)
         run: node tests/v242.js
       - name: Run V2.4.3 tests (kontrak akan habis, UI anti-overlap)
         run: node tests/v243.js
@@ -71,5 +71,7 @@ jobs:
         run: node tests/v261.js
       - name: Run V2.6.2 tests (Piala Dunia dimainkan, Apertura/Clausura)
         run: node tests/v262.js
+      - name: Run V2.6.3 tests (redesign hybrid, scroll, anti-zoom)
+        run: node tests/v263.js
       - name: Check patch whitespace
         run: git diff --check
