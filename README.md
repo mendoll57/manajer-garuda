@@ -72,10 +72,39 @@ python3 -m http.server 8000   # lalu buka http://localhost:8000
 node tests/competition-smoke.js
 node tests/crud-world.js
 node tests/sim-season.js
+node tests/live-match.js
 ```
 
 Deploy: push ke `main` memicu GitHub Actions → GitHub Pages (aset PWA ikut
 tersalin). Service worker butuh HTTPS atau localhost.
+
+## Manajer Garuda V2.1 (live match)
+
+- **Mode pertandingan** dipilih di Beranda sebelum menekan Main Laga dan
+  tersimpan di save: **Instant Result**, **Key Highlights** (gol, penalti,
+  peluang besar, kartu, cedera, pergantian), **Extended Highlights**
+  (+ tembakan, penyelamatan, pelanggaran, bola mati), **Full Match**
+  (+ denyut momentum tiap 5 menit).
+- **Layar live menit-per-menit** (`js/live.js`): jam, skor, komentar,
+  statistik live (penguasaan bola, tembakan, tepat sasaran, xG, pelanggaran,
+  kartu), dan bar momentum. Kontrol **play/pause, kecepatan 1x/2x/4x,
+  lewati ke akhir**, plus penyesuaian mentalitas yang berlaku mulai laga
+  berikutnya. Timer dibersihkan saat pindah layar/selesai, dan
+  `prefers-reduced-motion` membuat tayangan mulai dalam keadaan pause.
+- **Deterministik & anti dobel**: matchday diproses tepat sekali lewat jalur
+  yang sama dengan Instant Result, lalu hasilnya diungkap bertahap — hasil
+  live identik dengan instant untuk seed/state yang sama (teruji).
+- **Rating pemain per laga** kedua tim (4,0–10,0, satu desimal) dari gol,
+  assist, kartu, clean sheet, dan kontribusi peluang, dengan **MOTM**
+  ditandai; tampil sementara saat live dan lengkap di laporan akhir.
+- **Heatmap** tim dan pemain terbaik (grid 4×5) diturunkan deterministik
+  dari posisi, momentum, dan lokasi peluang, lengkap dengan ringkasan teks
+  aksesibel.
+- **Editor eksekutor bola mati** di menu Taktik: penalti, tendangan bebas,
+  dan sepak pojok (default skill terbaik, persisten di save, migrasi save
+  lama otomatis). Eksekutor terpilih benar-benar menendang/mengirim bola
+  mati di engine dan skill-nya menggeser xG peluang tersebut; assist kini
+  tercatat ke statistik musim pemain.
 
 ## Sistem yang jalan
 
@@ -203,14 +232,14 @@ Fondasi data baru:
 ## Roadmap menuju master spec penuh (estimasi jujur)
 
 Estimasi di bawah adalah jam kerja pengembangan fokus (satu developer/agent),
-bukan janji tanggal. Rilis V2 di atas adalah inti playable end-to-end;
+bukan janji tanggal. Rilis V2 + V2.1 di atas adalah inti playable end-to-end;
 master spec penuh (semua liga dunia playable, timnas penuh, dll.) adalah
 pekerjaan bertahap:
 
 | Fase | Isi | Estimasi |
 |---|---|---|
 | V2 inti (rilis ini) | PWA, CRUD+Editor, multi-slot/migrasi, dunia latar, transfer AI, fog-of-war, responsif | selesai |
-| V2.1 | Live match menit-per-menit (play/pause/speed), highlight modes, heatmap & rating pemain per laga, set-piece taker editor | 8-14 jam |
+| V2.1 | Live match menit-per-menit (play/pause/speed), highlight modes, heatmap & rating pemain per laga, set-piece taker editor | selesai |
 | V2.2 | Transfer lanjutan: counter-offer dua arah, klausul sell-on/buy-back, deadline day dramatis, agen & loyalitas | 8-12 jam |
 | V2.3 | Akademi U19/U23 sebagai tim terpisah + kompetisi muda, mentoring, latihan per atribut | 10-16 jam |
 | V2.4 | Kalender visual + cuaca/lapangan/travel fatigue per laga, konferensi pers & media | 8-12 jam |
