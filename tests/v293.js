@@ -288,10 +288,10 @@ test('migrasi save lama: nilai dihitung ulang sekali, saldo utuh, idempoten', ()
   assert.equal(mb3.value, valueAfter, 'idempoten');
 });
 
-test('versi V2.9.3: cache-bust 20261229-32, SW v3-29, workflow zip+test', () => {
-  assert.match(read('index.html'), /20261229-32/);
+test('versi V2.9.3: cache-bust 20261229-33, SW v3-30, workflow zip+test', () => {
+  assert.match(read('index.html'), /20261229-33/);
   assert.ok(!read('index.html').includes('20261229-31'));
-  assert.match(read('sw.js'), /manajer-garuda-v3-29/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-30/);
   assert.match(read('.github/workflows/validate.yml'), /v293-assets\.zip/);
   assert.match(read('.github/workflows/validate.yml'), /node tests\/v293\.js/);
   assert.match(read('.github/workflows/deploy.yml'), /v293-assets\.zip/);
