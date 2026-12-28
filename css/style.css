@@ -564,3 +564,51 @@ tr.user-row td{background:var(--surface2);font-weight:700}
 @media(prefers-reduced-motion:reduce){
   .pitch-handle,.bench-chip,.drag-ghost{transition:none!important;animation:none!important}
 }
+
+/* ---- V2.6.1: UX mobile & anti-zoom Safari (paket penuh) ----
+   Keluhan user di iPhone Safari: halaman zoom sendiri saat klik,
+   pindah tab, dan mengisi kolom; nav bawah terlalu besar.
+   1) Skala viewport dikunci di index.html (maximum-scale=1,
+      user-scalable=no) atas permintaan eksplisit user — pinch-zoom
+      manual ikut terkunci seperti game pada umumnya.
+   2) touch-action:manipulation di html/body/semua kontrol mematikan
+      double-tap-zoom dan delay tap, tanpa mematikan scroll.
+      Handle drag pitch tetap touch-action:none (lebih spesifik).
+   3) Semua kolom form computed font-size 16px agar Safari tidak
+      auto-zoom saat fokus; diaudit per kontrol di semua layar.
+   4) Nav mobile dirampingkan: grid 3x2 tetap (6 label 16px tidak
+      muat jujur sebaris di 320px) tapi jauh lebih pendek. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;
+  touch-action:manipulation;scroll-behavior:auto}
+body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  overscroll-behavior-y:contain}
+button,a,input,select,textarea,label,summary{touch-action:manipulation}
+.pitch-handle,.bench-chip{touch-action:none}
+input,select,textarea{font-size:16px;font-family:inherit;
+  scroll-margin-top:80px}
+textarea{color:var(--text);background:var(--bg2);border:1px solid var(--line);
+  border-radius:var(--r-md);padding:12px;width:100%;min-height:44px}
+.modal-bg{touch-action:manipulation}
+.modal-body{overscroll-behavior:contain}
+@media(max-width:899px){
+  /* Nav bawah ramping: ikon 19px, badge 21px, tombol 46px
+     (tap target tetap >=44px), total nav ~102px + safe-area. */
+  .nav-mobile{gap:2px;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  .nav-mobile button{min-height:46px;padding:2px;row-gap:1px;column-gap:5px;
+    border-radius:10px}
+  .nav-mobile .ico svg{width:19px;height:19px;display:block}
+  .nav-mobile .nav-label{line-height:1.15}
+  .nav-mobile .nav-badge{min-width:24px;height:21px;padding:0 6px;line-height:1}
+  .wrap{padding-bottom:calc(114px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(112px + env(safe-area-inset-bottom))}
+}
+/* Beranda & komponen mobile dirapatkan secukupnya; teks tetap >=16px
+   dan tap target tetap >=44px, hanya padding/margin yang dikurangi. */
+@media(max-width:560px){
+  .card{padding:12px;margin-bottom:10px}
+  .kpi .box{padding:10px}
+  .btn{padding:10px 14px}
+  .topbar-in{padding:6px 12px;min-height:0}
+  .attention-item{padding:10px 12px;min-height:44px}
+  .sheet-item{min-height:48px;padding:10px 12px}
+}
