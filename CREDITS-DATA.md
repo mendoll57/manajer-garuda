@@ -311,3 +311,16 @@ atau PSSI.
 - Format Apertura/Clausura Argentina/Uruguay/Kolombia adalah adaptasi
   paruh musim game; data klub/logo/skuad tetap dari sumber V2.5.2 di
   atas, tidak ada aset atau data eksternal baru di fase ini.
+
+## V2.9.3 — MLS Amerika Serikat (29 Des 2026)
+
+- 30 klub Major League Soccer: nama klub/kota/stadion/kapasitas/warna/
+  tahun berdiri adalah fakta publik. Logo klub asli TIDAK dipakai —
+  badge prosedural berlabel (`logoFile: false`).
+- 110 pemain asli MLS (bintang & inti tiap klub, Inter Miami skuad inti
+  16) di `data/players/us-mls.js` dari pengetahuan publik skuad
+  2025-26; sisa skuad generated dan dilabeli `semi-real` di UI.
+  Rating/potensi/nilai semua pemain adalah model game, bukan data resmi.
+- Bendera Amerika Serikat digambar prosedural (`v293-assets.zip`).
+- Rating megabintang dunia (Mbappe, Haaland, Messi, Ronaldo, dll)
+  adalah kalibrasi game deterministik, bukan rating resmi.

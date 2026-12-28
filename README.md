@@ -1076,6 +1076,51 @@ auto zoom".
 - Cache-bust `20261229-31`, cache SW `manajer-garuda-v3-28`, test
   baru `tests/v292.js`.
 
+## Manajer Garuda V2.9.3 (Database dunia, negosiasi, harga bintang, label, agen)
+
+- **Database diperbanyak + pencarian seluruh dunia**: katalog naik
+  23 negara/36 liga/705 klub → **24/37/735** dengan Amerika Serikat /
+  Major League Soccer (30 klub asli, bendera AS asli, badge prosedural
+  berlabel karena logo asli belum tersedia). 110 pemain asli MLS
+  (bintang & inti tiap klub, Inter Miami skuad inti asli 16 termasuk
+  **Lionel Messi**); sisa skuad generated berlabel jujur. Pencarian nama
+  di Marketplace & Scouting kini menyisir database **seluruh liga**,
+  jadi **Cristiano Ronaldo (Al Nassr)** dan **Messi (Inter Miami)**
+  ketemu dari karier mana pun, termasuk halaman Scouting (pencarian
+  nama eksplisit mengabaikan batas umur muda). Klub hasil pencarian
+  hanya pratinjau; masuk save saat Bid/Pinjam/Shortlist. Region scout
+  Amerika Utara ditambah; save lama aman.
+- **Bug negosiasi bertumpuk diperbaiki di akar**: cermin `pendingOffer`
+  dari thread teratas sebelumnya dikonversi ulang jadi thread duplikat
+  setiap render/klik, sehingga tawaran menumpuk berlapis dan hanya
+  yang paling bawah bisa diproses. Sekarang semua tawaran bisa
+  diterima/ditolak/counter satu-satu, yang hilang tepat yang diklik,
+  dan duplikat lama di save dibersihkan otomatis.
+- **Harga pemain bintang mengikuti pasar nyata**: kurva nilai elite
+  (rating >85) dipercuram mulus + rating megabintang dunia
+  diselaraskan deterministik (tidak lagi acak dari kekuatan klub).
+  Bintang tidak dipaksakan triliunan: elite umumnya ratusan miliar,
+  hanya yang paling elite menyentuh triliunan. Contoh: Mbappe
+  ±Rp0,97 triliun, Yamal ±Rp0,99 triliun, Bellingham ±Rp0,79 triliun,
+  Haaland ±Rp1,15 triliun, Ronaldo ±Rp43 miliar (umur 41, pamor
+  komersial), Messi ±Rp99 miliar — tidak ada lagi sekelas Mbappe
+  cuma Rp20 miliar.
+  Pemain biasa/liga kecil tidak berubah; anggaran AI klub kaya
+  diskalakan sepadan. Save lama nilai/klausul dihitung ulang sekali
+  + berita penjelasan, saldo tidak diubah.
+- **Label ikon bintang & wonderkid** konsisten di skuad, scouting,
+  marketplace, browse klub, detail pemain, akademi, timnas, shortlist,
+  dan berita transfer. Bintang = rating 85+ atau megabintang dunia;
+  wonderkid = umur ≤21 + potensi 86+ (ikon sparkles).
+- **Nama agen sesuai negara/liga**: pemain Premier League/Eropa
+  beragen nama Eropa/internasional, MLS Amerika, Asia nama Asia,
+  Amerika Selatan nama Latin; pemain Indonesia boleh beragen
+  Indonesia, di liga Indonesia pemain asing beragen internasional.
+  Berlaku juga save lama (nama diganti deterministik, gaya/fee/
+  loyalitas tidak berubah).
+- Cache-bust `20261229-32`, cache SW `manajer-garuda-v3-29`, test
+  baru `tests/v293.js`, aset `v293-assets.zip` (bendera AS).
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -1139,12 +1184,13 @@ pekerjaan bertahap:
 | V2.9.0 | Aturan UI global: tanpa form angka mentah (rectangle nilai + button), button seragam, dropdown terdesain, Beranda simple, filter Berita satu dropdown, teks dipangkas | selesai |
 | V2.9.1 | Halaman Scouting sendiri (terutama pemain muda) + halaman Marketplace Pemain sendiri | selesai |
 | V2.9.2 | Perbaikan bug: heatmap peta panas visual tanpa angka kotak, pencetak gol realistis per posisi (FW>>MF>>DF>GK~0), taktik tanpa drag-and-drop dengan dropdown pemain sesuai posisi + posisi slot formasi bisa diubah kecuali GK | selesai |
-| V2.9.3 | Nama staff sesuai negara klub (rekrut lintas negara tetap bisa) + undangan melatih timnas banyak negara sesuai rating manajer & peringkat FIFA | berikutnya |
-| V2.9.4 | Kompetisi luar liga (UCL/ACL/CWC dll) halaman sendiri: bracket + klasemen + top skor/assist, dropdown kompetisi lain di halaman Kompetisi | berikutnya |
-| V2.9.5 | Sponsor redesign: slot komersial berkartu berbatas jelas + sponsor lebih banyak | berikutnya |
-| V2.9.6 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | berikutnya |
-| V2.9.7 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran di skuad, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan | berikutnya |
-| V2.9.8 | Bahasa Inggris opsional | berikutnya |
+| V2.9.3 | Database dunia (MLS/Messi, pencarian Ronaldo/Messi seluruh katalog) + fix negosiasi bertumpuk + harga bintang realistis + label bintang/wonderkid + nama agen sesuai liga | selesai |
+| V2.9.4 | Nama staff sesuai negara klub (rekrut lintas negara tetap bisa) + undangan melatih timnas banyak negara sesuai rating manajer & peringkat FIFA | berikutnya |
+| V2.9.5 | Kompetisi luar liga (UCL/ACL/CWC dll) halaman sendiri: bracket + klasemen + top skor/assist, dropdown kompetisi lain di halaman Kompetisi | berikutnya |
+| V2.9.6 | Sponsor redesign: slot komersial berkartu berbatas jelas + sponsor lebih banyak | berikutnya |
+| V2.9.7 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | berikutnya |
+| V2.9.8 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran di skuad, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan | berikutnya |
+| V2.9.9 | Bahasa Inggris opsional | berikutnya |
 | V3.0 | Identitas pelatih: avatar bisa dipilih & di-customise, kewarganegaraan, tier lisensi pelatih, Story Mode mulai di negara pilihan, drama story diperbanyak, cutscene penyambutan dewan/suporter sesuai rating/lisensi/pamor, cutscene tanda tangan kontrak, kartu pelatih share sosmed seperti KTP + lisensi + riwayat achievement | berikutnya |
 | V3.1+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
