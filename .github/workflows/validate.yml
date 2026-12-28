@@ -67,5 +67,7 @@ jobs:
         run: node tests/v255.js
       - name: Run V2.6.0 tests (Libertadores/Sudamericana playable)
         run: node tests/v260.js
+      - name: Run V2.6.1 tests (UX mobile anti-zoom Safari, nav ramping)
+        run: node tests/v261.js
       - name: Check patch whitespace
         run: git diff --check
