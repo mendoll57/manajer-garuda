@@ -816,6 +816,10 @@
       (s.aseanWinner ? ' • Juara ASEAN Cup: <b>' + esc(club(s.aseanWinner).name) + '</b>' : '') +
       (s.libWinner ? ' • Juara Copa Libertadores: <b>' + esc(club(s.libWinner).name) + '</b>' : '') +
       (s.sudaWinner ? ' • Juara Copa Sudamericana: <b>' + esc(club(s.sudaWinner).name) + '</b>' : '') +
+      (s.aperturaChampion ? ' • Juara Apertura: <b>' + esc(club(s.aperturaChampion).name) + '</b>' : '') +
+      (s.clausuraChampion ? ' • Juara Clausura: <b>' + esc(club(s.clausuraChampion).name) + '</b>' : '') +
+      (s.worldCupChampion && MG.nationalTeam(s.worldCupChampion)
+        ? ' • Juara Piala Dunia: <b>' + esc(MG.nationalTeam(s.worldCupChampion).name) + '</b>' : '') +
       (s.continentalZone ? '<br>Lolos <b>' + (s.continentalZone === 'lib' ? 'Copa Libertadores' : 'Copa Sudamericana') + '</b> musim depan.' : '') + '<br>' +
       (s.topScorer ? 'Top skor: <b>' + esc(s.topScorer.name) + '</b> (' + esc(s.topScorer.club) + ', ' + s.topScorer.goals + ' gol)<br>' : '') +
       'Anggaran gaji: ' + (s.wageOk ? '<span class="good">terjaga</span>' : '<span class="bad">jebol</span>') +
@@ -839,6 +843,71 @@
         ? '<span class="badge">' + f.result.homeGoals + '-' + f.result.awayGoals +
           (f.result.penalties ? ' (pen. ' + f.result.penalties + ')' : '') + '</span>'
         : '<span class="badge gold">belum main</span>') + '</div>';
+  }
+
+  // Kartu Piala Dunia (V2.6.2): grup, bracket, juara; dunia latar bila
+  // Indonesia tidak lolos. Dipakai tab Turnamen Timnas & Kompetisi.
+  function worldCupHtml() {
+    var nat = MG.ensureNational(state);
+    var wc = nat.worldCup;
+    var html = '<h3>' + ic('globe', 20) + ' Piala Dunia FIFA' +
+      (wc ? ' ' + wc.season : '') + '</h3>';
+    if (!wc) {
+      return html + '<p class="small muted">Piala Dunia dimainkan di akhir siklus 4 musim ' +
+        'bila Indonesia lolos kualifikasi (2 besar grup Putaran 3 atau menang playoff ' +
+        'antarkonfederasi). Format adaptasi game: 32 tim, 8 grup, knockout satu laga. ' +
+        'Bila Garuda tidak lolos, turnamen tetap berjalan sebagai dunia latar.</p>';
+    }
+    html += '<p class="small muted">Format adaptasi game: 32 tim (UEFA 13, CONMEBOL 6, ' +
+      'CAF 5, AFC 5, CONCACAF 3), 8 grup isi 4, 2 besar ke 16 besar, knockout satu laga ' +
+      'tempat netral. Skuad lawan pemain generated berlabel. Tahap: <b>' +
+      esc(wc.finished ? 'Selesai' : wc.stage) + '</b>' +
+      (wc.indonesiaQualified
+        ? ' • Indonesia: <b>' + esc(wc.indonesiaStage) + '</b>'
+        : ' • Indonesia tidak lolos (dunia latar)') + '.</p>';
+    if (wc.champion) html += '<p>Juara Piala Dunia: <b>' +
+      esc(MG.nationalTeam(wc.champion).name) + '</b>' +
+      (wc.champion === 'IDN' ? ' — GARUDA JUARA DUNIA, bos!' : '') + '</p>';
+    wc.groups.forEach(function (group, gi) {
+      var table = MG.worldCupGroupTable(state, gi);
+      var idnGroup = group.teams.indexOf('IDN') >= 0;
+      if (idnGroup) {
+        html += '<h3 class="mt">' + esc(group.name) + ' (grup Indonesia)</h3>' +
+          '<div class="tablewrap"><table><tr><th>#</th><th>Timnas</th><th>Main</th>' +
+          '<th class="col-secondary">M</th><th class="col-secondary">S</th>' +
+          '<th class="col-secondary">K</th><th>Gol</th><th>Poin</th></tr>' +
+          table.map(function (t, i) {
+            var team = MG.nationalTeam(t.id);
+            return '<tr' + (t.id === 'IDN' ? ' class="me"' : '') + '><td>' + (i + 1) +
+              (i < 2 ? ' <span class="dot green"></span>' : '') + '</td>' +
+              '<td><b>' + esc(team ? team.name : t.id) + '</b> <span class="small muted">(' +
+              esc(team ? team.confed : '') + ')</span></td><td>' + t.p + '</td>' +
+              '<td class="col-secondary">' + t.w + '</td><td class="col-secondary">' + t.d +
+              '</td><td class="col-secondary">' + t.l + '</td><td>' + t.gf + '-' + t.ga +
+              '</td><td><b>' + t.pts + '</b></td></tr>';
+          }).join('') + '</table></div>' +
+          '<p class="small muted mt"><span class="dot green"></span> lolos 16 besar</p>';
+      } else {
+        html += '<p class="small"><b>' + esc(group.name) + ':</b> ' + table.map(function (t, i) {
+          var team = MG.nationalTeam(t.id);
+          return (i + 1) + '. ' + esc(team ? team.name : t.id) + ' (' + t.pts + ')';
+        }).join(' • ') + '</p>';
+      }
+    });
+    ['16 Besar', 'Perempat Final', 'Semifinal', 'Final'].forEach(function (stage) {
+      var ties = wc.ties.filter(function (t) { return t.stage === stage; });
+      if (!ties.length) return;
+      html += '<h3 class="mt">' + stage + ' Piala Dunia</h3>' + ties.map(function (t) {
+        var mine = t.homeId === 'IDN' || t.awayId === 'IDN';
+        return '<p class="small" style="' + (mine ? 'font-weight:700' : '') + '">' +
+          esc(MG.nationalTeam(t.homeId).name) + ' ' +
+          (t.played ? '<b>' + t.homeGoals + '-' + t.awayGoals + '</b>' : 'vs') + ' ' +
+          esc(MG.nationalTeam(t.awayId).name) +
+          (t.penalties ? ' (pen. ' + esc(t.penalties) + ')' : '') +
+          (t.winner ? ' — lolos: <b>' + esc(MG.nationalTeam(t.winner).name) + '</b>' : '') + '</p>';
+      }).join('');
+    });
+    return html;
   }
   function viewTimnas() {
     var nat = MG.ensureNational(state);
@@ -1000,8 +1069,9 @@
               '</td><td><b>' + t.pts + '</b></td></tr>';
           }).join('') + '</table></div>';
       }).join('') : '<p class="muted small">Belum ada grup turnamen aktif.</p>';
+      html += worldCupHtml();
       html += '<p class="small muted mt">Siklus 4 musim: Kualifikasi Piala Dunia Putaran 2, Piala Asia, ' +
-        'Piala AFF + Putaran 3, lalu penentuan/playoff Piala Dunia. Undian grup mengikuti ' +
+        'Piala AFF + Putaran 3, lalu penentuan/playoff dan turnamen Piala Dunia. Undian grup mengikuti ' +
         'kekuatan dan ranking; target federasi berubah per turnamen.</p>' +
         (nat.worldCupQualified ? '<p class="good"><b>Indonesia lolos Piala Dunia siklus ini.</b></p>' : '') +
         (nat.history.length ? '<h3>Riwayat</h3>' + nat.history.map(function (h) {
@@ -1884,11 +1954,16 @@
     var relegSpots = MG.isIndonesia(state)
       ? (state.division === 3 ? 4 : state.division < 4 ? 3 : 0)
       : (MG.hasPyramid(state.countryId) && state.division === 1 ? MG.pyramidSpots(state.countryId) : 0);
+    // Apertura/Clausura: zona kontinental mengikuti antrean juara
+    // turnamen + tabel tahunan (provisional selama musim berjalan).
+    var splitRanking = MG.splitSeasonActive && MG.splitSeasonActive(state)
+      ? MG.splitSeasonRanking(state) : null;
     return '<div class="tablewrap"><table><tr><th>#</th><th>Klub</th><th>M</th><th class="col-secondary">Mn</th><th class="col-secondary">S</th><th class="col-secondary">K</th><th class="col-secondary">SG</th><th>Poin</th><th class="col-secondary">Form</th></tr>' +
       table.map(function (t, i) {
+        var zoneRank = splitRanking ? splitRanking.indexOf(t.id) : i;
         var zone = i === 0 ? '<span class="dot gold"></span>'
-          : isSA && i < libSlots ? '<span class="dot green"></span>'
-          : isSA && i < libSlots + sudaSlots ? '<span class="dot blue"></span>'
+          : isSA && zoneRank < libSlots ? '<span class="dot green"></span>'
+          : isSA && zoneRank < libSlots + sudaSlots ? '<span class="dot blue"></span>'
           : !isSA && MG.isIndonesia(state) && state.division === 1 && i < 4 ? '<span class="dot green"></span>'
           : relegSpots && i >= table.length - relegSpots ? '<span class="dot red"></span>' : '';
         return '<tr class="' + (t.id === state.userClubId ? 'me' : '') + '"><td>' + (i + 1) + ' ' + zone + '</td>' +
@@ -1898,7 +1973,9 @@
           '<td class="small col-secondary">' + t.form.slice(-5).join(' ') + '</td></tr>';
       }).join('') + '</table></div>' +
       '<p class="small muted mt">' + (isSA
-        ? '<span class="dot green"></span> zona Copa Libertadores (' + libSlots + ' besar) &nbsp; <span class="dot blue"></span> zona Copa Sudamericana (peringkat ' + (libSlots + 1) + '–' + (libSlots + sudaSlots) + ') &nbsp; '
+        ? '<span class="dot green"></span> zona Copa Libertadores (' + libSlots + ' besar' +
+          (splitRanking ? ' antrean juara Apertura/Clausura + tabel tahunan' : '') +
+          ') &nbsp; <span class="dot blue"></span> zona Copa Sudamericana (antrean ' + (libSlots + 1) + '–' + (libSlots + sudaSlots) + ') &nbsp; '
         : MG.isIndonesia(state) && state.division === 1
           ? '<span class="dot green"></span> zona ASEAN Cup (4 besar) &nbsp; ' : '') +
       (relegSpots ? '<span class="dot red"></span> zona degradasi (' + relegSpots + ' terbawah) &nbsp; ' : '') +
@@ -1971,8 +2048,41 @@
     });
     return html + '</div>';
   }
+  function splitSeasonHtml() {
+    if (!MG.splitSeasonActive || !MG.splitSeasonActive(state)) return '';
+    var split = state.splitSeason;
+    var tables = MG.splitSeasonTables(state);
+    function phaseTable(title, table, championId) {
+      return '<h3 class="mt">' + title + (championId
+        ? ' — juara: <b>' + esc(club(championId).name) + '</b>' : '') + '</h3>' +
+        '<div class="tablewrap"><table><tr><th>#</th><th>Klub</th><th>Main</th>' +
+        '<th class="col-secondary">SG</th><th>Poin</th></tr>' +
+        table.map(function (t, i) {
+          return '<tr class="' + (t.id === state.userClubId ? 'me' : '') + '"><td>' + (i + 1) +
+            (i === 0 ? ' <span class="dot gold"></span>' : '') + '</td>' +
+            '<td><div class="flex">' + badge(t.id, 36) + '<span>' + esc(club(t.id).name) +
+            '</span></div></td><td>' + t.p + '</td>' +
+            '<td class="col-secondary">' + (t.gf - t.ga > 0 ? '+' : '') + (t.gf - t.ga) +
+            '</td><td><b>' + t.pts + '</b></td></tr>';
+        }).join('') + '</table></div>';
+    }
+    return '<div class="card"><h2>' + ic('trophy', 20) + ' Apertura &amp; Clausura</h2>' +
+      '<p class="small muted">Format dua turnamen (adaptasi game): Apertura paruh pertama ' +
+      '(' + split.aperturaRounds + ' pekan), Clausura paruh kedua (' +
+      (split.totalRounds - split.aperturaRounds) + ' pekan). Juara tiap turnamen bertemu ' +
+      'di Final Liga; bila klub yang sama menjuarai keduanya, ia juara musim langsung. ' +
+      'Tabel tahunan di atas menentukan target dewan' +
+      (state.countryId === 'AR' ? ', degradasi,' : '') +
+      ' dan antrean kualifikasi kontinental setelah kedua juara turnamen.</p>' +
+      (split.champion ? '<p>Juara musim: <b>' + esc(club(split.champion).name) + '</b></p>' : '') +
+      phaseTable('Apertura', tables.apertura, split.aperturaChampion) +
+      phaseTable('Clausura', tables.clausura, split.clausuraChampion) + '</div>';
+  }
   function viewKompetisi() {
-    var html = '<div class="card"><h2>' + ic('trophy',20) + ' Klasemen ' + MG.leagueNameOf(state) + ' ' + state.season + '</h2>' + tableHtml(leagueTable()) + '</div>';
+    var html = '<div class="card"><h2>' + ic('trophy',20) + ' Klasemen ' +
+      (MG.splitSeasonActive && MG.splitSeasonActive(state) ? 'Tabel Tahunan ' : '') +
+      MG.leagueNameOf(state) + ' ' + state.season + '</h2>' + tableHtml(leagueTable()) + '</div>';
+    html += splitSeasonHtml();
     html += '<div class="card"><h2>' + ic('medal',20) + ' ' + esc(state.cup.name) + '</h2>' +
       (state.cup.winner ? '<p>Juara: <b>' + esc(club(state.cup.winner).name) + '</b></p>'
         : '<p class="muted">Masih berjalan. Tim tersisa: ' + state.cup.alive.map(function (id) { return esc(club(id).name); }).join(', ') + '</p>') +
@@ -1987,6 +2097,9 @@
     if (MG.ensureContinental) {
       html += continentalCompHtml('lib');
       html += continentalCompHtml('suda');
+    }
+    if (MG.ensureNational) {
+      html += '<div class="card">' + worldCupHtml() + '</div>';
     }
     var scorers = [];
     Object.keys(state.clubs).forEach(function (id) {
@@ -2015,6 +2128,12 @@
       ['Juara piala / ASEAN', hist.some(function (h) { return h.cupWinner === state.userClubId || h.aseanWinner === state.userClubId; })],
       ['Juara Copa Libertadores', hist.some(function (h) { return h.libWinner === state.userClubId; })],
       ['Juara Copa Sudamericana', hist.some(function (h) { return h.sudaWinner === state.userClubId; })],
+      ['Lolos Piala Dunia bersama Garuda', !!(state.national && state.national.worldCupQualified)],
+      ['Juara Piala Dunia bersama Garuda', !!(state.national && state.national.worldCup &&
+        state.national.worldCup.champion === 'IDN')],
+      ['Juara Apertura/Clausura', hist.some(function (h) {
+        return h.aperturaChampion === state.userClubId || h.clausuraChampion === state.userClubId;
+      })],
       ['Keuangan sehat', state.balance > 30e9],
       ['Dewan percaya penuh', state.confidence >= 90],
       ['Target pemuda tercapai', state.youthMinutes >= state.board.youthTarget]

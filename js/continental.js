@@ -644,9 +644,15 @@
     var ranked = {};
     MG.SA_COUNTRIES.forEach(function (country) {
       if (state.countryId === country && state.division === 1) {
-        var table = MG.computeTable(state.leagueIds,
-          state.results.filter(function (r) { return r.type === 'liga'; }));
-        ranked[country] = table.map(function (t) { return t.id; });
+        if (MG.splitSeasonActive && MG.splitSeasonActive(state)) {
+          // Apertura/Clausura (V2.6.2): juara kedua turnamen antre
+          // paling depan, lalu tabel tahunan.
+          ranked[country] = MG.splitSeasonRanking(state);
+        } else {
+          var table = MG.computeTable(state.leagueIds,
+            state.results.filter(function (r) { return r.type === 'liga'; }));
+          ranked[country] = table.map(function (t) { return t.id; });
+        }
       } else {
         ranked[country] = MG.backgroundTable(rng, MG.saTier1Ids(country)).map(function (t) { return t.id; });
       }
@@ -660,7 +666,7 @@
     state.continentalNext = {
       forSeason: state.season + 1, lib: qual.lib, suda: qual.suda,
       byCountry: qual.byCountry,
-      source: 'posisi liga musim ' + state.season + ' (+ jatah juara bertahan)'
+      source: 'posisi liga musim ' + state.season + ' (negara Apertura/Clausura: juara turnamen + tabel tahunan; + jatah juara bertahan)'
     };
     return state.continentalNext;
   };

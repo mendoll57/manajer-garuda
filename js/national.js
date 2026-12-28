@@ -11,6 +11,14 @@
 // MG.pickXI); pemain lawan adalah skuad generated berlabel (nama
 // kombinasi acak, bukan pemain asli di timnas yang salah).
 //
+// V2.6.2: Piala Dunia benar-benar dimainkan. Adaptasi berlabel: format
+// 32 tim (8 grup isi 4, 2 besar ke 16 besar) dengan jatah konfederasi
+// UEFA 13, CONMEBOL 6, CAF 5, AFC 5, CONCACAF 3 — bukan format 48 tim
+// Piala Dunia 2026 asli, agar muat di jendela akhir musim game. Playoff
+// penentuan kini melawan tim antarkonfederasi (bukan sesama Asia).
+// Bila Indonesia tidak lolos / user tidak melatih Garuda, turnamen
+// tetap berjalan sebagai dunia latar dan bisa dilihat di menu Timnas.
+//
 // Semua progres tersimpan di state.national dan termigrasi aman:
 // save lama mendapat struktur timnas + jadwal musim berjalan, dan
 // tawaran federasi bisa muncul di karier yang sedang berjalan.
@@ -63,11 +71,47 @@
     ['SRI', 'Sri Lanka', 54, 200, 860, 'Asia Selatan'],
     ['TLS', 'Timor Leste', 52, 197, 875, 'ASEAN']
   ];
+
+  // Timnas dunia untuk Piala Dunia (kalibrasi game, skuad generated
+  // berlabel). [id, nama, strength, ranking, poin, konfederasi]
+  var WORLD_TEAMS = [
+    ['ESP', 'Spanyol', 88, 1, 1870, 'UEFA'], ['FRA', 'Prancis', 88, 2, 1850, 'UEFA'],
+    ['ENG', 'Inggris', 87, 4, 1820, 'UEFA'], ['POR', 'Portugal', 86, 6, 1780, 'UEFA'],
+    ['GER', 'Jerman', 86, 9, 1740, 'UEFA'], ['NED', 'Belanda', 85, 7, 1760, 'UEFA'],
+    ['ITA', 'Italia', 85, 12, 1710, 'UEFA'], ['BEL', 'Belgia', 84, 8, 1750, 'UEFA'],
+    ['CRO', 'Kroasia', 83, 11, 1720, 'UEFA'], ['DEN', 'Denmark', 82, 21, 1600, 'UEFA'],
+    ['SUI', 'Swiss', 82, 17, 1640, 'UEFA'], ['NOR', 'Norwegia', 82, 29, 1530, 'UEFA'],
+    ['AUT', 'Austria', 81, 24, 1560, 'UEFA'], ['TUR', 'Turki', 81, 25, 1550, 'UEFA'],
+    ['POL', 'Polandia', 80, 33, 1510, 'UEFA'], ['UKR', 'Ukraina', 80, 28, 1540, 'UEFA'],
+    ['SRB', 'Serbia', 79, 37, 1490, 'UEFA'], ['SWE', 'Swedia', 79, 40, 1480, 'UEFA'],
+    ['WAL', 'Wales', 78, 32, 1520, 'UEFA'], ['SCO', 'Skotlandia', 78, 36, 1500, 'UEFA'],
+    ['ARG', 'Argentina', 89, 3, 1840, 'CONMEBOL'], ['BRA', 'Brasil', 87, 5, 1800, 'CONMEBOL'],
+    ['COL', 'Kolombia', 83, 13, 1690, 'CONMEBOL'], ['URU', 'Uruguay', 84, 14, 1670, 'CONMEBOL'],
+    ['ECU', 'Ekuador', 80, 23, 1590, 'CONMEBOL'], ['PAR', 'Paraguay', 79, 39, 1490, 'CONMEBOL'],
+    ['PER', 'Peru', 77, 42, 1460, 'CONMEBOL'], ['CHI', 'Chile', 77, 47, 1440, 'CONMEBOL'],
+    ['VEN', 'Venezuela', 76, 50, 1420, 'CONMEBOL'], ['BOL', 'Bolivia', 72, 76, 1300, 'CONMEBOL'],
+    ['MAR', 'Maroko', 84, 12, 1700, 'CAF'], ['SEN', 'Senegal', 82, 18, 1630, 'CAF'],
+    ['NGA', 'Nigeria', 80, 44, 1460, 'CAF'], ['ALG', 'Aljazair', 80, 35, 1510, 'CAF'],
+    ['CMR', 'Kamerun', 79, 52, 1410, 'CAF'], ['EGY', 'Mesir', 79, 34, 1510, 'CAF'],
+    ['CIV', 'Pantai Gading', 79, 42, 1460, 'CAF'], ['GHA', 'Ghana', 78, 61, 1380, 'CAF'],
+    ['TUN', 'Tunisia', 77, 47, 1440, 'CAF'], ['MLI', 'Mali', 77, 54, 1400, 'CAF'],
+    ['RSA', 'Afrika Selatan', 76, 59, 1390, 'CAF'],
+    ['MEX', 'Meksiko', 81, 15, 1660, 'CONCACAF'], ['USA', 'Amerika Serikat', 82, 16, 1650, 'CONCACAF'],
+    ['CAN', 'Kanada', 80, 26, 1550, 'CONCACAF'], ['PAN', 'Panama', 76, 33, 1510, 'CONCACAF'],
+    ['CRC', 'Kosta Rika', 75, 45, 1450, 'CONCACAF'], ['JAM', 'Jamaika', 73, 70, 1320, 'CONCACAF'],
+    ['HON', 'Honduras', 72, 75, 1310, 'CONCACAF'],
+    ['NZL', 'Selandia Baru', 72, 85, 1280, 'OFC']
+  ];
   MG.NATIONAL_TEAMS = {};
   TEAMS.forEach(function (t) {
     MG.NATIONAL_TEAMS[t[0]] = { id: t[0], name: t[1], short: t[0], strength: t[2],
-      rank: t[3], points: t[4], region: t[5] };
+      rank: t[3], points: t[4], region: t[5], confed: 'AFC' };
   });
+  WORLD_TEAMS.forEach(function (t) {
+    MG.NATIONAL_TEAMS[t[0]] = { id: t[0], name: t[1], short: t[0], strength: t[2],
+      rank: t[3], points: t[4], region: t[5], confed: t[5] };
+  });
+  MG.WORLD_CUP_SLOTS = { UEFA: 13, CONMEBOL: 6, CAF: 5, AFC: 5, CONCACAF: 3 };
   MG.nationalTeam = function (id) { return MG.NATIONAL_TEAMS[id] || null; };
   MG.NATIONAL_COMP_LABEL = {
     wcq2: 'Kualifikasi Piala Dunia AFC — Putaran 2',
@@ -75,7 +119,8 @@
     asian: 'Piala Asia AFC',
     acq: 'Kualifikasi Piala Asia AFC',
     aff: 'Piala AFF (ASEAN Championship)',
-    friendly: 'Uji Coba Internasional'
+    friendly: 'Uji Coba Internasional',
+    worldcup: 'Piala Dunia FIFA'
   };
   // Jendela internasional per musim (matchday klub saat laga timnas
   // dimainkan). 8 jendela, tidak menggeser jadwal klub.
@@ -133,6 +178,19 @@
     if (!nat.tactics) nat.tactics = { formation: '4-3-3', pressing: 'sedang',
       tempo: 'sedang', line: 'sedang', width: 'sedang', mentality: 'seimbang' };
     if (nat.seasonPlanned !== state.season) planSeason(state);
+    // Migrasi V2.6.2: save lama di musim penentuan (siklus 3) yang sudah
+    // lolos / sudah pasti gagal mendapat turnamen Piala Dunia musim ini
+    // tanpa mengulang kualifikasi yang sudah lewat.
+    if (cycleIndex(state.season) === 3 &&
+        (!nat.worldCup || nat.worldCup.season < state.season)) {
+      var wcq3Pending = nat.fixtures.some(function (f) {
+        return f.comp === 'wcq3' && !f.played && f.season === state.season;
+      });
+      if (nat.worldCupQualified) MG.createWorldCup(state, true);
+      else if (!wcq3Pending && (!nat.wcqStage3 ||
+          (nat.comps.wcq3 && nat.comps.wcq3.finished)))
+        MG.createWorldCup(state, false);
+    }
     return nat;
   };
 
@@ -152,8 +210,8 @@
   }
   function teamsByStrength(min, max) {
     return Object.keys(MG.NATIONAL_TEAMS).filter(function (id) {
-      var s = MG.NATIONAL_TEAMS[id].strength;
-      return id !== 'IDN' && s >= min && s <= max;
+      var t = MG.NATIONAL_TEAMS[id];
+      return id !== 'IDN' && t.confed === 'AFC' && t.strength >= min && t.strength <= max;
     });
   }
   function aseanIds() {
@@ -304,6 +362,357 @@
     nat.squadFor = null;
     if (MG.saveRng) MG.saveRng(state, rng);
   }
+
+
+  // ---------- Piala Dunia dimainkan (V2.6.2) ----------
+  // Format adaptasi berlabel: 32 tim, 8 grup isi 4, 2 besar ke 16 besar,
+  // knockout satu laga tempat netral. Jatah konfederasi di
+  // MG.WORLD_CUP_SLOTS. Laga Indonesia adalah fixture timnas biasa
+  // (mesin live match yang sama, caps/gol/ranking berlanjut) di jendela
+  // khusus akhir musim: boleh dimainkan manual dari menu Timnas, atau
+  // berjalan otomatis saat matchday klub melewati dueMd-nya, dan selalu
+  // diselesaikan sebelum ringkasan akhir musim. Laga lain disimulasi
+  // latar dari kekuatan tim. Indonesia gugur / tidak lolos: sisa
+  // turnamen berjalan sebagai dunia latar sampai juara.
+  var WC_DUE_MD = { 'Grup': [24, 26, 28], '16 Besar': 30, 'Perempat Final': 32,
+    'Semifinal': 34, 'Final': 36 };
+  var WC_STAGE_ORDER = ['16 Besar', 'Perempat Final', 'Semifinal', 'Final'];
+
+  function wcPrize(state, units) {
+    var scale = MG.incomeScaleFor ? MG.incomeScaleFor(state.financeScale || 1) : 1;
+    return Math.round(units * 0.5e9 * scale);
+  }
+  function payWcPrize(state, key, units, label) {
+    var nat = state.national, wc = nat.worldCup;
+    if (!wc || wc.prizePaid[key]) return 0;
+    wc.prizePaid[key] = true;
+    if (!nat.coach) return 0; // bonus federasi hanya untuk pelatih user
+    var amount = wcPrize(state, units);
+    state.balance += amount;
+    if (MG.logFinance) MG.logFinance(state, label + ' (Piala Dunia)', amount);
+    return amount;
+  }
+  function pickConfedTeams(rng, confed, count, mustInclude) {
+    var pool = Object.keys(MG.NATIONAL_TEAMS).filter(function (id) {
+      return MG.NATIONAL_TEAMS[id].confed === confed && id !== mustInclude && id !== 'IDN';
+    }).map(function (id) {
+      return { id: id, score: MG.NATIONAL_TEAMS[id].strength + rng.gauss(0, 2.2) };
+    }).sort(function (a, b) { return b.score - a.score; });
+    var out = mustInclude ? [mustInclude] : [];
+    pool.slice(0, count - out.length).forEach(function (x) { out.push(x.id); });
+    return out;
+  }
+  MG.worldCupParticipants = function (rng, indonesiaQualified) {
+    var out = [];
+    Object.keys(MG.WORLD_CUP_SLOTS).forEach(function (confed) {
+      var must = confed === 'AFC' && indonesiaQualified ? 'IDN' : null;
+      out = out.concat(pickConfedTeams(rng, confed, MG.WORLD_CUP_SLOTS[confed], must));
+    });
+    return out;
+  };
+  function drawWorldCupGroups(rng, participants) {
+    var sorted = participants.slice().sort(function (a, b) {
+      return MG.NATIONAL_TEAMS[b].strength - MG.NATIONAL_TEAMS[a].strength;
+    });
+    var pots = [[], [], [], []];
+    sorted.forEach(function (id, i) { pots[Math.min(3, Math.floor(i / 8))].push(id); });
+    var best = null, bestScore = Infinity;
+    for (var attempt = 0; attempt < 200 && bestScore > 0; attempt++) {
+      var groups = [];
+      for (var g = 0; g < 8; g++) groups.push([]);
+      pots.forEach(function (pot) {
+        var shuffled = pot.slice();
+        for (var i = shuffled.length - 1; i > 0; i--) {
+          var j = Math.floor(rng.next() * (i + 1));
+          var t = shuffled[i]; shuffled[i] = shuffled[j]; shuffled[j] = t;
+        }
+        var usedGroups = {};
+        shuffled.forEach(function (id) {
+          var confed = MG.NATIONAL_TEAMS[id].confed;
+          var candidates = [];
+          for (var gi = 0; gi < 8; gi++) {
+            if (usedGroups[gi]) continue;
+            var same = groups[gi].filter(function (x) {
+              return MG.NATIONAL_TEAMS[x].confed === confed;
+            }).length;
+            // UEFA boleh maks 2 per grup; konfederasi lain maks 1.
+            var conflict = confed === 'UEFA' ? Math.max(0, same - 1) : same;
+            candidates.push({ gi: gi, conflict: conflict });
+          }
+          candidates.sort(function (a, b) { return a.conflict - b.conflict; });
+          var pick = candidates[0].gi;
+          groups[pick].push(id);
+          usedGroups[pick] = true;
+        });
+      });
+      var score = 0;
+      groups.forEach(function (group) {
+        var seen = {};
+        group.forEach(function (id) {
+          var c = MG.NATIONAL_TEAMS[id].confed;
+          seen[c] = (seen[c] || 0) + 1;
+        });
+        Object.keys(seen).forEach(function (c) {
+          score += c === 'UEFA' ? Math.max(0, seen[c] - 2) : Math.max(0, seen[c] - 1);
+        });
+      });
+      if (score < bestScore) { bestScore = score; best = groups; }
+    }
+    return best.map(function (teams, i) {
+      var rounds = MG.roundRobin ? MG.roundRobin(teams, 1) : [];
+      var fixtures = [];
+      rounds.forEach(function (round, r) {
+        round.forEach(function (m) {
+          fixtures.push({ round: r, homeId: m[0], awayId: m[1], played: false,
+            homeGoals: null, awayGoals: null });
+        });
+      });
+      return { name: 'Grup ' + 'ABCDEFGH'[i], teams: teams, fixtures: fixtures };
+    });
+  }
+  MG.worldCupGroupTable = function (state, groupIdx) {
+    var wc = state.national && state.national.worldCup;
+    if (!wc || !wc.groups[groupIdx]) return [];
+    var group = wc.groups[groupIdx];
+    var results = group.fixtures.filter(function (f) { return f.played; })
+      .map(function (f) {
+        return { homeId: f.homeId, awayId: f.awayId,
+          homeGoals: f.homeGoals, awayGoals: f.awayGoals };
+      });
+    return MG.computeTable(group.teams, results);
+  };
+  function wcIndonesiaGroupIdx(wc) {
+    return wc.groups.findIndex(function (g) { return g.teams.indexOf('IDN') >= 0; });
+  }
+  function addWorldCupFixture(state, stage, opponentId, home, groupRound) {
+    var nat = state.national;
+    var slot = 20 + nat.fixtures.filter(function (f) { return f.comp === 'worldcup'; }).length;
+    var f = makeFixture(state, slot, 'worldcup', stage, opponentId, home,
+      { neutral: true, knockout: stage !== 'Grup', groupRound: groupRound == null ? null : groupRound });
+    f.id = 'nf-' + state.season + '-wc-' + slot;
+    f.dueMd = stage === 'Grup' ? WC_DUE_MD['Grup'][groupRound] : WC_DUE_MD[stage];
+    f.label = 'Piala Dunia FIFA — ' + stage +
+      (stage === 'Grup' ? ' ' + state.national.worldCup.groups[wcIndonesiaGroupIdx(state.national.worldCup)].name.replace('Grup ', '') +
+        ' laga ' + (groupRound + 1) : '');
+    nat.fixtures.push(f);
+    return f;
+  }
+  // Buat turnamen Piala Dunia musim ini. Idempoten per musim.
+  MG.createWorldCup = function (state, indonesiaQualified) {
+    var nat = state.national;
+    if (nat.worldCup && nat.worldCup.season === state.season) return nat.worldCup;
+    var rng = MG.rng ? MG.rng(state) : new MG.RNG(state.seed || 1);
+    var participants = MG.worldCupParticipants(rng, indonesiaQualified);
+    nat.worldCup = {
+      season: state.season, participants: participants,
+      groups: drawWorldCupGroups(rng, participants), ties: [],
+      stage: 'Fase Grup', champion: null, finished: false,
+      indonesiaQualified: !!indonesiaQualified,
+      background: !indonesiaQualified,
+      indonesiaStage: indonesiaQualified ? 'Fase Grup' : 'Tidak lolos',
+      prizePaid: {}, bgRound: 0
+    };
+    if (indonesiaQualified) {
+      // Uji coba sisa musim diganti jendela Piala Dunia.
+      nat.fixtures = nat.fixtures.filter(function (f) {
+        return f.played || f.comp !== 'friendly' || f.season !== state.season;
+      });
+      var gi = wcIndonesiaGroupIdx(nat.worldCup);
+      var group = nat.worldCup.groups[gi];
+      [0, 1, 2].forEach(function (r) {
+        var m = group.fixtures.find(function (x) {
+          return x.round === r && (x.homeId === 'IDN' || x.awayId === 'IDN');
+        });
+        if (m) addWorldCupFixture(state, 'Grup', m.homeId === 'IDN' ? m.awayId : m.homeId,
+          m.homeId === 'IDN', r);
+      });
+      var prize = payWcPrize(state, 'partisipasi', 3, 'Bonus federasi partisipasi Piala Dunia');
+      news(state, 'Undian Piala Dunia: Indonesia di ' + group.name,
+        'Garuda satu grup dengan ' + group.teams.filter(function (id) { return id !== 'IDN'; })
+          .map(function (id) { return MG.nationalTeam(id).name; }).join(', ') +
+        '. Format adaptasi game: 32 tim, 2 besar grup lolos 16 besar. Laga Piala Dunia ' +
+        'dimainkan dari menu Timnas di jendela khusus akhir musim (atau otomatis saat ' +
+        'matchday klub melewatinya). Skuad lawan adalah pemain generated berlabel.' +
+        (prize ? ' Bonus federasi partisipasi ' + MG.fmtRp(prize) + ' masuk kas klub.' : ''),
+        'good', 'penting');
+    } else {
+      news(state, 'Piala Dunia berjalan tanpa Indonesia',
+        '32 tim terbaik dunia bertarung di Piala Dunia musim ini (format adaptasi game). ' +
+        'Garuda tidak lolos, jadi turnamen berjalan sebagai dunia latar — grup, bracket, ' +
+        'dan juaranya bisa dipantau di menu Timnas.', 'info', 'penting');
+    }
+    if (MG.saveRng) MG.saveRng(state, rng);
+    return nat.worldCup;
+  };
+  function simWorldCupMatch(rng, homeId, awayId, knockout) {
+    var h = MG.nationalTeam(homeId), a = MG.nationalTeam(awayId);
+    var lh = clamp(1.3 * Math.exp((h.strength - a.strength) / 14), 0.2, 3.4);
+    var la = clamp(1.15 * Math.exp((a.strength - h.strength) / 14), 0.15, 3.2);
+    var res = { homeGoals: poisson(rng, lh), awayGoals: poisson(rng, la), penalties: null };
+    if (knockout && res.homeGoals === res.awayGoals) {
+      var homeWin = rng.chance(0.5 + (h.strength - a.strength) / 120);
+      res.penalties = homeWin ? '5-4' : '4-5';
+      res.penaltyWinner = homeWin ? homeId : awayId;
+    }
+    return res;
+  }
+  function createWorldCupTies(state, stage) {
+    var wc = state.national.worldCup;
+    if (wc.ties.some(function (t) { return t.stage === stage; })) return;
+    var pairs = [];
+    if (stage === '16 Besar') {
+      var firsts = [], seconds = [];
+      wc.groups.forEach(function (g, gi) {
+        var table = MG.worldCupGroupTable(state, gi);
+        firsts.push(table[0].id); seconds.push(table[1].id);
+      });
+      [[0, 1], [1, 0], [2, 3], [3, 2], [4, 5], [5, 4], [6, 7], [7, 6]]
+        .forEach(function (x) { pairs.push([firsts[x[0]], seconds[x[1]]]); });
+    } else {
+      var prev = WC_STAGE_ORDER[WC_STAGE_ORDER.indexOf(stage) - 1];
+      var winners = wc.ties.filter(function (t) { return t.stage === prev; })
+        .map(function (t) { return t.winner; });
+      for (var i = 0; i + 1 < winners.length; i += 2) pairs.push([winners[i], winners[i + 1]]);
+    }
+    pairs.forEach(function (pair, idx) {
+      wc.ties.push({ id: 'wc-' + stage.replace(/\s+/g, '').toLowerCase() + '-' + idx,
+        stage: stage, homeId: pair[0], awayId: pair[1], played: false,
+        homeGoals: null, awayGoals: null, penalties: null, winner: null });
+    });
+    wc.stage = stage;
+    var idnTie = wc.ties.find(function (t) {
+      return t.stage === stage && (t.homeId === 'IDN' || t.awayId === 'IDN');
+    });
+    if (idnTie && wc.indonesiaQualified && !wc.background) {
+      wc.indonesiaStage = stage;
+      var oppId = idnTie.homeId === 'IDN' ? idnTie.awayId : idnTie.homeId;
+      if (!state.national.fixtures.some(function (f) {
+        return f.comp === 'worldcup' && f.stage === stage && !f.played;
+      })) addWorldCupFixture(state, stage, oppId, idnTie.homeId === 'IDN', null);
+      news(state, 'Garuda ke ' + stage + ' Piala Dunia!',
+        'Lawan berikutnya: ' + MG.nationalTeam(oppId).name + ' (kekuatan ' +
+        MG.nationalTeam(oppId).strength + ', ranking ' + MG.nationalTeam(oppId).rank +
+        '). Mainkan dari menu Timnas.', 'good', 'penting');
+    }
+  }
+  function finishWorldCup(state) {
+    var nat = state.national, wc = nat.worldCup;
+    if (!wc || wc.finished) return;
+    var final = wc.ties.find(function (t) { return t.stage === 'Final' && t.played; });
+    if (!final) return;
+    wc.champion = final.winner;
+    wc.finished = true;
+    wc.stage = 'Selesai';
+    var champName = MG.nationalTeam(wc.champion).name;
+    var idnSummary = !wc.indonesiaQualified ? 'Indonesia tidak lolos.'
+      : wc.champion === 'IDN' ? 'INDONESIA JUARA PIALA DUNIA!'
+      : 'Indonesia terhenti di ' + wc.indonesiaStage + '.';
+    nat.history.unshift({ season: state.season, comp: 'worldcup',
+      summary: 'Piala Dunia: juara ' + champName + '. ' + idnSummary });
+    nat.history = nat.history.slice(0, 30);
+    if (wc.champion === 'IDN') {
+      nat.federationConfidence = 100;
+      var prize = payWcPrize(state, 'juara', 30, 'Bonus federasi juara Piala Dunia');
+      if (nat.coach && MG.adjustManagerRating)
+        MG.adjustManagerRating(state, 10, 'Membawa Indonesia JUARA PIALA DUNIA');
+      news(state, 'INDONESIA JUARA PIALA DUNIA!!!',
+        'Garuda mengalahkan ' + MG.nationalTeam(final.homeId === 'IDN' ? final.awayId : final.homeId).name +
+        ' di final dan mengangkat trofi Piala Dunia. Sejarah terbesar sepak bola Indonesia!' +
+        (prize ? ' Bonus federasi ' + MG.fmtRp(prize) + ' masuk kas klub.' : ''), 'good', 'penting');
+    } else {
+      news(state, MG.nationalTeam(wc.champion).name + ' juara Piala Dunia',
+        'Final: ' + MG.nationalTeam(final.homeId).name + ' ' + final.homeGoals + '-' +
+        final.awayGoals + ' ' + MG.nationalTeam(final.awayId).name +
+        (final.penalties ? ' (penalti ' + final.penalties + ')' : '') + '. ' + idnSummary,
+        wc.indonesiaQualified ? 'info' : 'info', 'penting');
+    }
+  }
+  // Majukan turnamen: grup selesai -> 16 besar -> ... -> juara.
+  function advanceWorldCup(state, rng) {
+    var wc = state.national.worldCup;
+    if (!wc || wc.finished) return;
+    var groupsDone = wc.groups.every(function (g) {
+      return g.fixtures.every(function (f) { return f.played; });
+    });
+    if (!groupsDone) return;
+    if (!wc.ties.length) { createWorldCupTies(state, '16 Besar'); return; }
+    for (var i = 0; i < WC_STAGE_ORDER.length; i++) {
+      var stage = WC_STAGE_ORDER[i];
+      var ties = wc.ties.filter(function (t) { return t.stage === stage; });
+      if (!ties.length) { createWorldCupTies(state, stage); return; }
+      if (ties.some(function (t) { return !t.played; })) return;
+    }
+    finishWorldCup(state);
+  }
+  // Simulasi latar satu tahap (grup per ronde / satu babak knockout).
+  MG.simWorldCupBackgroundStage = function (state, rng) {
+    var wc = state.national && state.national.worldCup;
+    if (!wc || wc.finished) return false;
+    rng = rng || (MG.rng ? MG.rng(state) : new MG.RNG(state.seed || 1));
+    var unplayedGroup = [];
+    wc.groups.forEach(function (g) {
+      g.fixtures.forEach(function (f) { if (!f.played) unplayedGroup.push(f); });
+    });
+    if (unplayedGroup.length) {
+      var round = Math.min.apply(null, unplayedGroup.map(function (f) { return f.round; }));
+      unplayedGroup.filter(function (f) { return f.round === round; }).forEach(function (f) {
+        var res = simWorldCupMatch(rng, f.homeId, f.awayId, false);
+        f.homeGoals = res.homeGoals; f.awayGoals = res.awayGoals; f.played = true;
+      });
+      wc.bgRound++;
+      advanceWorldCup(state, rng);
+      return true;
+    }
+    advanceWorldCup(state, rng);
+    var stage = WC_STAGE_ORDER.find(function (st) {
+      return wc.ties.some(function (t) { return t.stage === st && !t.played; });
+    });
+    if (!stage) { finishWorldCup(state); return wc.finished; }
+    wc.ties.filter(function (t) { return t.stage === stage && !t.played; })
+      .forEach(function (t) {
+        // Laga Indonesia yang masih punya fixture playable tidak
+        // disimulasi latar kecuali turnamen sudah mode latar penuh.
+        if (!wc.background && (t.homeId === 'IDN' || t.awayId === 'IDN')) return;
+        var res = simWorldCupMatch(rng, t.homeId, t.awayId, true);
+        t.homeGoals = res.homeGoals; t.awayGoals = res.awayGoals;
+        t.penalties = res.penalties;
+        t.winner = res.penaltyWinner ||
+          (res.homeGoals > res.awayGoals ? t.homeId : t.awayId);
+        t.played = true;
+      });
+    wc.bgRound++;
+    advanceWorldCup(state, rng);
+    return true;
+  };
+  // Selesaikan Piala Dunia sebelum akhir musim: laga Indonesia yang
+  // belum dimainkan user berjalan otomatis, sisanya latar.
+  MG.finishWorldCup = function (state) {
+    var nat = MG.ensureNational(state);
+    var wc = nat.worldCup;
+    if (!wc || wc.season !== state.season || wc.finished) return;
+    var guard = 0;
+    while (!wc.finished && guard++ < 30) {
+      var pending = nat.fixtures.filter(function (f) {
+        return f.comp === 'worldcup' && !f.played && f.season === state.season;
+      }).sort(function (a, b) { return a.slot - b.slot; })[0];
+      if (pending && !wc.background) { MG.playNationalFixture(state, pending.id); continue; }
+      var rng = MG.rng ? MG.rng(state) : new MG.RNG(state.seed || 1);
+      if (!MG.simWorldCupBackgroundStage(state, rng)) break;
+      if (MG.saveRng) MG.saveRng(state, rng);
+    }
+  };
+  MG.worldCupStatus = function (state) {
+    var nat = MG.ensureNational(state);
+    var wc = nat.worldCup;
+    if (!wc) return 'Piala Dunia dimainkan di akhir siklus 4 musim bila Indonesia lolos kualifikasi.';
+    if (wc.finished) return 'Piala Dunia ' + wc.season + ': juara ' +
+      MG.nationalTeam(wc.champion).name + '. ' +
+      (wc.indonesiaQualified ? 'Indonesia terhenti di ' + wc.indonesiaStage + '.'
+        : 'Indonesia tidak lolos.');
+    return 'Piala Dunia ' + wc.season + ' — tahap ' + wc.stage +
+      (wc.indonesiaQualified ? '; Indonesia di ' + wc.indonesiaStage + '.'
+        : '; Indonesia tidak lolos (dunia latar).');
+  };
 
   // ---------- Tawaran & peran pelatih ----------
   MG.nationalOfferEligible = function (state) {
@@ -521,13 +930,22 @@
             ['Rahman', 'Pratama', 'Srisai', 'Chaiyo', 'Nguyen', 'Tran', 'Santos', 'Reyes', 'Win', 'Chan']],
     ID: [['Rizky', 'Bima', 'Dimas', 'Fajar', 'Galih', 'Hendra', 'Ilham', 'Joko', 'Krisna', 'Lutfi'],
          ['Pratama', 'Saputra', 'Nugroho', 'Hidayat', 'Ramadhan', 'Firmansyah', 'Kurniawan', 'Setiawan', 'Wibowo', 'Santoso']],
+    EUR: [['Lukas', 'Mateo', 'Enzo', 'Hugo', 'Finn', 'Noah', 'Leon', 'Luca', 'Ivan', 'Marco'],
+          ['Müller', 'Rossi', 'Dubois', 'Silva', 'Novak', 'Petrov', 'Larsen', 'Kovac', 'Moreau', 'Fischer']],
+    LATIN: [['Santiago', 'Mateo', 'Diego', 'Gabriel', 'Lucas', 'Andrés', 'Felipe', 'Rodrigo', 'Thiago', 'Rafael'],
+            ['Fernández', 'González', 'Rodríguez', 'Silva', 'Santos', 'Oliveira', 'Martínez', 'Pérez', 'Costa', 'Almeida']],
+    AFRICA: [['Kwame', 'Kofi', 'Chidi', 'Moussa', 'Ibrahim', 'Youssef', 'Amadou', 'Sadio', 'Victor', 'Emmanuel'],
+             ['Mensah', 'Okafor', 'Diallo', 'Traoré', 'Haddad', 'Ndiaye', 'Balogun', 'Keïta', 'Adeyemi', 'Touré']],
     DEFAULT: [['Alex', 'Marco', 'Ivan', 'David', 'Samuel', 'Daniel', 'Victor', 'Andre', 'Pavel', 'Emil'],
               ['Novak', 'Petrov', 'Silva', 'Costa', 'Haddad', 'Kim', 'Tanaka', 'Rahman', 'Santos', 'Ali']]
   };
   function opponentSquad(state, rng, team) {
     var pool = team.id === 'IDN' ? NAME_POOLS.ID : team.id === 'JPN' ? NAME_POOLS.JP : team.id === 'KOR' || team.id === 'PRK'
       ? NAME_POOLS.KR : team.region === 'ASEAN' ? NAME_POOLS.ASEAN
-      : team.region === 'Asia Barat' ? NAME_POOLS.ARAB : NAME_POOLS.DEFAULT;
+      : team.region === 'Asia Barat' ? NAME_POOLS.ARAB
+      : team.confed === 'UEFA' ? NAME_POOLS.EUR
+      : team.confed === 'CONMEBOL' || team.confed === 'CONCACAF' ? NAME_POOLS.LATIN
+      : team.confed === 'CAF' ? NAME_POOLS.AFRICA : NAME_POOLS.DEFAULT;
     var plan = ['GK', 'GK', 'DF', 'DF', 'DF', 'DF', 'DF', 'DF', 'MF', 'MF', 'MF',
       'MF', 'MF', 'MF', 'FW', 'FW', 'FW', 'FW', 'DF', 'MF', 'FW', 'GK', 'DF', 'MF'];
     var used = {};
@@ -557,7 +975,7 @@
     var nat = state.national;
     var expected = 1 / (1 + Math.pow(10, (opponent.points - nat.points) / 400));
     var actual = gf > ga ? 1 : gf === ga ? 0.5 : 0;
-    var weight = comp === 'friendly' ? 10 : comp === 'aff' ? 18 : 25;
+    var weight = comp === 'friendly' ? 10 : comp === 'aff' ? 18 : comp === 'worldcup' ? 35 : 25;
     var delta = weight * (actual - expected) + (gf - ga) * 0.6;
     nat.points = clamp(Math.round((nat.points + delta) * 10) / 10, 700, 1900);
     // Ranking diturunkan dari poin terhadap tabel tim Asia + sisa dunia
@@ -689,6 +1107,108 @@
       nat.history = nat.history.slice(0, 30);
     }
 
+
+    // Piala Dunia (V2.6.2): grup -> 16 besar -> ... -> final.
+    if (fixture.comp === 'worldcup' && nat.worldCup) {
+      var wc = nat.worldCup;
+      if (fixture.groupRound != null) {
+        // Grup lain berjalan paralel pada ronde yang sama.
+        wc.groups.forEach(function (g) {
+          g.fixtures.filter(function (f) {
+            return f.round === fixture.groupRound && !f.played;
+          }).forEach(function (f) {
+            var r = simWorldCupMatch(rng, f.homeId, f.awayId, false);
+            f.homeGoals = r.homeGoals; f.awayGoals = r.awayGoals; f.played = true;
+          });
+        });
+        var idnGroupDone = nat.fixtures.every(function (f) {
+          return f.comp !== 'worldcup' || f.groupRound == null || f.played;
+        });
+        if (idnGroupDone) {
+          // Selesaikan sisa grup lain agar undian 16 besar lengkap.
+          wc.groups.forEach(function (g) {
+            g.fixtures.filter(function (f) { return !f.played; }).forEach(function (f) {
+              var r = simWorldCupMatch(rng, f.homeId, f.awayId, false);
+              f.homeGoals = r.homeGoals; f.awayGoals = r.awayGoals; f.played = true;
+            });
+          });
+          var gi = wcIndonesiaGroupIdx(wc);
+          var table = MG.worldCupGroupTable(state, gi);
+          var pos = table.findIndex(function (t) { return t.id === 'IDN'; }) + 1;
+          if (pos <= 2) {
+            wc.indonesiaStage = '16 Besar';
+            nat.federationConfidence = clamp(nat.federationConfidence + 10, 0, 100);
+            var prize16 = payWcPrize(state, '16', 5, 'Bonus federasi lolos 16 besar Piala Dunia');
+            if (nat.coach && MG.adjustManagerRating)
+              MG.adjustManagerRating(state, 3, 'Lolos 16 besar Piala Dunia bersama Indonesia');
+            news(state, 'Garuda lolos 16 besar Piala Dunia!',
+              'Finis peringkat ' + pos + ' ' + wc.groups[gi].name + ' dengan ' +
+              table[pos - 1].pts + ' poin.' +
+              (prize16 ? ' Bonus federasi ' + MG.fmtRp(prize16) + ' masuk kas klub.' : ''),
+              'good', 'penting');
+          } else {
+            wc.indonesiaStage = 'Fase Grup';
+            wc.background = true;
+            nat.federationConfidence = clamp(nat.federationConfidence - 4, 0, 100);
+            news(state, 'Garuda gugur di fase grup Piala Dunia',
+              'Finis peringkat ' + pos + ' ' + wc.groups[gi].name + ' dengan ' +
+              table[pos - 1].pts + ' poin. Tetap sejarah: Indonesia tampil di Piala Dunia. ' +
+              'Sisa turnamen berjalan sebagai dunia latar.', 'warn', 'penting');
+          }
+        }
+        advanceWorldCup(state, rng);
+        return;
+      }
+      if (fixture.knockout) {
+        // Catat tie Indonesia + simulasikan tie lain babak yang sama.
+        var tie = wc.ties.find(function (t) {
+          return t.stage === fixture.stage && !t.played &&
+            (t.homeId === 'IDN' || t.awayId === 'IDN');
+        });
+        if (tie) {
+          tie.homeGoals = tie.homeId === 'IDN' ? outcome.gf : outcome.ga;
+          tie.awayGoals = tie.homeId === 'IDN' ? outcome.ga : outcome.gf;
+          tie.penalties = fixture.result ? fixture.result.penalties : null;
+          tie.winner = outcome.won ? 'IDN' : fixture.opponentId;
+          tie.played = true;
+        }
+        wc.ties.filter(function (t) { return t.stage === fixture.stage && !t.played; })
+          .forEach(function (t) {
+            var r = simWorldCupMatch(rng, t.homeId, t.awayId, true);
+            t.homeGoals = r.homeGoals; t.awayGoals = r.awayGoals;
+            t.penalties = r.penalties;
+            t.winner = r.penaltyWinner || (r.homeGoals > r.awayGoals ? t.homeId : t.awayId);
+            t.played = true;
+          });
+        if (outcome.won && fixture.stage !== 'Final') {
+          var nextStage = WC_STAGE_ORDER[WC_STAGE_ORDER.indexOf(fixture.stage) + 1];
+          var units = { 'Perempat Final': 8, 'Semifinal': 12, 'Final': 18 }[nextStage] || 5;
+          var prizeNext = payWcPrize(state, nextStage, units,
+            'Bonus federasi lolos ' + nextStage + ' Piala Dunia');
+          nat.federationConfidence = clamp(nat.federationConfidence + 10, 0, 100);
+          if (nat.coach && MG.adjustManagerRating)
+            MG.adjustManagerRating(state, nextStage === 'Final' ? 5 : 3,
+              'Lolos ' + nextStage + ' Piala Dunia bersama Indonesia');
+          if (prizeNext) news(state, 'Bonus federasi Piala Dunia',
+            'Lolos ' + nextStage + ' memberi bonus ' + MG.fmtRp(prizeNext) + ' ke kas klub.',
+            'good');
+        } else if (!outcome.won) {
+          wc.indonesiaStage = fixture.stage;
+          wc.background = true;
+          var consolation = { '16 Besar': 2, 'Perempat Final': 6, 'Semifinal': 10, 'Final': 14 }[fixture.stage] || 0;
+          if (consolation) nat.federationConfidence =
+            clamp(nat.federationConfidence + consolation, 0, 100);
+          if (fixture.stage !== 'Final') news(state,
+            'Langkah Garuda terhenti di ' + fixture.stage + ' Piala Dunia',
+            'Kalah dari ' + fixture.opponentName + '. Pencapaian yang tetap membanggakan; ' +
+            'sisa turnamen berjalan sebagai dunia latar.', 'warn', 'penting');
+        }
+        advanceWorldCup(state, rng);
+        return;
+      }
+      return;
+    }
+
     if (fixture.groupRound != null && comp) {
       // Grup selesai bila semua laga grup Indonesia sudah dimainkan
       // (grup 5 tim punya ronde bye, jadi bukan soal nomor ronde).
@@ -770,8 +1290,15 @@
             'Garuda finis peringkat ' + pos + ' grup Putaran 3. Sejarah tercipta; ' +
             'seluruh negeri berpesta dan nama ' + state.manager + ' abadi.', 'good', 'penting');
           fillFriendlies(3);
+          MG.createWorldCup(state, true);
         } else if (pos <= 4) {
-          var poOpp = pickOpponents(rng, teamsByStrength(72, 82), 1, comp.group)[0] || 'IRQ';
+          // Playoff antarkonfederasi: lawan dari CONCACAF/OFC/CONMEBOL.
+          var poPool = Object.keys(MG.NATIONAL_TEAMS).filter(function (id) {
+            var t = MG.NATIONAL_TEAMS[id];
+            return (t.confed === 'CONCACAF' || t.confed === 'OFC' || t.confed === 'CONMEBOL') &&
+              t.strength >= 70 && t.strength <= 80;
+          });
+          var poOpp = pickOpponents(rng, poPool, 1, comp.group)[0] || 'PAN';
           addFixture(3, 'wcq3', 'Playoff antarkonfederasi', poOpp, false,
             { neutral: true, knockout: true });
           news(state, 'Garuda ke playoff Piala Dunia',
@@ -784,6 +1311,7 @@
           news(state, 'Mimpi Piala Dunia pupus di Putaran 3',
             'Indonesia finis peringkat ' + pos + ' grup; federasi mengevaluasi pelatih.', 'bad', 'penting');
           fillFriendlies(3);
+          MG.createWorldCup(state, false);
         }
       }
       return;
@@ -850,6 +1378,7 @@
           won ? 'Sejarah tercipta di laga penentuan.' : 'Satu langkah lagi menuju Piala Dunia gagal diraih.',
           won ? 'good' : 'bad', 'penting');
         fillFriendlies(4);
+        MG.createWorldCup(state, won);
       }
     }
   }
@@ -972,6 +1501,19 @@
     fixture.played = true;
     fixture.result = { homeGoals: res.homeGoals, awayGoals: res.awayGoals,
       penalties: res.penalties || null };
+    // Catat ke klasemen grup Piala Dunia.
+    if (fixture.comp === 'worldcup' && fixture.groupRound != null && nat.worldCup) {
+      nat.worldCup.groups.forEach(function (g) {
+        g.fixtures.forEach(function (gf2) {
+          if (gf2.round === fixture.groupRound &&
+              ((gf2.homeId === fixture.homeId && gf2.awayId === fixture.awayId))) {
+            gf2.played = true;
+            gf2.homeGoals = res.homeGoals;
+            gf2.awayGoals = res.awayGoals;
+          }
+        });
+      });
+    }
     // Catat ke klasemen grup.
     if (fixture.groupRound != null && nat.comps[fixture.comp]) {
       var gf = nat.comps[fixture.comp].groupFixtures.find(function (g) {
@@ -1071,6 +1613,12 @@
       return !f.played && f.season === state.season && state.matchdayIndex >= f.dueMd;
     }).sort(function (a, b) { return a.slot - b.slot; });
     due.forEach(function (f) { MG.playNationalFixture(state, f.id); });
+    // Piala Dunia latar (Indonesia tidak lolos / sudah gugur): satu
+    // tahap per pekan mulai paruh akhir musim, selesai sebelum akhir.
+    if (nat.worldCup && nat.worldCup.background && !nat.worldCup.finished &&
+        state.matchdayIndex >= 18) {
+      MG.simWorldCupBackgroundStage(state, rng);
+    }
     // Tawaran federasi: sekali per musim dievaluasi (paruh awal musim),
     // atau langsung bila rating melonjak melewati ambang.
     if (!nat.coach && !nat.offer && nat.declinedSeason !== state.season &&

@@ -195,6 +195,134 @@
     }).sort(function (a, b) { return b.pts - a.pts; });
   };
 
+
+  // ---- Apertura/Clausura V2.6.2 (Argentina, Uruguay, Kolombia) -------
+  // Adaptasi berlabel: musim tier-1 dibagi dua turnamen. Apertura =
+  // paruh pertama pekan liga, Clausura = paruh kedua; juara tiap
+  // turnamen bertemu di Final Liga (satu laga, kandang juara Apertura).
+  // Bila klub yang sama menjuarai keduanya, ia juara musim langsung.
+  // Tabel tahunan (gabungan) menentukan target dewan, degradasi
+  // Argentina, dan urutan kualifikasi kontinental setelah kedua juara
+  // turnamen (juara Apertura & Clausura antre paling depan jatah
+  // Libertadores). Brasil & Chile tetap format liga biasa. Save lama:
+  // musim berjalan tidak dirombak; format baru mulai musim berikutnya
+  // karena state.splitSeason hanya dibuat di buildSeason.
+  MG.SPLIT_SEASON_COUNTRIES = ['AR', 'UY', 'CO'];
+  MG.isSplitSeasonCountry = function (countryId) {
+    return MG.SPLIT_SEASON_COUNTRIES.indexOf(countryId) >= 0;
+  };
+  MG.splitSeasonActive = function (state) {
+    return !!(state && state.splitSeason && state.splitSeason.season === state.season);
+  };
+  MG.splitSeasonTables = function (state) {
+    var liga = (state.results || []).filter(function (r) { return r.type === 'liga'; });
+    return {
+      apertura: MG.computeTable(state.leagueIds, liga.filter(function (r) { return r.phase === 'apertura'; })),
+      clausura: MG.computeTable(state.leagueIds, liga.filter(function (r) { return r.phase === 'clausura'; })),
+      annual: MG.computeTable(state.leagueIds, liga)
+    };
+  };
+  function splitPhaseComplete(state, phase) {
+    var mds = (state.fixtures || []).filter(function (f) {
+      return f.type === 'liga' && f.phase === phase;
+    });
+    return mds.length > 0 && mds.every(function (f) {
+      return f.matches.length && f.matches.every(function (m) { return m.played; });
+    });
+  }
+  // Urutan kualifikasi kontinental: juara Apertura, juara Clausura,
+  // lalu tabel tahunan (tanpa dobel). Juara yang belum ditentukan
+  // memakai pemimpin fase yang sudah selesai (provisional untuk UI).
+  MG.splitSeasonRanking = function (state) {
+    var tables = MG.splitSeasonTables(state);
+    var split = state.splitSeason || {};
+    var champions = [];
+    var apChamp = split.aperturaChampion ||
+      (splitPhaseComplete(state, 'apertura') && tables.apertura[0] ? tables.apertura[0].id : null);
+    var clChamp = split.clausuraChampion ||
+      (splitPhaseComplete(state, 'clausura') && tables.clausura[0] ? tables.clausura[0].id : null);
+    [apChamp, clChamp].forEach(function (id) {
+      if (id && champions.indexOf(id) < 0) champions.push(id);
+    });
+    var ranked = champions.concat(tables.annual.map(function (t) { return t.id; })
+      .filter(function (id) { return champions.indexOf(id) < 0; }));
+    return ranked;
+  };
+  function splitChampionPrize(state, label) {
+    var scale = MG.incomeScaleFor ? MG.incomeScaleFor(state.financeScale || 1) : 1;
+    var amount = Math.round(1.2e9 * scale);
+    state.balance += amount;
+    MG.logFinance(state, label, amount);
+    return amount;
+  }
+  // Umumkan juara Apertura begitu paruh pertama selesai.
+  MG.splitSeasonTick = function (state) {
+    if (!MG.splitSeasonActive(state)) return;
+    var split = state.splitSeason;
+    if (!split.aperturaChampion && splitPhaseComplete(state, 'apertura')) {
+      var table = MG.splitSeasonTables(state).apertura;
+      split.aperturaChampion = table[0] ? table[0].id : null;
+      if (split.aperturaChampion) {
+        var mine = split.aperturaChampion === state.userClubId;
+        var prize = mine ? splitChampionPrize(state, 'Hadiah juara Apertura') : 0;
+        if (mine) MG.applyConfidence(state, 8, 'Juara Apertura');
+        MG.addNews(state, (mine ? 'JUARA APERTURA! ' : '') +
+          MG.clubData(split.aperturaChampion).name + ' menjuarai Apertura ' + state.season +
+          ' dan mengunci tiket Final Liga + antrean depan kualifikasi Libertadores.' +
+          (prize ? ' Hadiah ' + MG.fmtRp(prize) + ' masuk kas.' : '') +
+          ' Clausura dimulai; tabel tahunan tetap berjalan untuk target dewan dan degradasi.',
+          mine ? 'good' : 'info');
+      }
+    }
+  };
+  // Pasangan Final Liga dibuat saat matchday final tiba.
+  MG.splitSeasonFinalMatches = function (state) {
+    if (!MG.splitSeasonActive(state)) return [];
+    var split = state.splitSeason;
+    var tables = MG.splitSeasonTables(state);
+    if (!split.aperturaChampion && tables.apertura[0])
+      split.aperturaChampion = tables.apertura[0].id;
+    if (!split.clausuraChampion && tables.clausura[0]) {
+      split.clausuraChampion = tables.clausura[0].id;
+      var mineCl = split.clausuraChampion === state.userClubId;
+      var prizeCl = mineCl ? splitChampionPrize(state, 'Hadiah juara Clausura') : 0;
+      if (mineCl) MG.applyConfidence(state, 8, 'Juara Clausura');
+      MG.addNews(state, (mineCl ? 'JUARA CLAUSURA! ' : '') +
+        MG.clubData(split.clausuraChampion).name + ' menjuarai Clausura ' + state.season + '.' +
+        (prizeCl ? ' Hadiah ' + MG.fmtRp(prizeCl) + ' masuk kas.' : ''),
+        mineCl ? 'good' : 'info');
+    }
+    if (!split.aperturaChampion || !split.clausuraChampion) return [];
+    if (split.aperturaChampion === split.clausuraChampion) {
+      split.champion = split.aperturaChampion;
+      split.finalPlayed = true;
+      var mineBoth = split.champion === state.userClubId;
+      if (mineBoth) MG.applyConfidence(state, 10, 'Juara Apertura & Clausura');
+      MG.addNews(state, MG.clubData(split.champion).name +
+        ' menjuarai Apertura dan Clausura sekaligus — juara ' + MG.leagueNameOf(state) +
+        ' ' + state.season + ' tanpa final!', mineBoth ? 'good' : 'info');
+      return [];
+    }
+    return [{ homeId: split.aperturaChampion, awayId: split.clausuraChampion,
+      date: '', time: '19:00', played: false, result: null, knockout: true }];
+  };
+  MG.splitSeasonAfterFinal = function (state, md) {
+    if (!MG.splitSeasonActive(state)) return;
+    var split = state.splitSeason;
+    var match = (md.matches || [])[0];
+    if (!match || !match.result) return;
+    split.champion = match.result.penaltyWinner ||
+      (match.result.homeGoals > match.result.awayGoals ? match.homeId : match.awayId);
+    split.finalPlayed = true;
+    var mine = split.champion === state.userClubId;
+    if (mine) MG.applyConfidence(state, 10, 'Juara Final Liga Apertura/Clausura');
+    MG.addNews(state, (mine ? 'JUARA LIGA! ' : '') + MG.clubData(split.champion).name +
+      ' memenangi Final Liga ' + MG.leagueNameOf(state) + ' ' + state.season +
+      ' (' + match.result.homeGoals + '-' + match.result.awayGoals +
+      (match.result.penalties ? ', penalti ' + match.result.penalties : '') +
+      ') dan menjadi juara musim.', mine ? 'good' : 'info');
+  };
+
   // Liga 4 V2.4.1: 59 klub 4 grup regional (A16/B17/C14/D12).
   // leagueIds user = grupnya saja; grup lain disimulasi latar.
   // Pool tier-4 tetap 59 untuk promosi/degradasi (juara tiap grup promosi).
@@ -446,6 +574,15 @@
     // kalender musim tetap masuk akal; liga lain double round-robin.
     var seasonLeague = MG.leagueById ? MG.leagueById(state.leagueId) : null;
     var rounds = MG.roundRobin(state.leagueIds, seasonLeague && seasonLeague.rounds === 1 ? 1 : 2);
+    // Apertura/Clausura (V2.6.2): Argentina/Uruguay/Kolombia tier-1.
+    var splitSeason = MG.isSplitSeasonCountry(state.countryId) && state.division === 1;
+    var aperturaRounds = splitSeason ? Math.ceil(rounds.length / 2) : 0;
+    state.splitSeason = splitSeason ? {
+      season: state.season, countryId: state.countryId,
+      aperturaRounds: aperturaRounds, totalRounds: rounds.length,
+      aperturaChampion: null, clausuraChampion: null,
+      champion: null, finalPlayed: false
+    } : null;
     var fixtures = [];
     var start = new Date(state.season, 7, 8); // 8 Agustus
     var dayOffsets = [0, 1, 2, 1, 0, 2, 1]; // Jumat/Sabtu/Minggu bervariasi
@@ -456,9 +593,13 @@
       if (i >= 6) date = new Date(date.getTime() + 7 * 864e5);
       if (i >= 17) date = new Date(date.getTime() + 14 * 864e5);
       if (i >= 26) date = new Date(date.getTime() + 7 * 864e5);
+      var phase = splitSeason ? (i < aperturaRounds ? 'apertura' : 'clausura') : null;
       fixtures.push({
-        type: 'liga', round: i + 1, date: date.toISOString().slice(0, 10),
-        label: MG.leagueNameOf(state) + ' Pekan ' + (i + 1),
+        type: 'liga', round: i + 1, phase: phase, date: date.toISOString().slice(0, 10),
+        label: MG.leagueNameOf(state) + (phase
+          ? ' ' + (phase === 'apertura' ? 'Apertura' : 'Clausura') +
+            ' Pekan ' + (phase === 'apertura' ? i + 1 : i - aperturaRounds + 1)
+          : ' Pekan ' + (i + 1)),
         matches: round.map(function (m, j) {
           var d = new Date(date.getTime() + dayOffsets[(i + j) % dayOffsets.length] * 864e5);
           return { homeId: m[0], awayId: m[1], date: d.toISOString().slice(0, 10), time: times[(i + j) % times.length], played: false, result: null };
@@ -496,6 +637,15 @@
     if (MG.setupContinentalSeason) {
       var contEntries = MG.setupContinentalSeason(state, rng, fixtures) || [];
       contEntries.forEach(function (entry) { fixtures.push(entry); });
+    }
+    if (splitSeason) {
+      var lastLeague = fixtures.filter(function (f) { return f.type === 'liga'; }).pop();
+      var finalDate = lastLeague
+        ? new Date(new Date(lastLeague.date + 'T12:00:00').getTime() + 7 * 864e5)
+        : new Date(state.season + 1, 4, 20);
+      fixtures.push({ type: 'final-liga', round: 1, phase: 'final',
+        label: 'Final Liga ' + MG.leagueNameOf(state) + ' (Juara Apertura vs Juara Clausura)',
+        date: finalDate.toISOString().slice(0, 10), matches: [], generated: false });
     }
     fixtures.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
     state.fixtures = fixtures;
@@ -931,6 +1081,10 @@
       md.generated = true;
       if (MG.continentalRoundLabel) md.label = MG.continentalRoundLabel(state, md.contRound);
     }
+    if (md.type === 'final-liga' && !md.generated) {
+      md.matches = MG.splitSeasonFinalMatches ? MG.splitSeasonFinalMatches(state) : [];
+      md.generated = true;
+    }
     if ((md.type === 'piala' || md.type === 'asean') && !md.generated) {
       var comp = md.type === 'piala' ? state.cup : state.asean;
       var pool;
@@ -977,11 +1131,12 @@
       } : null;
       applyMatchConsequences(state, rng, match, res, isUser);
       if (isUser && MG.managerAfterMatch) MG.managerAfterMatch(state, res, eloBefore);
-      res.type = md.type; res.label = md.label; res.date = match.date || md.date;
+      res.type = md.type; res.label = md.label; res.date = match.date || md.date; res.phase = md.phase || null;
       // Save ramping: hasil AI-vs-AI disimpan versi ringkas (tanpa event/XI).
       if (isUser) state.results.push(res);
       else state.results.push({ homeId: res.homeId, awayId: res.awayId, homeGoals: res.homeGoals,
         awayGoals: res.awayGoals, type: res.type, label: res.label, date: res.date,
+        phase: res.phase || null,
         scorers: res.scorers, assists: res.assists, penalties: res.penalties || null,
         penaltyWinner: res.penaltyWinner || null, stats: res.stats });
       if (match.knockout) winners.push(res.penaltyWinner || (res.homeGoals > res.awayGoals ? match.homeId : match.awayId));
@@ -1051,7 +1206,9 @@
     }
 
     if (md.type === 'kontinental' && MG.continentalAfterRound) MG.continentalAfterRound(state, rng, md);
+    if (md.type === 'final-liga' && MG.splitSeasonAfterFinal) MG.splitSeasonAfterFinal(state, md);
     state.matchdayIndex++;
+    if (MG.splitSeasonTick) MG.splitSeasonTick(state);
     if (md.type === 'kontinental') state._continentalMidweek = true;
     MG.weeklyProcess(state, rng);
     delete state._continentalMidweek;
@@ -1098,17 +1255,26 @@
 
   MG.endSeason = function (state, rng) {
     state.seasonOver = true;
+    // Piala Dunia musim penentuan selalu selesai sebelum ringkasan.
+    if (MG.finishWorldCup) MG.finishWorldCup(state);
     if (MG.finishContinentalBackground) MG.finishContinentalBackground(state, rng);
     var table = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }));
     var pos = table.findIndex(function (t) { return t.id === state.userClubId; }) + 1;
-    var champion = table[0] ? table[0].id : null;
+    var champion = MG.splitSeasonActive && MG.splitSeasonActive(state) && state.splitSeason.champion
+      ? state.splitSeason.champion : table[0] ? table[0].id : null;
     var isID = MG.isIndonesia(state);
     var foreignPyramid = !isID && MG.hasPyramid(state.countryId);
     var promoted = isID && state.division > 1 ? table.slice(0, state.division === 4 ? 1 : 3).map(function (t) { return t.id; })
       : foreignPyramid && state.division === 2 ? MG.promotedFromTable(table, MG.pyramidSpots(state.countryId)) : [];
     var relegated = isID && state.division < 4 ? table.slice(-(state.division === 3 ? 4 : 3)).map(function (t) { return t.id; })
       : foreignPyramid && state.division === 1 ? table.slice(-MG.pyramidSpots(state.countryId)).map(function (t) { return t.id; }) : [];
-    var continentalZone = MG.continentalZone ? MG.continentalZone(state.countryId, state.division === 1 ? pos : 0) : null;
+    // Zona kontinental negara Apertura/Clausura mengikuti antrean juara
+    // turnamen + tabel tahunan, bukan posisi tahunan mentah.
+    var zonePos = pos;
+    if (MG.splitSeasonActive && MG.splitSeasonActive(state) && state.division === 1) {
+      zonePos = MG.splitSeasonRanking(state).indexOf(state.userClubId) + 1;
+    }
+    var continentalZone = MG.continentalZone ? MG.continentalZone(state.countryId, state.division === 1 ? zonePos : 0) : null;
     var continental = !isID && state.division === 1 &&
       (MG.isSouthAmericaCountry && MG.isSouthAmericaCountry(state.countryId) ? !!continentalZone : pos <= 4);
     var targetMet = pos <= state.board.targetPos;
@@ -1123,6 +1289,10 @@
       targetPos: state.board.targetPos, targetMet: targetMet, wageOk: wageOk, youthOk: youthOk,
       youthMinutes: state.youthMinutes, balance: state.balance, relegated: relegated,
       continental: continental, leagueId: state.leagueId || null, countryId: state.countryId || 'ID',
+      aperturaChampion: MG.splitSeasonActive && MG.splitSeasonActive(state) ? state.splitSeason.aperturaChampion : null,
+      clausuraChampion: MG.splitSeasonActive && MG.splitSeasonActive(state) ? state.splitSeason.clausuraChampion : null,
+      worldCupChampion: state.national && state.national.worldCup &&
+        state.national.worldCup.season === state.season ? state.national.worldCup.champion : null,
       topScorer: null
     };
     var scorers = [];
@@ -1161,7 +1331,8 @@
       }
     }
     if (MG.computeContinentalNext) MG.computeContinentalNext(state, rng);
-    if (continentalZone) MG.addNews(state, 'Finis peringkat ' + pos + ': ' + MG.clubData(state.userClubId).name +
+    if (continentalZone) MG.addNews(state, 'Finis peringkat ' + pos + ' tabel tahunan' +
+      (zonePos !== pos ? ' (antrean kualifikasi ' + zonePos + ' sebagai juara turnamen)' : '') + ': ' + MG.clubData(state.userClubId).name +
       ' lolos ke ' + (continentalZone === 'lib' ? 'Copa Libertadores' : 'Copa Sudamericana') + ' musim depan!', 'good');
     else if (continental) MG.addNews(state, 'Finis ' + pos + ' besar: ' + MG.clubData(state.userClubId).name + ' lolos ke kompetisi kontinental musim depan (label kualifikasi).', 'good');
     if (!state.sacked && MG.refreshJobOffers) MG.refreshJobOffers(state, rng, true);
