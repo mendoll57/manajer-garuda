@@ -1,12 +1,12 @@
 // sw.js — service worker Manajer Garuda: cache offline app shell + update flow.
 // Naikkan versi CACHE setiap rilis agar pengguna mendapat toast pembaruan.
-var CACHE = 'manajer-garuda-v3-3';
+var CACHE = 'manajer-garuda-v3-4';
 var ASSETS = [
   '.', 'index.html', 'manifest.webmanifest', 'icon.svg', 'css/style.css',
   'js/utils.js', 'js/data-clubs.js', 'js/data-expansion.js',
   'js/data-indonesia-tiers.js', 'js/data-real.js', 'js/icons.js',
-  'js/generate.js', 'js/engine.js', 'js/state.js', 'js/crud.js',
-  'js/world.js', 'js/live.js', 'js/ui.js', 'js/pwa.js'
+  'js/data-world.js', 'js/generate.js', 'js/engine.js', 'js/state.js', 'js/crud.js',
+  'js/world.js', 'js/live.js', 'js/manager.js', 'js/ui.js', 'js/pwa.js'
 ];
 
 self.addEventListener('install', function (e) {

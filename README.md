@@ -1,4 +1,4 @@
-# Manajer Garuda — Simulasi Manajer Klub Indonesia/ASEAN
+# Manajer Garuda — Simulasi Manajer Klub Indonesia, ASEAN, Asia, Eropa
 
 Game simulasi manajemen klub sepak bola berbasis web (HTML/CSS/JS statis),
 dibangun dari analisis Soccer Manager 2027 (itch.io) + masukan perbaikan:
@@ -10,7 +10,8 @@ Buka `index.html` langsung di browser (HP portrait nyaman, desktop juga).
 Tidak perlu internet, akun, atau instalasi. Save otomatis di `localStorage`
 perangkat; ada tombol ekspor save JSON di Beranda.
 
-Alur: buat karier (nama manajer, kesulitan, pilih klub Super League) → kelola
+Alur: buat karier bertahap (mode → negara → liga → klub, plus nama manajer,
+kesulitan, seed, slot) → kelola
 skuat, taktik, staff, transfer, keuangan → negosiasikan sponsor di dalam game → tekan
 **Main Laga** untuk simulasi matchday berikutnya → baca laporan pertandingan
 (momen menit-per-menit, xG, penjelasan hasil, keuangan laga) → kejar target
@@ -73,6 +74,7 @@ node tests/competition-smoke.js
 node tests/crud-world.js
 node tests/sim-season.js
 node tests/live-match.js
+node tests/manager-modes.js
 ```
 
 Deploy: push ke `main` memicu GitHub Actions → GitHub Pages (aset PWA ikut
@@ -105,6 +107,51 @@ tersalin). Service worker butuh HTTPS atau localhost.
   lama otomatis). Eksekutor terpilih benar-benar menendang/mengirim bola
   mati di engine dan skill-nya menggeser xG peluang tersebut; assist kini
   tercatat ke statistik musim pemain.
+
+## Manajer Garuda V2.2 (data dunia, mode & rating manajer)
+
+- **Onboarding bertahap**: Mode → Negara → Liga → Klub (grid hanya klub liga
+  terpilih, ada pencarian klub/kota dan navigasi kembali). Sponsor tetap
+  tidak muncul di onboarding.
+- **Katalog 18 negara / 20 liga / 331 klub** (`js/data-world.js`): Indonesia
+  (Super League, Championship, Liga Nusantara), Malaysia, Thailand, Vietnam,
+  Singapura, Filipina, Jepang, Korea Selatan, Arab Saudi, Australia, Inggris,
+  Spanyol, Italia, Jerman, Prancis, Belanda, Portugal, Belgia. Nama klub
+  asing adalah snapshot semi-real musim 2025/26 dari pengetahuan publik
+  (Wikipedia/Wikidata sebagai rujukan nama); pemain liga asing **generated**
+  dengan generator nama per negara, bukan pemain asli.
+- **Karier liga asing playable**: musim satu liga penuh (fixture, tabel, piala
+  domestik generik, finansial diskalakan koefisien liga, transfer dalam liga
+  + free agent, target dewan, transisi musim, label kualifikasi kontinental
+  empat besar). Promosi/degradasi hanya di piramida Indonesia; divisi bawah
+  liga asing belum playable. Hanya liga tujuan yang diinstansiasi agar save
+  tetap ramping (liga lain dibuat saat pindah klub).
+- **Badge prosedural**: klub tanpa logo berlisensi bebas (seluruh Liga
+  Nusantara + klub asing) memakai badge perisai SVG buatan game — warna klub,
+  inisial, tahun berdiri — bukan kotak inisial polos. Label "Belum
+  diverifikasi" diganti status data jujur (real/semi-real/generated).
+  Tidak ada scraping Google Images atau database proprietary FIFA/PSSI;
+  rincian lisensi per kelompok logo ada di `CREDITS-DATA.md`.
+- **Rating manajer** (`js/manager.js`): profil persisten 0-100 + grade,
+  reputasi, rekor, win%, poin per laga, trofi, menit pemain muda, disiplin
+  finansial, kepercayaan dewan, riwayat per musim dan log pergerakan rating.
+  Rating berubah tiap laga (hasil vs ekspektasi Elo) dan akhir musim (posisi
+  vs target, trofi, promosi/degradasi, pemecatan). Tampil di Beranda dan menu
+  **Karier** baru.
+- **Tiga mode permainan**: **Sandbox** (tidak bisa dipecat, dana awal 3x dan
+  bisa ditambah bebas, Editor Data tanpa batas), **Normal** (tekanan dewan &
+  pemecatan standar), **Story** (5 bab objektif — Bertahan, Naik Kelas,
+  Pemburu Piala, Juara Liga, Dinasti — dengan event naratif, reward
+  milestone, dan ayunan rating 1,4x). Mode tersimpan di save; save lama
+  dimigrasi ke Normal dengan rating disemai dari riwayat.
+- **Tawaran kerja berbasis rating**: muncul tengah musim dan akhir musim;
+  rating tinggi membuka klub/liga lebih besar dengan gaji & budget transfer
+  lebih baik, rating rendah hanya klub kecil atau tidak ada tawaran.
+  Menerima tawaran benar-benar memindahkan karier (skuat, kalender, dewan,
+  finansial liga tujuan) sambil membawa rating dan riwayat.
+- **Perbaikan bug modal**: tombol "Lanjut"/tutup (X) pada modal laporan
+  pertandingan tidak bisa diklik karena inline `stopPropagation` memblokir
+  handler klik terdelegasi; sudah dihapus dan dikunci regression test.
 
 ## Sistem yang jalan
 
@@ -240,9 +287,10 @@ pekerjaan bertahap:
 |---|---|---|
 | V2 inti (rilis ini) | PWA, CRUD+Editor, multi-slot/migrasi, dunia latar, transfer AI, fog-of-war, responsif | selesai |
 | V2.1 | Live match menit-per-menit (play/pause/speed), highlight modes, heatmap & rating pemain per laga, set-piece taker editor | selesai |
-| V2.2 | Transfer lanjutan: counter-offer dua arah, klausul sell-on/buy-back, deadline day dramatis, agen & loyalitas | 8-12 jam |
-| V2.3 | Akademi U19/U23 sebagai tim terpisah + kompetisi muda, mentoring, latihan per atribut | 10-16 jam |
-| V2.4 | Kalender visual + cuaca/lapangan/travel fatigue per laga, konferensi pers & media | 8-12 jam |
+| V2.2 | Katalog negara/liga/klub, onboarding bertahap, badge prosedural, mode Sandbox/Normal/Story, rating manajer & tawaran kerja | selesai |
+| V2.3 | Transfer lanjutan: counter-offer dua arah, klausul sell-on/buy-back, deadline day dramatis, agen & loyalitas | 8-12 jam |
+| V2.4 | Akademi U19/U23 sebagai tim terpisah + kompetisi muda, mentoring, latihan per atribut | 10-16 jam |
+| V2.5 | Kalender visual + cuaca/lapangan/travel fatigue per laga, konferensi pers & media | 8-12 jam |
 | V3 | Timnas playable (pemanggilan, kualifikasi, turnamen), koefisien liga memengaruhi slot Asia secara nyata | 16-24 jam |
 | V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 

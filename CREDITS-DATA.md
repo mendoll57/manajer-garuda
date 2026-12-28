@@ -105,3 +105,29 @@ Tanggal pengambilan 26 Desember 2026 berarti musim berjalan adalah **2026–27**
 - Logo: https://en.wikipedia.org/wiki/File:Bhayangkara_FC_logo.svg — Non-free / fair use (logo klub).
 - Skuat: https://en.wikipedia.org/wiki/Bhayangkara_Lampung_F.C.#Current_squad — 36 pemain, diambil 26 Des 2026, umur tidak diambil (age:null).
 - Total akhir: 45 logo asli Wikipedia, 1.288 pemain asli, 42/45 klub berskuat asli.
+
+## V2.2 — katalog dunia, badge prosedural, status data
+
+- **Nama klub/liga asing** (`js/data-world.js`): snapshot semi-real musim
+  2025/26 untuk divisi teratas Malaysia, Thailand, Vietnam, Singapura,
+  Filipina, Jepang, Korea Selatan, Arab Saudi, Australia, Inggris, Spanyol,
+  Italia, Jerman, Prancis, Belanda, Portugal, dan Belgia (271 entri klub
+  asing; total katalog 18 negara / 20 liga / 331 klub termasuk Indonesia).
+  Nama/kota/stadion/warna/tahun berdiri adalah fakta publik yang dirujuk dari
+  pengetahuan umum/Wikipedia; komposisi liga dapat berubah dan belum
+  diverifikasi satu per satu terhadap sumber resmi musim berjalan.
+- **Logo asing & Liga Nusantara**: logo klub pada umumnya non-free, jadi
+  TIDAK diunduh. Seluruh klub asing dan Liga Nusantara memakai badge perisai
+  SVG prosedural buatan game (warna klub, inisial, tahun berdiri bila
+  diketahui) dengan `logoType: 'procedural'`. Tidak ada scraping Google
+  Images dan tidak ada scraping database proprietary FIFA/PSSI.
+- **Logo Indonesia tier 1/2 + sebagian ASEAN**: file existing di
+  `assets/logos/` dipertahankan apa adanya dengan catatan fair-use di atas;
+  bila file gagal dimuat, UI jatuh ke badge prosedural.
+- **Pemain liga asing**: generated oleh generator nama per negara
+  (`MG.NAME_POOLS`), diberi label data generated — bukan pemain asli dan
+  tidak diklaim sebagai database FIFA. Pemain asli hanya pada data existing
+  yang memang bersumber untuk klubnya.
+- **Status data per klub**: `real` (tier 1/2 Indonesia existing),
+  `semi-real` (nama klub asing & Liga Nusantara, meta dikurasi/diturunkan),
+  ditampilkan jujur di pemilih klub menggantikan label "Belum diverifikasi".
