@@ -17,7 +17,7 @@
 
   MG.allClubData = function () {
     var map = {};
-    MG.CLUBS_L1.concat(MG.CLUBS_L2).concat(MG.CLUBS_L3 || []).concat(MG.CLUBS_ASEAN).forEach(function (c) { map[c.id] = c; });
+    MG.CLUBS_L1.concat(MG.CLUBS_L2).concat(MG.CLUBS_L3 || []).concat(MG.CLUBS_L4 || []).concat(MG.CLUBS_ASEAN).forEach(function (c) { map[c.id] = c; });
     return map;
   };
 
