@@ -503,3 +503,26 @@ details summary{font-size:16px;line-height:1.4}
 .academy-tabs .btn{flex:1 1 140px}
 .training-card .meter,.mentor-card select{max-width:100%}
 tr.user-row td{background:var(--surface2);font-weight:700}
+
+/* V2.5.1: Transfer lanjutan — negosiasi, klausul, deadline day.
+   Semua teks >=16px; baris/tombol membungkus agar tidak menimpa teks. */
+.transfer-window{border-color:var(--accent2)}
+.transfer-window.deadline{border-color:var(--danger)}
+.negotiation-card{border-color:var(--accent2);overflow-wrap:anywhere}
+.negotiation-card h3{margin-top:0;overflow-wrap:anywhere}
+.negotiation-actions{display:flex;flex-wrap:wrap;gap:8px}
+.negotiation-actions .btn{flex:1 1 180px;width:auto}
+.negotiation-counter{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.negotiation-counter input{flex:1 1 200px;min-width:0}
+.negotiation-counter .btn{flex:1 1 160px;width:auto}
+.clause-row{align-items:flex-start;flex-wrap:wrap}
+.clause-row .grow{flex:1 1 260px;min-width:0;overflow-wrap:anywhere}
+.clause-row .btn{flex:1 1 180px;width:auto}
+.agent-card{overflow-wrap:anywhere}
+@media(max-width:560px){
+  .negotiation-actions .btn,.negotiation-counter .btn,.clause-row .btn{flex-basis:100%}
+}
+@media(min-width:900px){
+  /* Lompatan scroll (scouting/pasar) tidak masuk ke bawah nav desktop. */
+  .card,.card h2{scroll-margin-top:176px}
+}
