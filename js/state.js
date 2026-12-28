@@ -28,6 +28,12 @@
     return [];
   };
   MG.divisionName = function (division) { return ({1:'Super League',2:'Championship',3:'Liga Nusantara'})[division] || 'Kompetisi'; };
+  MG.clubDivision = function (clubId) {
+    if (MG.CLUBS_L1.some(function (club) { return club.id === clubId; })) return 1;
+    if (MG.CLUBS_L2.some(function (club) { return club.id === clubId; })) return 2;
+    if ((MG.CLUBS_L3 || []).some(function (club) { return club.id === clubId; })) return 3;
+    return 1;
+  };
 
   // Buat karier baru. Sponsor dinegosiasikan setelah karier berjalan.
   MG.newCareer = function (opts) {
@@ -35,7 +41,7 @@
     var state = {
       version: 1, seed: rng.s, nextId: 1,
       manager: opts.manager || 'Bos', difficulty: opts.difficulty || 'normal',
-      userClubId: opts.clubId, season: 2026, division: (MG.allClubData()[opts.clubId] || {}).tier || 1,
+      userClubId: opts.clubId, season: 2026, division: MG.clubDivision(opts.clubId),
       matchdayIndex: 0, balance: 0, confidence: 70, warnings: 0, failedSeasons: 0,
       clubs: {}, leagueIds: [], fixtures: [], results: [], cup: null, asean: null,
       staff: null, staffMarket: [], freeAgents: [], news: [], history: [], retiredPlayers: [], awards: [],
@@ -81,7 +87,7 @@
     var expected = sorted.findIndex(function (c) { return c.id === opts.clubId; }) + 1;
     var wageBill = MG.monthlyWageBill(state, opts.clubId);
     state.board = {
-      targetPos: clamp(expected + (state.difficulty === 'mudah' ? 2 : state.difficulty === 'sulit' ? -1 : 0), 1, Math.max(1, state.leagueIds.length - 1)),
+      targetPos: state.division > 1 ? 3 : clamp(expected + (state.difficulty === 'mudah' ? 2 : state.difficulty === 'sulit' ? -1 : 0), 1, Math.max(1, state.leagueIds.length - 1)),
       wageBudget: Math.round(wageBill * 1.25),
       youthTarget: 900 // menit pemain U-21 semusim
     };
@@ -572,13 +578,14 @@
     var table = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }));
     var pos = table.findIndex(function (t) { return t.id === state.userClubId; }) + 1;
     var champion = table[0] ? table[0].id : null;
-    var relegated = table.slice(-3).map(function (t) { return t.id; });
+    var promoted = state.division > 1 ? table.slice(0, 3).map(function (t) { return t.id; }) : [];
+    var relegated = state.division < 3 ? table.slice(-3).map(function (t) { return t.id; }) : [];
     var targetMet = pos <= state.board.targetPos;
     var wageOk = MG.monthlyWageBill(state, state.userClubId) <= state.board.wageBudget * 1.1;
     var youthOk = state.youthMinutes >= state.board.youthTarget;
     var summary = {
       season: state.season, division: state.division, position: pos, champion: champion,
-      cupWinner: state.cup.winner, aseanWinner: state.asean.winner,
+      cupWinner: state.cup.winner, aseanWinner: state.asean.winner, promoted: promoted,
       targetPos: state.board.targetPos, targetMet: targetMet, wageOk: wageOk, youthOk: youthOk,
       youthMinutes: state.youthMinutes, balance: state.balance, relegated: relegated,
       topScorer: null
