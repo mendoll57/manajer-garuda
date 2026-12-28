@@ -1073,3 +1073,43 @@ textarea{font-size:16px;border-radius:var(--ctl-radius)}
 .pitch-player select{height:auto;min-height:32px;padding:4px 18px 4px 2px;background-position:right 2px center}
 .valrect{flex-wrap:wrap}
 .valrect b{flex:1 1 auto;min-width:0}
+
+/* ---- V2.9.2: heatmap peta panas visual + taktik tanpa drag ---- */
+/* Heatmap: gradasi warna halus (blob SVG diburamkan) di atas lapangan,
+   tanpa angka per kotak. Legenda skala Sedikit -> Banyak. */
+.heatmap-pitch{position:relative;isolation:isolate;overflow:hidden;
+  width:min(520px,100%);margin:8px auto 0;aspect-ratio:4/4.6;max-height:560px;
+  border:2px solid rgba(255,255,255,.5);border-radius:14px;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 12.5%,transparent 12.5% 25%),
+    linear-gradient(180deg,#176b3b,#0f572f)}
+.heatmap-pitch svg{position:absolute;inset:0;width:100%;height:100%}
+.heatmap-pitch .pitch-mark{z-index:1}
+.heatmap-pitch .pitch-halfway{left:0;right:0;top:50%;border:0;border-top:1px solid rgba(255,255,255,.55)}
+.heatmap-pitch .pitch-center{width:96px;height:96px;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%)}
+.heatmap-dir{position:absolute;left:50%;transform:translateX(-50%);z-index:2;
+  font-size:11px;font-weight:700;letter-spacing:.04em;color:rgba(255,255,255,.85);
+  background:rgba(9,25,17,.55);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.heatmap-dir-top{top:6px}
+.heatmap-dir-bottom{bottom:6px}
+.heatmap-legend{display:flex;align-items:center;gap:8px;width:min(520px,100%);
+  margin:8px auto 0;font-size:12px;color:var(--muted)}
+.heatmap-scale{flex:1;height:10px;border-radius:999px;border:1px solid var(--line);
+  background:linear-gradient(90deg,rgba(250,204,21,.25),#facc15,#f97316,#dc2626)}
+/* Kartu pemain di pitch kini statis (bukan tombol, tidak bisa diseret);
+   pemilihan pemain dan posisi slot lewat dropdown di bawah pitch. */
+.pitch-card{display:flex;flex-direction:column;align-items:center;gap:1px;
+  width:100%;min-height:46px;padding:4px 3px;border-radius:10px;
+  background:rgba(9,25,17,.9);border:1px solid rgba(255,255,255,.45);color:#fff}
+.bench-chip{cursor:default;touch-action:manipulation}
+.lineup-cell{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lineup-cell select{width:100%}
+.lineup-pos-label{margin:2px 0 0;font-size:11px;color:var(--muted)}
+.lineup-note{display:block;color:var(--warn);line-height:1.35}
+@media(orientation:landscape) and (max-height:520px){
+  .heatmap-pitch{width:min(420px,100%);aspect-ratio:4/3.6;max-height:380px}
+}
+@media(max-width:360px){
+  .pitch-player{width:54px;max-width:54px}
+  .pitch-player-name{font-size:10.5px}
+  .pitch-fit{font-size:10px}
+}
