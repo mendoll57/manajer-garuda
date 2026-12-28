@@ -202,3 +202,15 @@ atau PSSI.
   klub nyata.
 - Save kini disimpan di IndexedDB perangkat; save lama dari
   localStorage dimigrasi otomatis. Tidak ada data yang dikirim ke server.
+
+## V2.5.0 — Akademi U19/U23 dan latihan per atribut (28 Des 2026)
+
+- Pemain intake akademi adalah pemain **generated** dengan nama lokal
+  dari pool nama negara klub yang sudah ada di game; bukan data pemain
+  asli dan tidak memakai sumber data eksternal baru.
+- Pemain existing (asli maupun generated berlabel) yang dipetakan ke
+  U19/U23 tetap memakai data asalnya; status akademi, statistik muda,
+  mentoring, dan progres latihan adalah model game.
+- Rating, potensial, gaji muda, dan hasil kompetisi muda adalah
+  kalibrasi game yang diskalakan dari kekuatan klub, fasilitas, staf,
+  dan `financeScale` liga, bukan data akademi klub nyata.

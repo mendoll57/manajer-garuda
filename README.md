@@ -323,6 +323,48 @@ tersalin). Service worker butuh HTTPS atau localhost.
   `tests/v243.js` (kontrak expiring/extend/muncul lagi, guard CSS
   anti-overlap).
 
+## Manajer Garuda V2.5.0 (Fase B: Akademi U19/U23 + latihan per atribut)
+
+- **Akademi nyata** (menu Akademi): skuad U19 dan U23 terpisah dari tim
+  utama. Pemain muda existing dipetakan masuk, intake tahunan usia
+  15-18 tahun dengan nama lokal negara klub; kualitas intake dipengaruhi
+  level fasilitas akademi, rating Direktur Akademi, dan sponsor akademi.
+  Potensial terungkap bertahap (rentang sampai cukup dikenal). Promosi ke
+  tim utama, turunkan kembali (usia <=23), lepas ke bebas transfer,
+  pinjamkan keluar semusim, dan perpanjang kontrak akademi langsung dari
+  daftar/modal. Gaji muda diskalakan divisi dan jauh di bawah wage bill
+  tim utama; biaya akademi tampil di proyeksi Keuangan dan arus kas.
+- **Kompetisi muda**: U19 dan U23 main tiap pekan melawan akademi klub
+  lain di liga yang sama (simulasi latar deterministik), lengkap dengan
+  klasemen, hasil terakhir, top scorer muda, dan statistik per pemain
+  (main/gol/assist/menit/rating). Menit muda mempercepat perkembangan;
+  berita hasil besar/hattrick masuk kategori Berita "Akademi".
+- **Mentoring**: pemain senior (26+ tahun atau rating 76+, maks 2 mentee)
+  membimbing pemain akademi/muda dari modal Detail Pemain; mentor bahagia
+  mempercepat latihan dan menjaga moral, mentor tidak bahagia/dijual
+  menghilangkan bonusnya.
+- **Latihan per atribut**: fokus individu (seimbang, finishing, passing,
+  bertahan, fisik, teknik, mental, kiper) + intensitas ringan/normal/berat
+  untuk tim utama dan akademi, dengan progres terlihat per pemain dan
+  berita saat atribut naik. Intensitas berat lebih cepat tetapi menguras
+  kebugaran dan menaikkan risiko cedera latihan. Cap potensial tetap
+  keras; simulasi semusim membuktikan laju wajar (rata-rata pemain muda
+  naik sekitar 1-2,5 rating tergantung intensitas).
+- **Transisi musim**: pemain akademi menua, lulus U19->U23, lulusan U23
+  yang layak naik tim utama dan yang tidak jadi bebas transfer (dengan
+  berita), pinjaman akademi kembali, intake baru masuk. Save lama
+  disemai akademi dari pemain muda existing + intake awal tanpa
+  menghilangkan pemain siapa pun.
+- **Integrasi**: strip perhatian Beranda untuk intake baru, pemain siap
+  promosi, dan kontrak akademi akan habis; sponsor akademi aktif memberi
+  bonus kualitas intake, latihan akademi lebih cepat, dan subsidi 50%
+  biaya operasional akademi secara transparan.
+- Cache-bust `20261228-13`, cache SW `manajer-garuda-v3-10`, modul baru
+  `js/academy.js`, test baru `tests/v250.js` (intake, promosi/turun/
+  lepas/pinjam keluar, kompetisi muda semusim, mentoring, latihan +
+  risiko intensitas, transisi musim, migrasi save lama, ekonomi
+  representatif, guard UI/cache).
+
 ## Sistem yang jalan
 
 - **Piramida karier Indonesia (branch ekspansi)**: karier dapat dimulai dari 18 klub Super League, 18 Championship, atau 24 peserta Liga Nusantara 2026/27. Tiap tier punya kalender dan skuad AI. Tiga klub promosi/degradasi saat musim berganti; untuk divisi tetangga yang tidak sedang dimainkan, slot pergerakan ditentukan dari kekuatan klub. Sejak V2.4.1 Liga 4 playable pool penuh (59 klub, 4 grup regional); snapshot historis Jatim/Jateng 2025/26 tetap disimpan sebagai arsip.
@@ -462,7 +504,7 @@ pekerjaan bertahap:
 | V2.4 | Liga 4 Indonesia playable, UI/UX redesign (nav 5 tab, perhatian, tokens), Berita inbox berkategori, scouting klub/liga/negara/region/dunia | selesai |
 | V2.4.2 (Fase A) | UI min 16px/anti-overflow, IndexedDB save, rebalance ekonomi, slot komersial multi-slot, dewan adil | selesai |
 | V2.4.3 (Fase A.1) | Hotfix kontrak akan habis + UI anti-overlap (badge inline, toast tepi, modal sticky) | selesai |
-| V2.5.0 (Fase B) | Akademi U19/U23 + kompetisi muda, mentoring, latihan per atribut | berikutnya |
+| V2.5.0 (Fase B) | Akademi U19/U23 + kompetisi muda, mentoring, latihan per atribut | selesai |
 | V2.5.1 (Fase C) | Transfer lanjutan: counter-offer, sell-on/buy-back, cicilan, agen, deadline day | bertahap |
 | V2.5.2 (Fase D) | Liga Amerika Selatan playable (Brasil & Argentina minimal), region scout terisi | bertahap |
 | V2.5.3 (Fase E) | Timnas Indonesia playable: pemanggilan, kualifikasi, turnamen ASEAN/AFC | bertahap |
