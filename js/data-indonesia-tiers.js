@@ -50,9 +50,25 @@
     });
   });
 
+  // Liga 4 disimpan sebagai arsip peserta per musim dan wilayah. Jangan gabungkan
+  // kedua wilayah menjadi satu liga atau gunakan snapshot ini sebagai peserta 2026/27.
+  MG.INDONESIA_L4_GROUPS = ['JATIM','JATENG'].map(function (region) {
+    var clubs = MG.CLUBS_L4.filter(function (club) { return club.region === region && club.season === '2025-26'; });
+    return {
+      id:'idn-l4-2025-26-' + region.toLowerCase(), season:'2025-26', tier:4,
+      region:region, name:region === 'JATIM' ? 'Liga 4 Jawa Timur' : 'Liga 4 Jawa Tengah',
+      clubIds:clubs.map(function (club) { return club.id; }),
+      source:clubs[0] ? clubs[0].source : null,
+      sourceUrl:clubs[0] ? clubs[0].sourceUrl : null,
+      verificationStatus:'historical-regional-snapshot'
+    };
+  });
+
   MG.INDONESIA_TIER_IMPORT_STATUS = {
     season:'2026-27',
     tier3:{ expected:24, imported:MG.CLUBS_L3.length, source:'Regulasi Liga Nusantara 2026/27 Pasal 6', complete:true },
-    tier4:{ expected:null, imported:MG.CLUBS_L4.length, source:'Asprov PSSI Jawa Timur dan Jawa Tengah 2025/26', complete:false, note:'Snapshot dua provinsi; bukan daftar nasional dan bukan musim 2026/27.' }
+    tier4:{ expected:95, imported:MG.CLUBS_L4.length, source:'Asprov PSSI Jawa Timur dan Jawa Tengah 2025/26', complete:false,
+      regions:{ JATIM:{expected:69, imported:MG.INDONESIA_L4_GROUPS[0].clubIds.length}, JATENG:{expected:26, imported:MG.INDONESIA_L4_GROUPS[1].clubIds.length} },
+      note:'Arsip historis dua provinsi untuk musim 2025/26; bukan daftar nasional dan bukan peserta musim 2026/27.' }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
