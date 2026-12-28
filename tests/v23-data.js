@@ -44,7 +44,7 @@ test('bendera: 18 negara punya file flag + flagImg di onboarding', () => {
 
 test('logo asli: cakupan file logo katalog tinggi, fallback prosedural hanya onerror', () => {
   const clubs = MG.catalogClubs();
-  assert.equal(clubs.length, 520, 'katalog 488 V2.3 + 32 Liga 4 V2.4');
+  assert.equal(clubs.length, 547, 'katalog 488 V2.3 + 59 Liga 4 V2.4.1');
   let have = 0; const missing = [];
   for (const c of clubs) {
     const f = path.join(root, 'assets/logos', c.id + '.png');
@@ -52,7 +52,7 @@ test('logo asli: cakupan file logo katalog tinggi, fallback prosedural hanya one
     else missing.push(c.id);
   }
   console.log('   logo asli:', have, '/', clubs.length, 'kurang:', missing.slice(0, 12).join(','));
-  assert.ok(have >= 500, 'minimal 500/520 logo asli, dapat ' + have);
+  assert.ok(have >= 515, 'minimal 515/547 logo asli, dapat ' + have);
   for (const id of ['en-arsenal', 'es-real-madrid', 'persija', 'en-coventry-city']) {
     assert.ok(fs.existsSync(path.join(root, 'assets/logos', id + '.png')), 'logo ' + id);
   }

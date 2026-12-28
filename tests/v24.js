@@ -1,5 +1,5 @@
 'use strict';
-// Tes V2.4: Liga 4 Indonesia (32 klub 2 grup + promosi), UI nav 5 tab,
+// Tes V2.4/V2.4.1: Liga 4 Indonesia (59 klub 4 grup + promosi), UI nav 5 tab,
 // Berita inbox v2 (kategori/unread/filter/migrasi), scouting scope
 // klub/liga/negara/region/dunia + filter + laporan/shortlist.
 // Jalankan: node tests/v24.js
@@ -29,17 +29,21 @@ const root = path.join(__dirname, '..');
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 
-test('Liga 4: katalog 32 klub, 2 grup regional, Indonesia 4 liga', () => {
+test('Liga 4: katalog 59 klub, 4 grup regional, Indonesia 4 liga', () => {
   const leagues = MG.leaguesInCountry('ID');
   assert.equal(leagues.length, 4, 'Indonesia 4 liga');
   assert.equal(leagues[3].id, 'id-liga4');
   const clubs = MG.clubsInLeague('id-liga4');
-  assert.equal(clubs.length, 32, 'Liga 4 32 klub');
-  assert.equal(MG.liga4GroupIds('barat').length, 16);
-  assert.equal(MG.liga4GroupIds('timur').length, 16);
+  assert.equal(clubs.length, 59, 'Liga 4 59 klub (pool fase nasional penuh)');
+  assert.equal(MG.liga4GroupIds('a').length, 16, 'Grup A Sumatra & Banten');
+  assert.equal(MG.liga4GroupIds('b').length, 17, 'Grup B Jawa');
+  assert.equal(MG.liga4GroupIds('c').length, 14, 'Grup C Kalimantan & Sulawesi');
+  assert.equal(MG.liga4GroupIds('d').length, 12, 'Grup D Bali/NT, Papua & Maluku');
+  assert.ok(clubs.some(c => c.id === 'idn-l4-ps-mojokerto-putra'), 'PS Mojokerto Putra playable');
+  assert.ok(clubs.some(c => c.province === 'Maluku'), 'Maluku terwakili');
   for (const c of clubs) {
     assert.equal(c.tier, 4);
-    assert.ok(c.group === 'barat' || c.group === 'timur', c.name + ' punya grup');
+    assert.ok(['a','b','c','d'].includes(c.group), c.name + ' punya grup');
     assert.ok(c.strength >= 48 && c.strength <= 68, c.name + ' kekuatan tier-4');
   }
   let logos = 0;
@@ -47,28 +51,32 @@ test('Liga 4: katalog 32 klub, 2 grup regional, Indonesia 4 liga', () => {
     const f = path.join(root, 'assets/logos', c.id + '.png');
     if (fs.existsSync(f) && fs.statSync(f).size > 400) logos++;
   }
-  console.log('   logo asli Liga 4:', logos, '/ 32');
-  assert.ok(logos >= 16, 'minimal separuh logo asli Liga 4, dapat ' + logos);
+  console.log('   logo asli Liga 4:', logos, '/ 59');
+  assert.ok(logos >= 35, 'logo asli Liga 4 mayoritas, dapat ' + logos);
   const squads = (MG.REAL_SQUADS_BY_LEAGUE || {})['id-liga4'] || {};
   const realClubs = Object.keys(squads).filter(id => squads[id].length >= 15);
   console.log('   skuad asli Liga 4:', realClubs.length, 'klub');
   assert.ok(realClubs.length >= 5, 'skuad asli Liga 4 tersedia');
 });
 
-test('Liga 4: karier bisa dimulai, grup 16 klub, finansial kecil', () => {
+test('Liga 4: karier bisa dimulai (termasuk PS Mojokerto Putra), finansial kecil', () => {
   const club = MG.clubsInLeague('id-liga4')[0];
   const st = MG.newCareer({ manager: 'Bos', clubId: club.id, seed: 4242 });
   assert.equal(st.division, 4);
   assert.equal(st.leagueId, 'id-liga4');
-  assert.equal(st.leagueIds.length, 16, 'leagueIds = grup user');
+  assert.equal(st.leagueIds.length, MG.liga4GroupIds(st.liga4Group).length, 'leagueIds = grup user');
   assert.ok(st.leagueIds.includes(club.id));
-  assert.equal(st.divisionPools[4].length, 32);
+  assert.equal(st.divisionPools[4].length, 59);
   assert.equal(st.board.targetPos, 2, 'target 2 besar grup');
   assert.ok(st.balance < 8e9, 'dana Liga 4 kecil: ' + st.balance);
+  const psmp = MG.newCareer({ manager: 'Bos', clubId: 'idn-l4-ps-mojokerto-putra', seed: 4242 });
+  assert.equal(psmp.division, 4);
+  assert.equal(psmp.liga4Group, 'b', 'PSMP di Grup B Jawa');
+  assert.equal(psmp.leagueIds.length, 17);
   assert.ok(st.fixtures.length >= 30, 'kalender grup jalan');
   // Save ramping: user tier-1 tidak menginstansiasi skuad Liga 4.
   const st1 = MG.newCareer({ manager: 'Bos', clubId: 'persija', seed: 4242 });
-  assert.equal(st1.divisionPools[4].length, 32);
+  assert.equal(st1.divisionPools[4].length, 59);
   const l4Inst = Object.keys(st1.clubs).filter(id => id.startsWith('idn-l4-'));
   assert.equal(l4Inst.length, 0, 'Liga 4 latar ringkas untuk user tier-1');
 });
@@ -91,7 +99,7 @@ test('Liga 4: promosi 4 spot ke Nusantara + degradasi Nusantara ke Liga 4', () =
   assert.equal(st.leagueId, 'id-nusantara');
   assert.ok(st.leagueIds.includes(club.id));
   assert.equal(st.divisionPools[3].length, pool3Before.length, 'pool Nusantara tetap');
-  assert.equal(st.divisionPools[4].length, 32, 'pool Liga 4 tetap 32');
+  assert.equal(st.divisionPools[4].length, 59, 'pool Liga 4 tetap 59');
   const overlap = st.divisionPools[3].filter(id => st.divisionPools[4].includes(id));
   assert.equal(overlap.length, 0, 'tidak ada klub dobel antar tier');
 });
@@ -146,7 +154,7 @@ test('Berita: migrasi save lama (kind -> cat, read=true)', () => {
   assert.ok(migrated.news[0].title.length > 0);
   assert.deepEqual(migrated.shortlist, []);
   assert.equal(migrated.scouting[0].scope, 'club');
-  assert.ok(migrated.divisionPools[4].length === 32, 'pool Liga 4 ditambah ke save lama');
+  assert.ok(migrated.divisionPools[4].length === 59, 'pool Liga 4 diperluas ke 59 di save lama');
 });
 
 test('Scout scope: klub/liga/negara/region/dunia + biaya/durasi naik', () => {
