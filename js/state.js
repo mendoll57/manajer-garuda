@@ -163,16 +163,20 @@
   // Efek staff yang nyata, dihitung di satu tempat.
   MG.staffEffects = function (state) {
     var s = state.staff;
+    var commercialSkill = s.commercial.skills || {};
+    var commercialRating = clamp(Math.round(s.commercial.rating * 0.45 + (commercialSkill.sponsorshipSales || s.commercial.rating) * 0.25 + (commercialSkill.marketing || s.commercial.rating) * 0.15 + (commercialSkill.fanEngagement || s.commercial.rating) * 0.1 + (s.commercial.reputation || s.commercial.rating) * 0.05), 35, 98);
+    var coachSkill = s.headcoach.skills || {};
+    var coachingRating = clamp(Math.round(s.headcoach.rating * 0.55 + (coachSkill.youthDevelopment || s.headcoach.rating) * 0.2 + (coachSkill.technicalCoaching || s.headcoach.rating) * 0.15 + (s.headcoach.reputation || s.headcoach.rating) * 0.1), 35, 98);
     return {
-      commercial: s.commercial.rating, // sponsor/tiket/merch
+      commercial: commercialRating, // sponsor/tiket/merch
       coach: s.headcoach.rating, assistant: s.assistant.rating,
       gk: s.gkcoach.rating, fitness: s.fitness.rating, physio: s.physio.rating,
       scout: s.scout.rating, academy: s.academy.rating,
       analyst: s.analyst.rating, ops: s.ops.rating,
-      sponsorMult: 0.8 + s.commercial.rating / 250,
-      occupancyBonus: (s.commercial.rating - 55) * 0.0018,
-      merchMult: 0.7 + s.commercial.rating / 160,
-      devMult: 0.65 + s.headcoach.rating / 130 + s.assistant.rating / 400 + state.facilities.training * 0.06,
+      sponsorMult: 0.8 + commercialRating / 250,
+      occupancyBonus: (commercialRating - 55) * 0.0018,
+      merchMult: 0.7 + commercialRating / 160,
+      devMult: 0.65 + coachingRating / 130 + s.assistant.rating / 400 + state.facilities.training * 0.06,
       gkDevMult: 0.7 + s.gkcoach.rating / 140,
       injuryRisk: clamp(1.25 - s.physio.rating / 160 - state.facilities.medical * 0.05, 0.45, 1.3),
       recoveryBonus: s.physio.rating >= 75 ? 1 : 0,
@@ -330,8 +334,17 @@
       else if (p.age <= 27 && p.rating < p.potential) devChance = 0.035 * fx.devMult;
       if (state.trainingFocus === 'pemuda' && p.age <= 21) devChance *= 1.7;
       if (p.pos === 'GK') devChance *= fx.gkDevMult / Math.max(fx.devMult, 0.1);
-      if (rng.chance(devChance)) { p.rating++; p.value = MG.valueFor(p); if (p.age <= 21) MG.addNews(state, p.name + ' berkembang di latihan, rating naik jadi ' + p.rating + '.', 'good'); }
-      if (p.age >= 32 && rng.chance(0.05)) { p.rating = Math.max(50, p.rating - 1); p.value = MG.valueFor(p); }
+      if (rng.chance(devChance)) {
+        p.rating++; p.value = MG.valueFor(p);
+        var attrKeys = Object.keys(p.attributes || {});
+        for (var ai = 0; ai < Math.min(2, attrKeys.length); ai++) { var ak = rng.pick(attrKeys); p.attributes[ak] = clamp((p.attributes[ak] || p.rating) + 1, 1, 99); }
+        if (p.age <= 21) MG.addNews(state, p.name + ' berkembang di latihan, rating naik jadi ' + p.rating + '.', 'good');
+      }
+      if (p.age >= 32 && rng.chance(0.05)) {
+        p.rating = Math.max(50, p.rating - 1); p.value = MG.valueFor(p);
+        var declining = Object.keys(p.attributes || {});
+        if (declining.length) { var dk = rng.pick(declining); p.attributes[dk] = Math.max(1, p.attributes[dk] - 1); }
+      }
       p.morale = clamp(p.morale + (fx.assistant - 60) * 0.01, 5, 99);
     });
     // AI: pemulihan sederhana.
