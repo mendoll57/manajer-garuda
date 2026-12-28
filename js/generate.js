@@ -79,6 +79,8 @@
         var pot = clamp(rating + (age <= 21 ? rng.int(4, 12) : age <= 25 ? rng.int(1, 6) : rng.int(0, 2)), rating, 87);
         var p = MG.makePlayer(rng, { id: nextId('p'), name: rp.name, pos: rp.pos, role: 'squad', strength: club.strength, homegrown: !foreign });
         p.age = age; p.rating = rating; p.potential = pot; p.nat = rp.nat || 'IDN';
+        Object.keys(p.attributes || {}).forEach(function (key) { p.attributes[key] = Math.round(clamp(rng.gauss(rating, 9), 25, 96)); });
+        p.positionFamiliarity = p.positionFamiliarity || {}; p.positionFamiliarity[rp.pos] = 100;
         p.number = rp.number || null; p.real = true;
         p.wage = MG.wageFor(rating, age); p.value = MG.valueFor(p);
         p.contract = rng.int(1, 4);
