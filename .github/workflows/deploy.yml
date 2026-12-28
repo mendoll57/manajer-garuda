@@ -34,6 +34,10 @@ jobs:
           # Packed as zip because web upload cannot take 531 files at once;
           # extracted here so production serves them as normal static files.
           unzip -o -q v23-assets.zip -d _site/
+          # V2.4 asset pack: Liga 4 logos + real-squad data.
+          unzip -o -q v24-assets.zip -d _site/
+          test -f _site/js/data-liga4.js
+          test -f _site/data/players/id-liga4.js
           test -f _site/assets/logos/en-arsenal.png
           test -f _site/data/players/en-premier.js
           touch _site/.nojekyll
