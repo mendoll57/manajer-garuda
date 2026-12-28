@@ -818,6 +818,51 @@ diselesaikan di fase ini (setelah V2.6.1 UX mobile).
   model game.
 
 
+## Manajer Garuda V2.6.3 (Redesign Total Hybrid + Perbaikan Scroll)
+
+Permintaan user 2026-12-28: "redesign total laagi bro yang
+cocok/sesuai intinya ga berat atau bisa hybrid mode landscape maupun
+potrait", perbaiki error klik tombol setelah scroll ke bawah yang
+auto kembali ke atas, dan "teks ga harus 16px gapapa yang peting ga
+auto zoom".
+
+- **Perbaikan scroll-jump**: akar masalahnya `render()` selalu
+  `window.scrollTo(0,0)`. Sekarang posisi scroll dipertahankan pada
+  aksi di layar yang sama — dijangkar ke elemen/kartu yang diklik
+  agar tidak melompat bila tinggi konten berubah — termasuk
+  buka/tutup modal/sheet dan scroll di dalam modal. Reset ke atas
+  hanya saat benar-benar pindah menu, ganti langkah onboarding, atau
+  mulai karier/laga.
+- **Aturan teks baru**: aturan min 16px dicabut user. Teks pendukung,
+  label, badge, dan tabel kini 11–15px yang tetap terbaca (isi 15px,
+  pendukung 13px, tabel 13.5px, label nav 11px) ala game manajer
+  padat. Syarat yang tidak berubah: **tidak auto-zoom** — kunci
+  viewport + `touch-action:manipulation` V2.6.1 tetap berlaku dan
+  semua kolom isian input/select/textarea tetap 16px (pemicu zoom
+  fokus Safari), diaudit per kontrol.
+- **Hybrid portrait/landscape, ringan**: portrait HP nav bawah
+  **satu baris ramping** 6 tab (sebelumnya grid 3×2 ~103px, kini
+  ~60px + safe-area) dengan badge Berita di ikon; landscape HP
+  berubah jadi rel ikon samping 66px + konten dua kolom dan pitch
+  taktik memanfaatkan lebar; desktop/tablet lebar rel navigasi
+  samping penuh 206px tergrup + konten dua kolom (kartu pitch/live
+  membentang penuh). Tanpa aset gambar/font baru, tanpa blur/animasi
+  berat; transisi orientasi tidak mengubah state/posisi.
+- Semua layar ikut lapisan redesign: onboarding, Beranda, Skuat,
+  Taktik/pitch, Transfer, Keuangan, Kompetisi (termasuk
+  Apertura/Clausura/Libertadores), Berita, Akademi, Timnas, Karier,
+  Editor, modal/sheet, live match, laporan laga. Gameplay dan save
+  lama tidak berubah.
+- Cache-bust `20261228-22`, cache SW `manajer-garuda-v3-19`, test
+  baru `tests/v263.js` (guard scroll/anti-zoom/nav portrait/rel
+  landscape+desktop/tipografi) + audit DOM portrait 320/360/390 dan
+  landscape 844×390/1024×768/1280 (overflow/overlap/teks terpotong,
+  font form ≥16px, bukti scroll dipertahankan vs reset pindah menu).
+  Guard font lama dilonggarkan ke lantai keterbacaan 10px sesuai
+  aturan baru user. Gap jujur: perilaku zoom Safari asli tetap tidak
+  bisa diuji headless; yang terverifikasi meta/CSS/computed style
+  penyebabnya, dan pinch-zoom manual tetap terkunci seperti V2.6.1.
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -872,6 +917,7 @@ pekerjaan bertahap:
 | V2.6.0 | Copa Libertadores + Sudamericana playable (grup, playoff peringkat 3, knockout dua leg, final netral, kualifikasi posisi liga) | selesai |
 | V2.6.1 | UX mobile & anti-zoom Safari: viewport dikunci, touch-action manipulation, kolom form 16px, nav bawah ramping 136px→~102px | selesai |
 | V2.6.2 | Piala Dunia dimainkan (32 tim adaptasi, grup + knockout, dunia latar bila tidak lolos), Apertura/Clausura Argentina/Uruguay/Kolombia + Final Liga | selesai |
+| V2.6.3 | Redesign total hybrid landscape/portrait (nav portrait satu baris, rel samping landscape/desktop, dua kolom, tipografi padat 11–15px, form tetap 16px anti-zoom) + perbaikan scroll-jump | selesai |
 | V2.7 (usulan) | Lengkapi data Liga 4 (20 logo dummy + 46 skuad generated), kalibrasi ulang nilai pasar bintang top yang masih eksponensial, update skuad musim berjalan | 8–14 jam + kurasi data |
 | V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
