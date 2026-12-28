@@ -26,10 +26,33 @@
       verificationStatus:'official-participant-list'
     };
   });
+
+  // Snapshot historis Liga 4 2025/26 dari Asprov PSSI Jawa Timur dan Jawa Tengah.
+  // Bukan daftar nasional; musim dan region wajib dipertahankan.
+  var l4Regions = [
+    { region:'JATIM', source:'https://suryakabar.com/2025/11/26/liga-4-kapal-api-piala-gubernur-jatim-2025-2026-diikuti-69-klub-ini-daftar-klub-pesertanya/', names:["HW Ponorogo","Arek Simo Putra","Suryanaga Connection FC","HW FC","PSBK Kota Blitar","Persinga Ngawi","Kediri United","FC Pare","Persem Mojokerto","ASIFA FC","Persebo 1964 Bondowoso","Inter Pemuda Kediri","Assyabaab Bangil","Persikoba Kota Batu","Mitra Bola Utama","Persebo Muda Bondowoso","Blayu FC","Mojosari Putra","Arek Surabaya","PS Kota Pahlawan","Bajul Ijo","Surabaya Muda","Persedikab Kediri","Mojokerto FC","Perssu Sumenep","Gen B Mojokerto","Malang United FC","Triple’s Kediri","Persewangi Banyuwangi","Bumi Wali FC","Pasuruan United","PSPK Kota Pasuruan","Kresna Unesa FC","Perseba Bangkalan","PSIL Lumajang","Persenga Nganjuk","Bojonegoro FC","Persegres Putra","Persida Sidoarjo","Persid Jember","Perseta Tulungagung","Persatu Tuban","Lamongan FC","Persepam Pamekasan","PSBI Blitar","PS Mojokerto Putra","Sinar Harapan","AC Majapahit","Persemag Magetan","Perseta 1970","PSID Jombang","Blitar Poetra","Persekap Pasuruan","Persepon Ponorogo","Persekam","Madiun Putra","Akor FC","Nganjuk Ladang","PSSS Situbondo","Mitra Surabaya","Persekama Kabupaten Madiun","PSM Madiun","Perspa Pacitan","Madura FC","Persema Malang","Banyuwangi Putra","Sinar Mas Kabupaten Malang","Putra Mars Surabaya","Putra Jaya Kabupaten Pasuruan"] },
+    { region:'JATENG', source:'https://pssijateng.com/wp-content/uploads/2025/12/REGULASI_LIGA-4-JATENG-2025-2026.pdf', names:["Persibara Banjarnegara","Wijaya Kusuma FC Cilacap","PSIR Rembang","Persik Kendal","Slawi United FC","Persiharjo Sukoharjo","Persak Kebumen","Persibat Batang","Persikaba Blora","Persebi Boyolali","PSD Demak","Persibas Banyumas","ISP Purworejo","Safin Pati FC","Persibangga Purbalingga","Persikama Kabupaten Magelang","Revo Football Club Semarang","Persipur Purwodadi","Persitema Temanggung","PPSM Sakti Magelang","PSIK Klaten","PSIW Wonosobo","PSIP Pemalang","Bhayangkara Muda FC","Wisesa FC Semarang","Mahesa Jenar Muda Semarang"] }
+  ];
   MG.CLUBS_L4 = [];
+  l4Regions.forEach(function (region) {
+    region.names.forEach(function (name, i) {
+      var slug = name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+      MG.CLUBS_L4.push({
+        id:'idn-l4-' + region.region.toLowerCase() + '-' + slug,
+        name:name, short:name.split(' ').map(function (x){return x.charAt(0);}).join('').slice(0,3).toUpperCase(),
+        country:'IDN', tier:4, season:'2025-26', region:region.region,
+        city:region.region === 'JATIM' ? 'Jawa Timur' : 'Jawa Tengah',
+        stadium:'Belum diverifikasi', cap:3000, strength:50 + (i % 6), fan:1, ticket:15000,
+        island:'Jawa', color:'#1e3a8a', logo:null,
+        source:'Asprov PSSI ' + region.region + ' — peserta Liga 4 2025/26',
+        sourceUrl:region.source, verificationStatus:'regional-participant-list'
+      });
+    });
+  });
+
   MG.INDONESIA_TIER_IMPORT_STATUS = {
     season:'2026-27',
     tier3:{ expected:24, imported:MG.CLUBS_L3.length, source:'Regulasi Liga Nusantara 2026/27 Pasal 6', complete:true },
-    tier4:{ expected:null, imported:0, source:null, complete:false, note:'Peserta Liga 4 ditetapkan per Asprov/provinsi dan belum tersedia satu daftar nasional tervalidasi untuk musim ini.' }
+    tier4:{ expected:null, imported:MG.CLUBS_L4.length, source:'Asprov PSSI Jawa Timur dan Jawa Tengah 2025/26', complete:false, note:'Snapshot dua provinsi; bukan daftar nasional dan bukan musim 2026/27.' }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
