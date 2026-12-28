@@ -409,13 +409,18 @@
         : '<rect x="4" y="24" width="40" height="9" fill="' + c2 + '" opacity="0.85"/>';
     var dark = ['#ffffff','#facc15','#f59e0b','#38bdf8'].indexOf(c1) >= 0;
     var textFill = dark ? '#111827' : '#ffffff';
-    var initials = escXml((club.short || club.name || 'MG').slice(0, 4));
+    // V2.4.2: inisial badge harus terbaca >=16px saat dirender pada
+    // ukuran tampil s; font viewBox diskalakan dan jumlah huruf dibatasi
+    // agar tetap muat di perisai. Tahun berdiri tidak lagi ditulis di
+    // badge (terlalu kecil untuk terbaca) — info klub ada di kartu klub.
+    var badgeFont = Math.ceil(16 * 48 / Math.max(20, s - 2)); // -2: border badge
+    var maxChars = Math.max(2, Math.min(4, Math.floor(34 / (0.62 * badgeFont))));
+    var initials = escXml((club.short || club.name || 'MG').replace(/[^A-Za-z0-9]/g, '').slice(0, maxChars) || 'MG');
     return '<svg class="badge-svg" width="' + s + '" height="' + s + '" viewBox="0 0 48 48" role="img" aria-label="Badge prosedural ' + escXml(club.name) + '">' +
       '<defs><clipPath id="' + uid + '"><path d="M24 3 L42 8 V24 C42 35 34 42 24 45 C14 42 6 35 6 24 V8 Z"/></clipPath></defs>' +
       '<path d="M24 3 L42 8 V24 C42 35 34 42 24 45 C14 42 6 35 6 24 V8 Z" fill="' + c1 + '" stroke="rgba(0,0,0,.45)" stroke-width="1.6"/>' +
       '<g clip-path="url(#' + uid + ')">' + inner + '<rect x="4" y="30" width="40" height="16" fill="rgba(0,0,0,.28)"/></g>' +
-      '<text x="24" y="24" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="' + (initials.length > 3 ? 10 : 12) + '" fill="' + textFill + '" stroke="rgba(0,0,0,.35)" stroke-width="0.4">' + initials + '</text>' +
-      (club.founded ? '<text x="24" y="40" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="7.5" fill="#ffffff">' + club.founded + '</text>' : '') +
+      '<text x="24" y="30" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="' + badgeFont + '" fill="' + textFill + '" stroke="rgba(0,0,0,.35)" stroke-width="0.4">' + initials + '</text>' +
       '</svg>';
   };
   // V2.3: logo asli Wikipedia untuk semua klub katalog (assets/logos/<id>.png);
