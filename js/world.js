@@ -473,6 +473,8 @@
     }
     // V2.5.5: pengaturan suara/getaran default untuk save lama.
     if (MG.ensureFeedbackSettings) MG.ensureFeedbackSettings(data);
+    // V2.6.0: Libertadores/Sudamericana; save lama mulai musim depan.
+    if (MG.migrateContinentalSave) MG.migrateContinentalSave(data);
     if (MG.crud && MG.crud.applyClubOverrides) MG.crud.applyClubOverrides(data);
     return data;
   };

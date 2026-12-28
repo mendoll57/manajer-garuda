@@ -574,6 +574,16 @@
           : 'Skuad Garuda belum valid untuk vs ' + nextNat.opponentName + ' — ' + natValid.problems[0], 'timnas']);
       }
     }
+    if (MG.nextContinentalFixture) {
+      var contAtt = MG.nextContinentalFixture(state);
+      if (contAtt && contAtt.weeksLeft <= 2) {
+        var contOpp = contAtt.match
+          ? club(contAtt.match.homeId === state.userClubId ? contAtt.match.awayId : contAtt.match.homeId)
+          : null;
+        items.push(['globe', 'Laga kontinental dekat: ' + contAtt.md.label +
+          (contOpp ? ' vs ' + contOpp.name : ''), 'kompetisi']);
+      }
+    }
     if (MG.ensureMedia && MG.ensureMedia(state).pending) {
       items.push(['mic', 'Konferensi pers menunggu: ' + MG.ensureMedia(state).pending.title, 'beranda', 'press-open']);
     }
@@ -670,6 +680,9 @@
       p.matches + ' laga • ' + p.wins + 'M ' + p.draws + 'S ' + p.losses + 'K • ' + p.trophies + ' trofi</div>' +
       (ch ? '<div class="small mt"><b>' + esc(ch.title) + '</b> — ' + esc(ch.desc) + '</div>' : '') +
       (offers.length ? '<div class="small mt"><b class="good">' + offers.length + ' tawaran kerja</b> menunggu di menu Karier. Terbesar: ' + esc(offers[0].clubName) + '.</div>' : '') +
+      (MG.continentalUserStatus && MG.isSouthAmericaCountry && MG.isSouthAmericaCountry(state.countryId)
+        ? '<div class="small mt">' + ic('globe', 16) + ' Kontinental: <b>' +
+          esc(MG.continentalUserStatus(state)) + '</b></div>' : '') +
       (MG.ensureMedia ? '<div class="small mt">' + ic('mic', 16) + ' Hubungan media <b>' +
         Math.round(MG.ensureMedia(state).relation) + '/100</b> (' + MG.mediaRelationLabel(state) +
         ') — dijaga lewat konferensi pers laga penting.</div>' : '') +
@@ -800,7 +813,10 @@
       '<p>Finis peringkat <b>' + s.position + '</b> (target ' + s.targetPos + ') — ' + (s.targetMet ? '<b class="good">target tercapai</b>' : '<b class="bad">target gagal</b>') + '<br>' +
       'Juara liga: <b>' + esc(s.champion ? club(s.champion).name : '-') + '</b>' +
       (s.cupWinner ? ' • Juara Piala: <b>' + esc(club(s.cupWinner).name) + '</b>' : '') +
-      (s.aseanWinner ? ' • Juara ASEAN Cup: <b>' + esc(club(s.aseanWinner).name) + '</b>' : '') + '<br>' +
+      (s.aseanWinner ? ' • Juara ASEAN Cup: <b>' + esc(club(s.aseanWinner).name) + '</b>' : '') +
+      (s.libWinner ? ' • Juara Copa Libertadores: <b>' + esc(club(s.libWinner).name) + '</b>' : '') +
+      (s.sudaWinner ? ' • Juara Copa Sudamericana: <b>' + esc(club(s.sudaWinner).name) + '</b>' : '') +
+      (s.continentalZone ? '<br>Lolos <b>' + (s.continentalZone === 'lib' ? 'Copa Libertadores' : 'Copa Sudamericana') + '</b> musim depan.' : '') + '<br>' +
       (s.topScorer ? 'Top skor: <b>' + esc(s.topScorer.name) + '</b> (' + esc(s.topScorer.club) + ', ' + s.topScorer.goals + ' gol)<br>' : '') +
       'Anggaran gaji: ' + (s.wageOk ? '<span class="good">terjaga</span>' : '<span class="bad">jebol</span>') +
       ' • Menit U-21: ' + s.youthMinutes + ' (' + (s.youthOk ? '<span class="good">tercapai</span>' : '<span class="bad">kurang</span>') + ')</p>' +
@@ -1822,7 +1838,7 @@
       '<div class="grid grid3">' +
       '<div><label>Tiket Liga (Rp)</label><input id="ticket-liga" type="number" value="' + prices.liga + '" step="5000" min="5000"></div>' +
       '<div><label>Tiket Piala (Rp)</label><input id="ticket-piala" type="number" value="' + prices.piala + '" step="5000" min="5000"></div>' +
-      '<div><label>Tiket Asia/Kontinental (Rp)</label><input id="ticket-kontinental" type="number" value="' + prices.kontinental + '" step="5000" min="5000"></div></div>' +
+      '<div><label>Tiket Kontinental Asia/Amerika Selatan (Rp)</label><input id="ticket-kontinental" type="number" value="' + prices.kontinental + '" step="5000" min="5000"></div></div>' +
       '<button class="btn mt" data-act="set-tickets">Simpan Harga Tiket</button>' +
       (com && com.seasonTicket && com.seasonTicket.season === state.season
         ? '<p class="small mt">Tiket musiman musim ini terjual ' + MG.fmtNum(com.seasonTicket.sold) + ' kursi (' + MG.fmtRp(com.seasonTicket.amount) + ').</p>'
@@ -1862,28 +1878,116 @@
 
   // ---------- Kompetisi ----------
   function tableHtml(table) {
+    var isSA = MG.isSouthAmericaCountry && MG.isSouthAmericaCountry(state.countryId) && state.division === 1;
+    var libSlots = isSA ? MG.CONTINENTAL_SLOTS.lib[state.countryId] : 0;
+    var sudaSlots = isSA ? MG.CONTINENTAL_SLOTS.suda[state.countryId] : 0;
+    var relegSpots = MG.isIndonesia(state)
+      ? (state.division === 3 ? 4 : state.division < 4 ? 3 : 0)
+      : (MG.hasPyramid(state.countryId) && state.division === 1 ? MG.pyramidSpots(state.countryId) : 0);
     return '<div class="tablewrap"><table><tr><th>#</th><th>Klub</th><th>M</th><th class="col-secondary">Mn</th><th class="col-secondary">S</th><th class="col-secondary">K</th><th class="col-secondary">SG</th><th>Poin</th><th class="col-secondary">Form</th></tr>' +
       table.map(function (t, i) {
-        var zone = i === 0 ? '<span class="dot gold"></span>' : i < 4 ? '<span class="dot green"></span>' : i >= table.length - 3 ? '<span class="dot red"></span>' : '';
+        var zone = i === 0 ? '<span class="dot gold"></span>'
+          : isSA && i < libSlots ? '<span class="dot green"></span>'
+          : isSA && i < libSlots + sudaSlots ? '<span class="dot blue"></span>'
+          : !isSA && MG.isIndonesia(state) && state.division === 1 && i < 4 ? '<span class="dot green"></span>'
+          : relegSpots && i >= table.length - relegSpots ? '<span class="dot red"></span>' : '';
         return '<tr class="' + (t.id === state.userClubId ? 'me' : '') + '"><td>' + (i + 1) + ' ' + zone + '</td>' +
           '<td><div class="flex">' + badge(t.id, 40) + '<span>' + esc(club(t.id).name) + '</span></div></td>' +
           '<td>' + t.p + '</td><td class="col-secondary">' + t.w + '</td><td class="col-secondary">' + t.d + '</td><td class="col-secondary">' + t.l + '</td>' +
           '<td class="col-secondary">' + (t.gf - t.ga > 0 ? '+' : '') + (t.gf - t.ga) + '</td><td><b>' + t.pts + '</b></td>' +
           '<td class="small col-secondary">' + t.form.slice(-5).join(' ') + '</td></tr>';
       }).join('') + '</table></div>' +
-      '<p class="small muted mt"><span class="dot green"></span> zona ASEAN Cup (4 besar) &nbsp; <span class="dot red"></span> zona degradasi (3 terbawah) &nbsp; <span class="dot gold"></span> juara</p>';
+      '<p class="small muted mt">' + (isSA
+        ? '<span class="dot green"></span> zona Copa Libertadores (' + libSlots + ' besar) &nbsp; <span class="dot blue"></span> zona Copa Sudamericana (peringkat ' + (libSlots + 1) + '–' + (libSlots + sudaSlots) + ') &nbsp; '
+        : MG.isIndonesia(state) && state.division === 1
+          ? '<span class="dot green"></span> zona ASEAN Cup (4 besar) &nbsp; ' : '') +
+      (relegSpots ? '<span class="dot red"></span> zona degradasi (' + relegSpots + ' terbawah) &nbsp; ' : '') +
+      '<span class="dot gold"></span> juara</p>';
+  }
+  // Kartu Copa Libertadores / Sudamericana (V2.6.0): grup, bracket, juara.
+  function continentalCompHtml(compKey) {
+    var cont = MG.ensureContinental ? MG.ensureContinental(state) : null;
+    var name = MG.CONTINENTAL_NAMES[compKey];
+    var html = '<div class="card"><h2>' + ic('globe', 20) + ' ' + name + '</h2>';
+    if (!cont || cont.pending || !cont[compKey]) {
+      return html + '<p class="muted">Turnamen kontinental Amerika Selatan mulai berjalan musim depan. ' +
+        'Finis di zona kualifikasi liga Brasil/Argentina/Uruguay/Chile/Kolombia untuk lolos.</p></div>';
+    }
+    var comp = cont[compKey];
+    var isUserComp = cont.userComp === compKey;
+    html += '<p class="small muted">Musim ' + cont.season + ' • 32 klub • kualifikasi: ' + esc(cont.source || '-') +
+      ' • tahap: <b>' + esc(comp.winner ? 'Selesai' : comp.stage) + '</b>' +
+      (cont.background ? ' • dunia latar (klub Anda tidak lolos)' : '') + '</p>';
+    if (comp.winner) html += '<p>Juara: <b>' + esc(club(comp.winner).name) + '</b>' +
+      (comp.winner === state.userClubId ? ' — trofi untuk Anda, bos!' : '') + '</p>';
+    else if (isUserComp) html += '<p class="small">Status Anda: <b>' + esc(comp.userStage || comp.stage) + '</b>. ' +
+      'Hadiah juara ' + MG.fmtRp(MG.continentalPrize(state, compKey, 'juara')) +
+      '; tiket memakai harga tiket kontinental.</p>';
+    // Grup user ditampilkan penuh; grup lain ringkas agar tidak membanjiri.
+    comp.groups.forEach(function (group, gi) {
+      var table = MG.continentalGroupTable(comp, gi);
+      var userGroup = group.clubs.indexOf(state.userClubId) >= 0;
+      if (userGroup) {
+        html += '<h3 class="mt">' + esc(group.name) + ' (grup Anda)</h3>' +
+          '<div class="tablewrap"><table><tr><th>#</th><th>Klub</th><th>M</th><th>SG</th><th>Poin</th></tr>' +
+          table.map(function (t, i) {
+            var zone = i < 2 ? '<span class="dot green"></span>'
+              : compKey === 'lib' && i === 2 ? '<span class="dot blue"></span>' : '';
+            return '<tr class="' + (t.id === state.userClubId ? 'me' : '') + '"><td>' + (i + 1) + ' ' + zone + '</td>' +
+              '<td><div class="flex">' + badge(t.id, 36) + '<span>' + esc(club(t.id).name) + '</span></div></td>' +
+              '<td>' + t.p + '</td><td>' + (t.gf - t.ga > 0 ? '+' : '') + (t.gf - t.ga) + '</td>' +
+              '<td><b>' + t.pts + '</b></td></tr>';
+          }).join('') + '</table></div>' +
+          '<p class="small muted mt"><span class="dot green"></span> lolos 16 besar' +
+          (compKey === 'lib' ? ' &nbsp; <span class="dot blue"></span> peringkat 3 turun ke playoff Sudamericana' : '') + '</p>' +
+          group.results.map(function (r) {
+            var mine = r.homeId === state.userClubId || r.awayId === state.userClubId;
+            return '<p class="small" style="' + (mine ? 'font-weight:700' : '') + '">' +
+              esc(club(r.homeId).name) + ' <b>' + r.homeGoals + '-' + r.awayGoals + '</b> ' +
+              esc(club(r.awayId).name) + '</p>';
+          }).join('');
+      } else {
+        html += '<p class="small"><b>' + esc(group.name) + ':</b> ' + table.map(function (t, i) {
+          return (i + 1) + '. ' + esc(club(t.id).name) + ' (' + t.pts + ')';
+        }).join(' • ') + '</p>';
+      }
+    });
+    // Bracket knockout.
+    var stages = ['Playoff', '16 Besar', 'Perempat Final', 'Semifinal', 'Final'];
+    stages.forEach(function (stage) {
+      var ties = comp.ties.filter(function (t) { return t.stage === stage; });
+      if (!ties.length) return;
+      html += '<h3 class="mt">' + stage + (stage === 'Final' ? ' (tempat netral)' : '') + '</h3>' +
+        ties.map(function (t) {
+          var mine = t.teamA === state.userClubId || t.teamB === state.userClubId;
+          var score = t.aggA != null ? ' <b>agg ' + t.aggA + '-' + t.aggB + '</b>'
+            : t.leg1 ? ' <b>' + (t.leg1.homeId === t.teamA ? t.leg1.homeGoals : t.leg1.awayGoals) +
+              '-' + (t.leg1.homeId === t.teamB ? t.leg1.homeGoals : t.leg1.awayGoals) + '</b>' : ' vs';
+          return '<p class="small" style="' + (mine ? 'font-weight:700' : '') + '">' +
+            esc(club(t.teamA).name) + score + ' ' + esc(club(t.teamB).name) +
+            (t.penalties ? ' (pen. ' + esc(t.penalties) + ')' : '') +
+            (t.winner ? ' — lolos: <b>' + esc(club(t.winner).name) + '</b>' : '') + '</p>';
+        }).join('');
+    });
+    return html + '</div>';
   }
   function viewKompetisi() {
     var html = '<div class="card"><h2>' + ic('trophy',20) + ' Klasemen ' + MG.leagueNameOf(state) + ' ' + state.season + '</h2>' + tableHtml(leagueTable()) + '</div>';
-    html += '<div class="card"><h2>' + ic('medal',20) + ' Piala Indonesia</h2>' +
+    html += '<div class="card"><h2>' + ic('medal',20) + ' ' + esc(state.cup.name) + '</h2>' +
       (state.cup.winner ? '<p>Juara: <b>' + esc(club(state.cup.winner).name) + '</b></p>'
         : '<p class="muted">Masih berjalan. Tim tersisa: ' + state.cup.alive.map(function (id) { return esc(club(id).name); }).join(', ') + '</p>') +
       cupResultsHtml(state.cup.results) + '</div>';
-    html += '<div class="card"><h2>' + ic('globe',20) + ' ASEAN Cup</h2>' +
-      (!state.asean.qualified ? '<p class="muted">Tim Anda tidak lolos musim ini. Finis 4 besar liga untuk lolos musim depan.</p>'
-        : state.asean.winner ? '<p>Juara: <b>' + esc(club(state.asean.winner).name) + '</b></p>'
-        : '<p class="muted">Anda lolos! Lawan dari Thailand, Malaysia, Singapura, Vietnam, Filipina. Knockout 8 tim.</p>') +
-      cupResultsHtml(state.asean.results) + '</div>';
+    if (MG.isIndonesia(state)) {
+      html += '<div class="card"><h2>' + ic('globe',20) + ' ASEAN Cup</h2>' +
+        (!state.asean.qualified ? '<p class="muted">Tim Anda tidak lolos musim ini. Finis 4 besar liga untuk lolos musim depan.</p>'
+          : state.asean.winner ? '<p>Juara: <b>' + esc(club(state.asean.winner).name) + '</b></p>'
+          : '<p class="muted">Anda lolos! Lawan dari Thailand, Malaysia, Singapura, Vietnam, Filipina. Knockout 8 tim.</p>') +
+        cupResultsHtml(state.asean.results) + '</div>';
+    }
+    if (MG.ensureContinental) {
+      html += continentalCompHtml('lib');
+      html += continentalCompHtml('suda');
+    }
     var scorers = [];
     Object.keys(state.clubs).forEach(function (id) {
       state.clubs[id].squad.forEach(function (p) { if (p.goals > 0) scorers.push({ name: p.name, clubId: id, goals: p.goals }); });
@@ -1896,7 +2000,9 @@
     html += achievementsHtml();
     if (state.history.length) {
       html += '<div class="card"><h2>' + ic('scroll',20) + ' Sejarah</h2>' + state.history.map(function (h) {
-        return '<p class="small">Musim ' + h.season + ': finis peringkat ' + h.position + ', juara ' + esc(h.champion ? club(h.champion).name : '-') + '.</p>';
+        return '<p class="small">Musim ' + h.season + ': finis peringkat ' + h.position + ', juara ' + esc(h.champion ? club(h.champion).name : '-') +
+          (h.libWinner ? ', Libertadores ' + esc(club(h.libWinner).name) : '') +
+          (h.sudaWinner ? ', Sudamericana ' + esc(club(h.sudaWinner).name) : '') + '.</p>';
       }).join('') + '</div>';
     }
     return html;
@@ -1907,6 +2013,8 @@
       ['Juara liga', hist.some(function (h) { return h.position === 1; })],
       ['Finis 4 besar', hist.some(function (h) { return h.position <= 4; }) || userPos() <= 4],
       ['Juara piala / ASEAN', hist.some(function (h) { return h.cupWinner === state.userClubId || h.aseanWinner === state.userClubId; })],
+      ['Juara Copa Libertadores', hist.some(function (h) { return h.libWinner === state.userClubId; })],
+      ['Juara Copa Sudamericana', hist.some(function (h) { return h.sudaWinner === state.userClubId; })],
       ['Keuangan sehat', state.balance > 30e9],
       ['Dewan percaya penuh', state.confidence >= 90],
       ['Target pemuda tercapai', state.youthMinutes >= state.board.youthTarget]

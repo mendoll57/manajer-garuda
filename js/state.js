@@ -241,6 +241,7 @@
       userClubId: opts.clubId, season: 2026, division: startingDivision,
       matchdayIndex: 0, balance: 0, confidence: 70, warnings: 0, failedSeasons: 0,
       clubs: {}, leagueIds: [], fixtures: [], results: [], cup: null, asean: null,
+      continental: null, continentalNext: null,
       staff: null, staffMarket: [], freeAgents: [], news: [], history: [], retiredPlayers: [], awards: [],
       tactics: { formation: '4-3-3', pressing: 'sedang', tempo: 'sedang', line: 'sedang', width: 'sedang', mentality: 'seimbang' },
       lineupOverride: {}, trainingFocus: 'seimbang', ticketPrice: 0,
@@ -489,6 +490,13 @@
         fixtures.splice(pos, 0, { type: 'asean', round: idx + 1, label: aseanLabels[idx], date: fixtures[Math.max(0, pos - 1)].date, matches: [], generated: false });
       });
     }
+    // Copa Libertadores/Sudamericana (V2.6.0): turnamen musim ini dibuat
+    // di sini; bila klub user lolos, 14 ronde tengah pekan disisipkan di
+    // sela jadwal liga. Bila tidak, berjalan sebagai dunia latar.
+    if (MG.setupContinentalSeason) {
+      var contEntries = MG.setupContinentalSeason(state, rng, fixtures) || [];
+      contEntries.forEach(function (entry) { fixtures.push(entry); });
+    }
     fixtures.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
     state.fixtures = fixtures;
     state.results = [];
@@ -666,11 +674,15 @@
     var opp = MG.clubData(match.awayId);
     var derby = club.rival === match.awayId;
     var compType = res.type || match.type || 'liga';
-    var compLabel = compType === 'piala' ? 'Piala' : compType === 'asean' ? 'ASEAN/Kontinental' : 'Liga';
+    var compLabel = compType === 'piala' ? 'Piala'
+      : compType === 'kontinental' ? (match.comp === 'suda' ? 'Copa Sudamericana' : 'Copa Libertadores')
+      : compType === 'asean' ? 'ASEAN/Kontinental' : 'Liga';
     var ticketPrice = MG.ticketPriceFor ? MG.ticketPriceFor(state, compType) : state.ticketPrice;
-    var referencePrice = club.ticket * (compType === 'piala' ? 0.9 : compType === 'asean' ? 1.35 : 1);
+    var referencePrice = club.ticket * (compType === 'piala' ? 0.9
+      : compType === 'asean' || compType === 'kontinental' ? 1.35 : 1);
     var priceFactor = clamp(referencePrice / Math.max(ticketPrice, 1000), 0.5, 1.45);
-    var compBoost = compType === 'asean' ? 0.10 : compType === 'piala' ? 0.04 : 0;
+    var compBoost = compType === 'kontinental' ? (match.comp === 'lib' ? 0.14 : 0.09)
+      : compType === 'asean' ? 0.10 : compType === 'piala' ? 0.04 : 0;
     var weatherMult = res.env && res.env.attendanceMult ? res.env.attendanceMult : 1;
     var occupancy = clamp(0.06 + club.fan * 0.013 + (19 - pos) * 0.003 + formBoost + fx.occupancyBonus
       + state.facilities.stadium * 0.012 + (derby ? 0.16 : 0) + (opp.fan >= 8 ? 0.06 : 0) + compBoost, 0.06, 0.97) * priceFactor * weatherMult;
@@ -708,6 +720,19 @@
 
   // Proses mingguan di antara matchday: latihan, pemulihan, gaji & termin berkala.
   MG.weeklyProcess = function (state, rng) {
+    // Pekan tengah kontinental (V2.6.0): hanya pemulihan ringan agar
+    // gaji/termin/akademi/timnas tidak digandakan oleh laga sisipan.
+    if (state._continentalMidweek) {
+      var fxLight = MG.staffEffects(state);
+      state.clubs[state.userClubId].squad.forEach(function (p) {
+        p.fitness = clamp(p.fitness + fxLight.staminaRecovery * 0.55 + rng.range(-1, 2), 5, 100);
+      });
+      Object.keys(state.clubs).forEach(function (id) {
+        if (id === state.userClubId) return;
+        state.clubs[id].squad.forEach(function (p) { p.fitness = clamp(p.fitness + 7, 5, 100); });
+      });
+      return;
+    }
     var fx = MG.staffEffects(state);
     var userSquad = state.clubs[state.userClubId].squad;
     userSquad.forEach(function (p) {
@@ -848,6 +873,8 @@
         MG.addNews(state, 'Dewan memecat Anda setelah tekanan berkelanjutan. Karier di klub ini berakhir.', 'bad');
       }
     }
+    // Kontinental Amerika Selatan latar (V2.6.0) bila user tidak lolos.
+    if (MG.continentalWeeklyTick) MG.continentalWeeklyTick(state, rng);
     // Timnas Indonesia (V2.5.3): FIFA matchday yang jatuh tempo,
     // tawaran federasi, pengingat jendela internasional.
     if (MG.nationalWeeklyTick) MG.nationalWeeklyTick(state, rng);
@@ -899,6 +926,11 @@
     var md = state.fixtures[state.matchdayIndex];
     if (!md) { MG.endSeason(state, rng); MG.saveRng(state, rng); return null; }
 
+    if (md.type === 'kontinental' && !md.generated) {
+      md.matches = MG.continentalRoundMatches ? MG.continentalRoundMatches(state, md.contRound) : [];
+      md.generated = true;
+      if (MG.continentalRoundLabel) md.label = MG.continentalRoundLabel(state, md.contRound);
+    }
     if ((md.type === 'piala' || md.type === 'asean') && !md.generated) {
       var comp = md.type === 'piala' ? state.cup : state.asean;
       var pool;
@@ -955,7 +987,15 @@
       if (match.knockout) winners.push(res.penaltyWinner || (res.homeGoals > res.awayGoals ? match.homeId : match.awayId));
       if (isUser) {
         userReport = { match: match, res: res, label: md.label, date: match.date || md.date, finance: null, env: env };
-        if (match.homeId === state.userClubId) userReport.finance = MG.matchdayFinance(state, rng, match, res);
+        if (match.neutral) {
+          // Final tempat netral: bagian tiket finalis, bukan tiket kandang.
+          var finalShare = MG.continentalPrize ? MG.continentalPrize(state, match.comp, 'finalis') : 0;
+          state.balance += finalShare;
+          MG.logFinance(state, 'Bagian tiket final ' + (match.comp === 'suda' ? 'Copa Sudamericana' : 'Copa Libertadores') + ' (tempat netral)', finalShare);
+          userReport.finance = { attendance: 0, occupancy: 0, ticketIncome: finalShare, merch: 0,
+            opsCost: 0, net: finalShare, derby: false, compType: 'kontinental', neutral: true };
+        }
+        else if (match.homeId === state.userClubId) userReport.finance = MG.matchdayFinance(state, rng, match, res);
         else {
           var distMult = env ? (env.travelAway.km < 300 ? 0.7 : env.travelAway.km < 800 ? 1
             : env.travelAway.km < 1800 ? 1.8 : env.travelAway.km < 3500 ? 2.6 : 3.6)
@@ -1010,8 +1050,11 @@
       }
     }
 
+    if (md.type === 'kontinental' && MG.continentalAfterRound) MG.continentalAfterRound(state, rng, md);
     state.matchdayIndex++;
+    if (md.type === 'kontinental') state._continentalMidweek = true;
     MG.weeklyProcess(state, rng);
+    delete state._continentalMidweek;
     state.lastReport = userReport;
     if (state.matchdayIndex >= state.fixtures.length && !state.seasonOver) MG.endSeason(state, rng);
     MG.saveRng(state, rng);
@@ -1055,6 +1098,7 @@
 
   MG.endSeason = function (state, rng) {
     state.seasonOver = true;
+    if (MG.finishContinentalBackground) MG.finishContinentalBackground(state, rng);
     var table = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }));
     var pos = table.findIndex(function (t) { return t.id === state.userClubId; }) + 1;
     var champion = table[0] ? table[0].id : null;
@@ -1064,13 +1108,18 @@
       : foreignPyramid && state.division === 2 ? MG.promotedFromTable(table, MG.pyramidSpots(state.countryId)) : [];
     var relegated = isID && state.division < 4 ? table.slice(-(state.division === 3 ? 4 : 3)).map(function (t) { return t.id; })
       : foreignPyramid && state.division === 1 ? table.slice(-MG.pyramidSpots(state.countryId)).map(function (t) { return t.id; }) : [];
-    var continental = !isID && state.division === 1 && pos <= 4;
+    var continentalZone = MG.continentalZone ? MG.continentalZone(state.countryId, state.division === 1 ? pos : 0) : null;
+    var continental = !isID && state.division === 1 &&
+      (MG.isSouthAmericaCountry && MG.isSouthAmericaCountry(state.countryId) ? !!continentalZone : pos <= 4);
     var targetMet = pos <= state.board.targetPos;
     var wageOk = MG.monthlyWageBill(state, state.userClubId) <= state.board.wageBudget * 1.1;
     var youthOk = state.youthMinutes >= state.board.youthTarget;
     var summary = {
       season: state.season, division: state.division, position: pos, champion: champion,
       cupWinner: state.cup.winner, aseanWinner: state.asean.winner, promoted: promoted,
+      libWinner: state.continental && state.continental.lib ? state.continental.lib.winner : null,
+      sudaWinner: state.continental && state.continental.suda ? state.continental.suda.winner : null,
+      continentalZone: continentalZone,
       targetPos: state.board.targetPos, targetMet: targetMet, wageOk: wageOk, youthOk: youthOk,
       youthMinutes: state.youthMinutes, balance: state.balance, relegated: relegated,
       continental: continental, leagueId: state.leagueId || null, countryId: state.countryId || 'ID',
@@ -1111,7 +1160,10 @@
         MG.addNews(state, 'Target dewan gagal dua musim beruntun. Anda dipecat.', 'bad');
       }
     }
-    if (continental) MG.addNews(state, 'Finis ' + pos + ' besar: ' + MG.clubData(state.userClubId).name + ' lolos ke kompetisi kontinental musim depan (label kualifikasi).', 'good');
+    if (MG.computeContinentalNext) MG.computeContinentalNext(state, rng);
+    if (continentalZone) MG.addNews(state, 'Finis peringkat ' + pos + ': ' + MG.clubData(state.userClubId).name +
+      ' lolos ke ' + (continentalZone === 'lib' ? 'Copa Libertadores' : 'Copa Sudamericana') + ' musim depan!', 'good');
+    else if (continental) MG.addNews(state, 'Finis ' + pos + ' besar: ' + MG.clubData(state.userClubId).name + ' lolos ke kompetisi kontinental musim depan (label kualifikasi).', 'good');
     if (!state.sacked && MG.refreshJobOffers) MG.refreshJobOffers(state, rng, true);
     MG.applyConfidence(state, targetMet ? 14 : -10,
       'Akhir musim: finis ' + pos + ' vs target ' + state.board.targetPos);

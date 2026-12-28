@@ -519,11 +519,13 @@
            ['Haddad', 'Aziz', 'Rahman', 'Saleh', 'Nasser', 'Khalil', 'Mansour', 'Habib', 'Farouk', 'Sharif']],
     ASEAN: [['Arif', 'Danial', 'Krit', 'Anon', 'Minh', 'Tuan', 'Carlo', 'Marco', 'Aung', 'Sok'],
             ['Rahman', 'Pratama', 'Srisai', 'Chaiyo', 'Nguyen', 'Tran', 'Santos', 'Reyes', 'Win', 'Chan']],
+    ID: [['Rizky', 'Bima', 'Dimas', 'Fajar', 'Galih', 'Hendra', 'Ilham', 'Joko', 'Krisna', 'Lutfi'],
+         ['Pratama', 'Saputra', 'Nugroho', 'Hidayat', 'Ramadhan', 'Firmansyah', 'Kurniawan', 'Setiawan', 'Wibowo', 'Santoso']],
     DEFAULT: [['Alex', 'Marco', 'Ivan', 'David', 'Samuel', 'Daniel', 'Victor', 'Andre', 'Pavel', 'Emil'],
               ['Novak', 'Petrov', 'Silva', 'Costa', 'Haddad', 'Kim', 'Tanaka', 'Rahman', 'Santos', 'Ali']]
   };
   function opponentSquad(state, rng, team) {
-    var pool = team.id === 'JPN' ? NAME_POOLS.JP : team.id === 'KOR' || team.id === 'PRK'
+    var pool = team.id === 'IDN' ? NAME_POOLS.ID : team.id === 'JPN' ? NAME_POOLS.JP : team.id === 'KOR' || team.id === 'PRK'
       ? NAME_POOLS.KR : team.region === 'ASEAN' ? NAME_POOLS.ASEAN
       : team.region === 'Asia Barat' ? NAME_POOLS.ARAB : NAME_POOLS.DEFAULT;
     var plan = ['GK', 'GK', 'DF', 'DF', 'DF', 'DF', 'DF', 'DF', 'MF', 'MF', 'MF',
@@ -896,6 +898,19 @@
           !entries.some(function (x) { return x.player.id === e.player.id; });
       });
       while (entries.length < 23 && extra.length) entries.push(extra.shift());
+    }
+    if (entries.length < 16) {
+      // Karier di luar Indonesia: database terinstansiasi bisa tidak
+      // memuat pemain Indonesia sama sekali. Garuda tetap bermain dengan
+      // skuad generated berlabel (bukan nama asli karangan di klub salah)
+      // agar FIFA matchday latar tidak pernah macet.
+      var emergency = opponentSquad(state, rng, MG.nationalTeam('IDN'));
+      emergency.forEach(function (pl) {
+        if (entries.length >= 23) return;
+        if (entries.some(function (e) { return e.player.id === pl.id; })) return;
+        entries.push({ player: pl, clubId: null, clubName: 'Timnas Indonesia',
+          abroad: false, label: 'pemain generated (pool database kosong)' });
+      });
     }
     nat.squad = entries.map(function (e) { return e.player.id; });
     nat.squadFor = fixture.id;

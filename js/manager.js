@@ -118,6 +118,8 @@
     else { delta -= 3; reasons.push('target dewan gagal'); }
     var cupWon = summary.cupWinner === state.userClubId || summary.aseanWinner === state.userClubId;
     if (cupWon) { delta += 3.5; p.trophies++; reasons.push('juara piala'); }
+    if (summary.libWinner === state.userClubId) { delta += 6; p.trophies++; reasons.push('juara Copa Libertadores'); }
+    if (summary.sudaWinner === state.userClubId) { delta += 4; p.trophies++; reasons.push('juara Copa Sudamericana'); }
     var promoted = (summary.promoted || []).indexOf(state.userClubId) >= 0;
     var relegated = (summary.relegated || []).indexOf(state.userClubId) >= 0;
     if (promoted) { delta += 4; p.promotions++; reasons.push('promosi'); }
@@ -133,6 +135,7 @@
       leagueId: state.leagueId || null, position: summary.position,
       targetPos: summary.targetPos, targetMet: !!summary.targetMet,
       champion: summary.position === 1, cupWon: cupWon,
+      libWon: summary.libWinner === state.userClubId, sudaWon: summary.sudaWinner === state.userClubId,
       promoted: promoted, relegated: relegated, ratingAfter: p.rating
     });
     p.history = p.history.slice(0, 30);
