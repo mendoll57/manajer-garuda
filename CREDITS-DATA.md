@@ -131,3 +131,42 @@ Tanggal pengambilan 26 Desember 2026 berarti musim berjalan adalah **2026–27**
 - **Status data per klub**: `real` (tier 1/2 Indonesia existing),
   `semi-real` (nama klub asing & Liga Nusantara, meta dikurasi/diturunkan),
   ditampilkan jujur di pemilih klub menggantikan label "Belum diverifikasi".
+
+## V2.3 — logo asli, bendera, divisi kedua Eropa, pemain asli (28 Des 2026)
+
+Diambil **28 Desember 2026** dari Wikipedia (EN, fallback ID untuk klub
+Indonesia) lewat MediaWiki API. Tidak ada scraping Google Images, FIFA,
+atau PSSI.
+
+- **Logo klub asli: 485/488 klub katalog** dari field `image`/`logo` infobox
+  halaman klub Wikipedia, thumbnail Wikimedia maks 128px, PNG terkuantisasi
+  (`assets/logos/<id>.png`, total ±2,2 MB). Lisensi per file tercatat di
+  manifest pengambilan: mayoritas **fair use / non-free** (390), public
+  domain/PD (82), CC BY-SA 4.0 (6), CC0 (3), penggunaan wajar (3). Logo
+  tetap merek dagang klub masing-masing; pemakaian di sini resolusi rendah
+  untuk identifikasi dalam game non-komersial. **Takedown**: bila pemegang
+  hak keberatan, file logo klub terkait akan dihapus dan diganti badge
+  prosedural. Tiga klub tanpa logo di Wikipedia (Pasuruan United,
+  Persikutim Patriot United, Putra Sang Fajar FC) memakai badge prosedural.
+  Tim B/Jong memakai logo klub induknya bila tidak punya logo sendiri.
+- **Bendera negara**: `assets/flags/*.png` (18 negara, total 6,7 KB) dari
+  flagcdn (karya bendera domain publik); Inggris memakai bendera England
+  (`gb-eng` disimpan sebagai `en.png`).
+- **Divisi kedua Eropa**: komposisi 2025/26 dari halaman musim Wikipedia
+  (Championship, Segunda, Serie B, 2. Bundesliga, Ligue 2, Eerste Divisie,
+  Liga Portugal 2, Challenger Pro League; 157 klub). Stadion/kapasitas/
+  tahun berdiri dari infobox klub yang sama (stadion 481/488, kapasitas
+  480/488, berdiri 485/488). Kekuatan & skala finansial kalibrasi game.
+- **Pemain asli: 482/488 klub** (441 klub ter-fetch V2.3 + 41 existing),
+  12.382 pemain, dari template `Fs player`/`football squad player` bagian
+  *Current squad*/*First-team squad* halaman klub, dedupe global (221
+  duplikat pinjaman/registrasi ganda dibuang, pemain tinggal di klub
+  tier tertinggi). Umur dari `birth_date` halaman pemain (diketahui 70,6%;
+  Eropa tier-1+2 79,4%, Indonesia ter-fetch 10,4% karena kebanyakan pemain
+  Liga Nusantara tidak punya artikel — `age: null`, tidak dikarang).
+  Enam klub tanpa skuad Wikipedia (Kalteng Putra, Pasuruan United, PS Ngada,
+  Perak FC, Quang Nam FC, duplikat Sriwijaya tier-3) memakai pemain
+  generated berlabel generated. **Rating/atribut pemain adalah model game**
+  (kekuatan klub + posisi + umur), bukan data resmi. Teks Wikipedia
+  CC BY-SA 4.0 — atribusi: "Data klub, logo, dan skuad dari Wikipedia
+  (en.wikipedia.org / id.wikipedia.org), diambil 28 Desember 2026".

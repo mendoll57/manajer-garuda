@@ -153,6 +153,41 @@ tersalin). Service worker butuh HTTPS atau localhost.
   pertandingan tidak bisa diklik karena inline `stopPropagation` memblokir
   handler klik terdelegasi; sudah dihapus dan dikunci regression test.
 
+## Manajer Garuda V2.3 (logo, bendera, divisi Eropa & pemain asli)
+
+- **Logo klub asli, bukan dummy**: 485 dari 488 klub katalog memakai logo
+  asli dari infobox Wikipedia (`assets/logos/<id>.png`, maks 128px,
+  lazy-load, rata-rata ±4,4 KB). Badge prosedural hanya fallback bila logo
+  gagal dimuat. Tiga klub Liga Nusantara tanpa logo di Wikipedia
+  (Pasuruan United, Persikutim Patriot United, Putra Sang Fajar FC) tetap
+  memakai badge prosedural. Logo umumnya non-free/fair-use milik klub —
+  lihat catatan lisensi & takedown di `CREDITS-DATA.md`. Tidak ada scraping
+  Google Images/FIFA/PSSI.
+- **Bendera negara**: picker negara menampilkan gambar bendera asli
+  (`assets/flags/`, 18 negara, Inggris memakai bendera England), bukan kode
+  teks saja; bendera juga tampil di header liga/klub dan topbar.
+- **Divisi kedua Eropa playable**: EFL Championship (24), Segunda División
+  (22), Serie B (20), 2. Bundesliga (18), Ligue 2 (18), Eerste Divisie (20),
+  Liga Portugal 2 (18), Challenger Pro League (17) — 157 klub asli snapshot
+  2025/26. Total katalog 18 negara / 28 liga / 488 klub. Karier di 8 negara
+  Eropa menginstansiasi piramida tier-1 + tier-2 dengan promosi/degradasi
+  nyata di akhir musim (tier lain disimulasi latar); tim B/Jong/reserve
+  (Real Sociedad B, Jong Ajax/PSV/AZ/Utrecht, Porto B, Benfica B, Sporting
+  CP B, Jong Genk/Gent, RSCA Futures, Club NXT) tidak bisa promosi. User
+  terdegradasi lanjut main di tier-2, user promosi naik ke tier-1.
+- **Pemain asli, bukan dummy**: skuad asli Wikipedia untuk 482 dari 488 klub
+  (12.382 pemain ter-fetch V2.3 + skuat existing Indonesia/ASEAN), disimpan
+  per liga di `data/players/<leagueId>.js` dan di-lazy-load saat karier
+  dibuat/pindah klub, jadi beban awal tetap ringan. Nama/posisi/
+  kewarganegaraan/nomor asli; umur asli bila ada di Wikipedia (70,6%).
+  Rating & atribut pemain dimodelkan dari kekuatan klub + umur — bukan
+  rating resmi. Enam klub tanpa skuad di Wikipedia memakai pemain generated
+  berlabel generated. Snapshot 28 Desember 2026; transfer setelah tanggal
+  itu belum tercermin.
+- **Fix update PWA**: service worker kini `skipWaiting` + `clients.claim`
+  dan network-first untuk `index.html`, jadi pengguna lama tidak nyangkut di
+  UI versi lama; offline tetap jalan dari cache.
+
 ## Sistem yang jalan
 
 - **Piramida karier Indonesia (branch ekspansi)**: karier dapat dimulai dari 18 klub Super League, 18 Championship, atau 24 peserta Liga Nusantara 2026/27. Tiap tier punya kalender dan skuad AI. Tiga klub promosi/degradasi saat musim berganti; untuk divisi tetangga yang tidak sedang dimainkan, slot pergerakan ditentukan dari kekuatan klub. Liga 4 masih berupa snapshot historis Jatim/Jateng 2025/26 dan belum playable.
@@ -288,9 +323,10 @@ pekerjaan bertahap:
 | V2 inti (rilis ini) | PWA, CRUD+Editor, multi-slot/migrasi, dunia latar, transfer AI, fog-of-war, responsif | selesai |
 | V2.1 | Live match menit-per-menit (play/pause/speed), highlight modes, heatmap & rating pemain per laga, set-piece taker editor | selesai |
 | V2.2 | Katalog negara/liga/klub, onboarding bertahap, badge prosedural, mode Sandbox/Normal/Story, rating manajer & tawaran kerja | selesai |
-| V2.3 | Transfer lanjutan: counter-offer dua arah, klausul sell-on/buy-back, deadline day dramatis, agen & loyalitas | 8-12 jam |
-| V2.4 | Akademi U19/U23 sebagai tim terpisah + kompetisi muda, mentoring, latihan per atribut | 10-16 jam |
-| V2.5 | Kalender visual + cuaca/lapangan/travel fatigue per laga, konferensi pers & media | 8-12 jam |
+| V2.3 | Logo asli Wikipedia semua klub katalog, bendera negara, divisi kedua Eropa playable (promosi/degradasi, tim B/Jong tidak bisa promosi), pemain asli Wikipedia per liga, fix update service worker | selesai |
+| V2.4 | Transfer lanjutan: counter-offer dua arah, klausul sell-on/buy-back, deadline day dramatis, agen & loyalitas | 8-12 jam |
+| V2.5 | Akademi U19/U23 sebagai tim terpisah + kompetisi muda, mentoring, latihan per atribut | 10-16 jam |
+| V2.6 | Kalender visual + cuaca/lapangan/travel fatigue per laga, konferensi pers & media | 8-12 jam |
 | V3 | Timnas playable (pemanggilan, kualifikasi, turnamen), koefisien liga memengaruhi slot Asia secara nyata | 16-24 jam |
 | V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
