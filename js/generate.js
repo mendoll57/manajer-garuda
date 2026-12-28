@@ -112,7 +112,7 @@
     return {
       id: nextId('s'), role: roleKey,
       name: rng.pick(MG.STAFF_FIRST) + ' ' + rng.pick(MG.STAFF_LAST),
-      age: age, rating: rating, wage: wage, contract: rng.int(1, 3)
+      age: age, rating: rating, reputation: Math.round(clamp(rating * 0.72 + rng.range(-8, 12), 25, 95)), experience: rng.int(2, 25), skills: (function () { var x = {}; (MG.STAFF_SKILL_CATALOG || []).forEach(function (k) { x[k] = Math.round(clamp(rating + rng.range(-18, 12), 25, 98)); }); return x; })(), personality: rng.pick(['profesional','ambisius','loyal','disiplin','adaptif']), wage: wage, contract: rng.int(1, 3)
     };
   };
 
