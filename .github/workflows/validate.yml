@@ -65,5 +65,7 @@ jobs:
         run: node tests/v254.js
       - name: Run V2.5.5 tests (drag-drop pitch, suara/getaran, audit penutup)
         run: node tests/v255.js
+      - name: Run V2.6.0 tests (Libertadores/Sudamericana playable)
+        run: node tests/v260.js
       - name: Check patch whitespace
         run: git diff --check
