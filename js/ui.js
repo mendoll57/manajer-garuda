@@ -35,9 +35,40 @@
     document.body.appendChild(t);
     setTimeout(function () { t.remove(); }, 3400);
   }
-  function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
+  function save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
+    catch (e) { console.error('Manajer Garuda save failed:', e); toast('Penyimpanan gagal. Ekspor save sebagai cadangan.', true); }
+  }
+  function migrateSave(data) {
+    if (!data || typeof data !== 'object') return null;
+    data.version = Math.max(2, data.version || 1);
+    data.awards = data.awards || [];
+    data.retiredPlayers = data.retiredPlayers || [];
+    data.sponsorOffers = data.sponsorOffers || [];
+    if (data.sponsor && !data.sponsor.status) data.sponsor.status = 'active';
+    if (!data.sponsor) data.sponsor = null;
+    Object.keys(data.clubs || {}).forEach(function (clubId) {
+      (data.clubs[clubId].squad || []).forEach(function (p) {
+        if (p.naturalFitness == null) p.naturalFitness = 65;
+        if (!p.attributes) p.attributes = {};
+        if (!p.positionFamiliarity) p.positionFamiliarity = {};
+        if (p.injuryHistory == null) p.injuryHistory = 0;
+      });
+    });
+    Object.keys(data.staff || {}).forEach(function (key) {
+      var st = data.staff[key];
+      if (!st.reputation) st.reputation = st.rating || 50;
+      if (!st.experience) st.experience = 5;
+      if (!st.skills) {
+        st.skills = {};
+        (MG.STAFF_SKILL_CATALOG || []).forEach(function (skill) { st.skills[skill] = st.rating || 50; });
+      }
+    });
+    return data;
+  }
   function load() {
-    try { var raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+    try { var raw = localStorage.getItem(SAVE_KEY); return raw ? migrateSave(JSON.parse(raw)) : null; }
+    catch (e) { return null; }
   }
   function fmtDate(iso) {
     if (!iso) return '-';
