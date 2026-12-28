@@ -1121,6 +1121,28 @@ auto zoom".
 - Cache-bust `20261229-32`, cache SW `manajer-garuda-v3-29`, test
   baru `tests/v293.js`, aset `v293-assets.zip` (bendera AS).
 
+## Manajer Garuda V2.9.3.1 (Hotfix Messi save lama)
+
+- **Lionel Messi ketemu lagi di save lama**: di production V2.9.3,
+  pencarian "Messi"/"Lionel" di Marketplace & Scouting save lama
+  kosong dan skuad Inter Miami tampil generated, padahal Cristiano
+  Ronaldo ketemu. Akar masalahnya bukan save: workflow deploy tidak
+  menyalin folder `data/` ke situs production — data pemain hanya
+  datang dari zip aset lama, jadi file liga baru
+  `data/players/us-mls.js` tidak pernah sampai production (404)
+  sementara tes lokal memuat file itu langsung dari repo. Deploy
+  sekarang menyalin `data/` (zip lama tetap menimpa bila lebih baru)
+  dan gagal bila ada file data pemain repo yang hilang di situs,
+  supaya liga/negara baru berikutnya tidak hilang diam-diam lagi.
+- Loader data pemain kini ber-cache-bust versi dan kegagalan muat
+  tidak lagi mengunci sesi (pencarian berikutnya mencoba lagi);
+  pratinjau klub berskuad-asli-parsial (bintang MLS) tidak lagi
+  memakai cache generated basi dan dilabeli jujur "sebagian pemain
+  asli (bintang) + generated".
+- Cache-bust `20261229-33`, cache SW `manajer-garuda-v3-30`, test
+  baru `tests/v2931.js` (simulasi build situs production dari
+  workflow deploy + save lama cari Messi/Ronaldo + browse AS 30 klub).
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -1185,12 +1207,14 @@ pekerjaan bertahap:
 | V2.9.1 | Halaman Scouting sendiri (terutama pemain muda) + halaman Marketplace Pemain sendiri | selesai |
 | V2.9.2 | Perbaikan bug: heatmap peta panas visual tanpa angka kotak, pencetak gol realistis per posisi (FW>>MF>>DF>GK~0), taktik tanpa drag-and-drop dengan dropdown pemain sesuai posisi + posisi slot formasi bisa diubah kecuali GK | selesai |
 | V2.9.3 | Database dunia (MLS/Messi, pencarian Ronaldo/Messi seluruh katalog) + fix negosiasi bertumpuk + harga bintang realistis + label bintang/wonderkid + nama agen sesuai liga | selesai |
-| V2.9.4 | Nama staff sesuai negara klub (rekrut lintas negara tetap bisa) + undangan melatih timnas banyak negara sesuai rating manajer & peringkat FIFA | berikutnya |
-| V2.9.5 | Kompetisi luar liga (UCL/ACL/CWC dll) halaman sendiri: bracket + klasemen + top skor/assist, dropdown kompetisi lain di halaman Kompetisi | berikutnya |
-| V2.9.6 | Sponsor redesign: slot komersial berkartu berbatas jelas + sponsor lebih banyak | berikutnya |
-| V2.9.7 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | berikutnya |
-| V2.9.8 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran di skuad, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan | berikutnya |
-| V2.9.9 | Bahasa Inggris opsional | berikutnya |
+| V2.9.3.1 | Hotfix Messi save lama: deploy menyalin data/ ke production (us-mls.js 404), loader data retry + cache-bust, label skuad parsial jujur | selesai |
+| V2.9.4 | Kompetisi kontinental penuh dimainkan (UCL/UEL/UECL/ACL/ASEAN/CWC: jadwal, grup/bracket, klasemen, top skor/assist, halaman sendiri + dropdown kompetisi lain) + audit promosi-degradasi semua wilayah + koefisien liga dinamis memengaruhi slot | berikutnya |
+| V2.9.5 | Sistem dinamis: nilai pasar & gaji dari menit bermain/statistik, target dewan dinamis mengikuti kondisi klub, skema Tim A/B/C per kompetisi (moral/stamina/menit), kondisi pemain & substitusi dinamis | berikutnya |
+| V2.9.6 | Nama staff sesuai negara klub (rekrut lintas negara tetap bisa) + undangan melatih timnas banyak negara sesuai rating manajer & peringkat FIFA | berikutnya |
+| V2.9.7 | Sponsor redesign: slot komersial berkartu berbatas jelas + sponsor lebih banyak | berikutnya |
+| V2.9.8 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | berikutnya |
+| V2.9.9 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran di skuad, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan | berikutnya |
+| V2.9.10 | Bahasa Inggris opsional | berikutnya |
 | V3.0 | Identitas pelatih: avatar bisa dipilih & di-customise, kewarganegaraan, tier lisensi pelatih, Story Mode mulai di negara pilihan, drama story diperbanyak, cutscene penyambutan dewan/suporter sesuai rating/lisensi/pamor, cutscene tanda tangan kontrak, kartu pelatih share sosmed seperti KTP + lisensi + riwayat achievement | berikutnya |
 | V3.1+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
