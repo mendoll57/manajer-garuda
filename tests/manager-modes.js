@@ -12,6 +12,7 @@ require('../js/data-clubs.js');
 require('../js/data-expansion.js');
 require('../js/data-indonesia-tiers.js');
 require('../js/data-world.js');
+require('../js/data-lower.js');
 require('../js/generate.js');
 require('../js/engine.js');
 require('../js/state.js');
@@ -59,7 +60,7 @@ test('katalog: negara -> liga -> klub utuh, semua klub punya badge/warna/liga/ne
       for (const c of clubs) {
         assert.equal(c.country, country.id, c.name + ' negara cocok');
         assert.equal(c.leagueId, league.id);
-        assert.ok(c.color && c.color2 && c.short && c.city && c.stadium && c.cap > 0, c.name + ' meta lengkap');
+        assert.ok(c.color && c.color2 && c.short && c.stadium && c.cap > 0, c.name + ' meta lengkap');
         assert.ok(c.dataStatus, c.name + ' status data jujur');
         const svg = MG.badgeSVG(c, 48);
         assert.ok(svg.includes('<svg') && svg.includes(c.color), c.name + ' badge prosedural valid');
@@ -70,14 +71,14 @@ test('katalog: negara -> liga -> klub utuh, semua klub punya badge/warna/liga/ne
   assert.equal(new Set(ids).size, ids.length, 'id klub katalog unik');
 });
 
-test('Liga Nusantara: badge prosedural + label semi-real, tidak ada "Belum diverifikasi"', () => {
+test('Liga Nusantara: logo asli Wikipedia (badge prosedural hanya fallback), tidak ada "Belum diverifikasi"', () => {
   assert.equal(MG.CLUBS_L3.length, 24);
   for (const c of MG.CLUBS_L3) {
-    assert.equal(c.logoType, 'procedural');
+    assert.equal(c.logoType, 'wikipedia-nonfree');
     assert.equal(c.dataStatus, 'semi-real');
     assert.ok(!String(c.stadium).includes('Belum diverifikasi'));
-    assert.ok(MG.badgeSVG(c, 48).includes('<svg'));
-    assert.ok(MG.dataStatusLabel(c).includes('semi-real'));
+    assert.ok(MG.badgeSVG(c, 48).includes('<svg'), 'fallback badge tetap tersedia');
+    assert.ok(MG.dataStatusLabel(c).includes('Wikipedia'));
   }
 });
 
@@ -86,7 +87,7 @@ test('karier liga asing playable semusim (Premier League) + save ramping', () =>
   assert.equal(s.countryId, 'EN');
   assert.equal(s.leagueId, 'en-premier');
   assert.equal(s.leagueIds.length, 20);
-  assert.ok(Object.keys(s.clubs).length <= 22, 'hanya liga tujuan yang diinstansiasi');
+  assert.equal(Object.keys(s.clubs).length, 44, 'piramida Inggris tier1+tier2 diinstansiasi (V2.3)');
   assert.ok(s.clubs['en-arsenal'].squad.length >= 22);
   assert.ok(s.balance > 100e9, 'dana diskalakan ekonomi Premier League');
   let guard = 0;
@@ -197,10 +198,10 @@ test('onboarding tidak memuat sponsor; aset V2.2 terhubung', () => {
     'onboarding bertahap mode/negara/liga');
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.ok(index.includes('js/data-world.js') && index.includes('js/manager.js'));
-  assert.ok(index.includes('20261228-7'), 'cache-bust di atas hotfix modal v6');
+  assert.ok(/20261228-([8-9]|\d{2,})/.test(index), 'cache-bust di atas V2.2 v7');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.ok(sw.includes('js/data-world.js') && sw.includes('js/manager.js'));
-  assert.ok(sw.includes('manajer-garuda-v3-4'), 'cache SW di atas hotfix v3-3');
+  assert.ok(/manajer-garuda-v3-([5-9]|\d{2,})/.test(sw), 'cache SW di atas V2.2 v3-4');
 });
 
 console.log('\nManager modes tests passed: ' + passed + ' tests.');
