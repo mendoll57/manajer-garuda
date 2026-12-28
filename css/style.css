@@ -494,3 +494,12 @@ details summary{font-size:16px;line-height:1.4}
 .contract-actions .btn:first-child{flex:2 1 160px}
 .contract-actions .btn:last-child{flex:1 1 100px}
 .kpi .k{overflow-wrap:anywhere}
+
+/* V2.5.0: Akademi U19/U23 + latihan per atribut. Semua teks >=16px,
+   baris membungkus (wrap) agar tombol tidak menimpa teks di HP. */
+.academy-row{align-items:flex-start;flex-wrap:wrap}
+.academy-row .grow{flex:1 1 260px;min-width:0;overflow-wrap:anywhere}
+.academy-tabs{flex-wrap:wrap}
+.academy-tabs .btn{flex:1 1 140px}
+.training-card .meter,.mentor-card select{max-width:100%}
+tr.user-row td{background:var(--surface2);font-weight:700}
