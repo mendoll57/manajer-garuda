@@ -526,3 +526,15 @@ tr.user-row td{background:var(--surface2);font-weight:700}
   /* Lompatan scroll (scouting/pasar) tidak masuk ke bawah nav desktop. */
   .card,.card h2{scroll-margin-top:176px}
 }
+
+/* V2.5.4: Media & lingkungan — konferensi pers, cuaca, lapangan, travel.
+   Semua teks >=16px; opsi jawaban membungkus, tidak menimpa teks. */
+.press-card{border-color:var(--accent2)}
+.press-q{overflow-wrap:anywhere}
+.press-q h3{margin-top:0}
+.press-option{justify-content:flex-start;text-align:left;margin-top:8px;white-space:normal;line-height:1.45}
+.press-option span{min-width:0;overflow-wrap:anywhere}
+.env-card{overflow-wrap:anywhere}
+.env-card h3{margin-top:0}
+.env-card .flex{flex-wrap:wrap}
+.env-card .flex .btn{flex:1 1 160px}
