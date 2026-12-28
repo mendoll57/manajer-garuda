@@ -38,6 +38,8 @@ jobs:
           unzip -o -q v24-assets.zip -d _site/
           # V2.5.2 asset pack: South America logos, flags, real-squad data.
           unzip -o -q v252-assets.zip -d _site/
+          # V2.7 asset pack: 12 logo Liga 4 + skuad id-liga4 diperbarui.
+          unzip -o -q v27-assets.zip -d _site/
           test -f _site/js/data-southamerica.js
           test -f _site/data/players/br-seriea.js
           test -f _site/assets/logos/br-flamengo.png
