@@ -690,7 +690,7 @@ Tidak ada kode yang disalin; algoritma umum diimplementasikan ulang.
 ## Manajer Garuda V2.6.0 (Copa Libertadores & Sudamericana Playable)
 
 Bagian pertama V2.6 pilihan user; Piala Dunia dimainkan +
-Apertura/Clausura menyusul di V2.6.1.
+Apertura/Clausura menyusul di V2.6.2 (setelah V2.6.1 UX mobile).
 
 - **Copa Libertadores playable**: 32 klub Amerika Selatan (jatah
   Brasil 8, Argentina 8, Kolombia 6, Uruguay 5, Chile 5 — disesuaikan
@@ -729,6 +729,43 @@ Apertura/Clausura menyusul di V2.6.1.
   baru `js/continental.js`, test baru `tests/v260.js` 9/9 (kualifikasi,
   undian, Sudamericana, dunia latar + playoff, juara bertahan, migrasi,
   semusim Brasil + kontinental + ekonomi, hadiah, guard UI).
+
+## Manajer Garuda V2.6.1 (UX Mobile & Anti-Zoom Safari)
+
+Paket penuh atas keluhan user di iPhone Safari (bukan hotfix
+tempelan): halaman tidak lagi zoom sendiri saat klik, pindah tab,
+dan mengisi kolom; nav bawah mobile dirampingkan. Piala Dunia
+dimainkan bergeser menjadi V2.6.2 setelah fase ini.
+
+- **Anti-zoom Safari menyeluruh**: skala viewport dikunci
+  (`maximum-scale=1, user-scalable=no`) atas permintaan eksplisit
+  user — konsekuensinya pinch-zoom
+  manual ikut terkunci seperti game pada umumnya.
+  `touch-action: manipulation` di html/body/semua kontrol mematikan
+  double-tap-zoom dan delay tap tanpa mematikan scroll (handle drag
+  pitch tetap `touch-action: none`), `-webkit-text-size-adjust:
+  100%`, dan semua kolom form (input/select/textarea, termasuk di
+  modal, dropdown pitch, pencarian, negosiasi, editor) terbukti
+  computed font-size 16px lewat audit DOM per kontrol di semua
+  layar, sehingga Safari tidak auto-zoom saat fokus mengisi kolom.
+  Berlaku juga di PWA standalone (Add to Home Screen).
+- **Nav bawah mobile ramping**: dari grid 3x2 setinggi 136px
+  (makan ~seperempat layar di screenshot user) menjadi ~102px —
+  ikon 19px, badge 21px, tombol 46px sehingga tap target tetap
+  >=44px, label tetap 16px, badge Berita inline tidak menimpa
+  label, safe-area iPhone dihormati, konten bawah tidak tertutup.
+  Satu baris tidak dipakai karena 6 label 16px (termasuk
+  "Kompetisi") tidak muat jujur di 320px. Nav desktop tidak
+  berubah.
+- **Sapu bersih UX mobile**: padding kartu/KPI/tombol/topbar di HP
+  dirapatkan secukupnya tanpa mengecilkan teks di bawah 16px;
+  overscroll modal tidak menjalar ke halaman.
+- Cache-bust `20261228-20`, cache SW `manajer-garuda-v3-17`, test
+  baru `tests/v261.js` (guard viewport, touch-action, font kolom,
+  metrik nav, PWA standalone) + audit DOM
+  `v261-audit/audit-v261.mjs` di 320/360/390/1280px. Jujur:
+  perilaku zoom Safari asli tidak bisa diuji headless; yang
+  terverifikasi adalah meta/CSS/computed style penyebabnya.
 
 ## Keterbatasan jujur
 
@@ -783,7 +820,8 @@ pekerjaan bertahap:
 | V2.5.4 (Fase F) | Konferensi pers/media, cuaca/lapangan/travel fatigue transparan | selesai |
 | V2.5.5 (Fase G) | Drag-and-drop + tap-to-swap pitch, bangku cadangan seret masuk, suara WebAudio + getaran dengan toggle mute, audit UI menyeluruh 7 lebar, polish penutup 2.5 | selesai |
 | V2.6.0 | Copa Libertadores + Sudamericana playable (grup, playoff peringkat 3, knockout dua leg, final netral, kualifikasi posisi liga) | selesai |
-| V2.6.1 (usulan) | Turnamen Piala Dunia dimainkan (bukan hanya kualifikasi), format Apertura/Clausura Argentina/Uruguay/Kolombia | 6–10 jam |
+| V2.6.1 | UX mobile & anti-zoom Safari: viewport dikunci, touch-action manipulation, kolom form 16px, nav bawah ramping 136px→~102px | selesai |
+| V2.6.2 (usulan) | Turnamen Piala Dunia dimainkan (bukan hanya kualifikasi), format Apertura/Clausura Argentina/Uruguay/Kolombia | 6–10 jam |
 | V2.7 (usulan) | Lengkapi data Liga 4 (20 logo dummy + 46 skuad generated), kalibrasi ulang nilai pasar bintang top yang masih eksponensial, update skuad musim berjalan | 8–14 jam + kurasi data |
 | V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
