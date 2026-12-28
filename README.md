@@ -931,6 +931,42 @@ auto zoom".
 - Cache-bust `20261228-24`, cache SW `manajer-garuda-v3-21`, test
   baru `tests/v280.js` + audit UI Keuangan portrait/landscape.
 
+## Manajer Garuda V2.8.1 (Kompetisi Detail, Tab Kompetisi Lain, Jadwal Redesign)
+
+- **Klasemen detail lengkap** di semua tabel (liga, Apertura/Clausura/
+  tabel tahunan, grup kontinental, grup timnas/Piala Dunia, kompetisi
+  muda akademi): Pos, Klub berlogo, Main, Menang, Seri, Kalah, **GF,
+  GA, GD**, Poin, dan form 5 laga terakhir. Portrait sempit menyembunyikan
+  Mn/S/K/Form bertingkat agar tidak overflow; GF/GA/GD tetap tampil,
+  landscape/desktop lengkap.
+- **Marker rectangle berwarna di pinggir nomor posisi** + legenda
+  berwarna dengan nama kompetisi dan range peringkat: Eropa
+  UCL/UEL/UECL sesuai jatah negara, Asia ACL Elite/ACL Two, ASEAN Club
+  Championship, Indonesia zona ASEAN Cup 4 besar, Amerika Selatan
+  Libertadores/Sudamericana, promosi, dan degradasi. Jatah mengikuti
+  model yang benar-benar berjalan: ASEAN Cup dan
+  Libertadores/Sudamericana dimainkan; UCL/UEL/UECL/ACL/ASEAN Club
+  Championship belum dimainkan sebagai turnamen user sehingga
+  zonanya dilabel jujur **dunia latar**. Playoff promosi tidak
+  dimodelkan, jadi tidak ditandai.
+- **Tab Kompetisi Lain** sendiri di menu Kompetisi: tab utama
+  (Kompetisi Saya) hanya berisi liga/turnamen yang user mainkan;
+  semua info kompetisi non-user pindah ke Kompetisi Lain dengan
+  **kartu rectangle berheader berwarna + badge status** (kontinental
+  Amerika Selatan bila user bukan peserta, ASEAN Cup bila tidak
+  lolos, Piala Dunia latar, kartu UCL/UEL/UECL/ACL/ASEAN Club
+  Championship, dan kartu katalog liga negara lain yang jujur
+  berlabel latar — bukan klasemen karangan).
+- **Jadwal redesign**: kartu rectangle per pekan dengan header
+  kompetisi + label pekan + badge status (Berikutnya/Selesai/
+  Terjadwal), baris laga berlogo kedua klub, skor atau jam kick-off,
+  penanda garis aksen untuk laga user, dan filter kompetisi
+  (Semua/Liga/Piala/Kontinental/ASEAN/Final Liga). Hasil piala/
+  kontinental memakai baris laga yang sama.
+- Cache-bust `20261228-25`, cache SW `manajer-garuda-v3-22`, test
+  baru `tests/v281.js` + audit UI Kompetisi/Kompetisi Lain/Jadwal
+  portrait/landscape/desktop.
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -987,6 +1023,7 @@ pekerjaan bertahap:
 | V2.6.3 | Redesign total hybrid landscape/portrait (nav portrait satu baris, rel samping landscape/desktop, dua kolom, tipografi padat 11–15px, form tetap 16px anti-zoom) + perbaikan scroll-jump | selesai |
 | V2.7 | Lengkapi data Liga 4 (logo asli 51/59, skuad asli 17/59), kalibrasi ulang nilai pasar bintang top | selesai |
 | V2.8.0 | Sponsor variatif 176 brand plesetan lokal/nasional/regional/global, negosiasi tombol persen + dropdown paket tanpa form manual | selesai |
+| V2.8.1 | Klasemen detail GF/GA/GD + marker zona berwarna per negara, tab Kompetisi Lain berkartu, Jadwal berkartu + filter | selesai |
 | V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
