@@ -28,6 +28,7 @@ jobs:
           unzip -o -q v24-assets.zip
           unzip -o -q v252-assets.zip
           unzip -o -q v27-assets.zip
+          unzip -o -q v293-assets.zip
       - name: Check JavaScript syntax
         shell: bash
         run: |
@@ -92,5 +93,7 @@ jobs:
         run: node tests/v291.js
       - name: Run V2.9.2 tests (heatmap visual, gol per posisi, taktik dropdown + slot custom)
         run: node tests/v292.js
+      - name: Run V2.9.3 tests (database MLS, negosiasi, harga bintang, label, agen)
+        run: node tests/v293.js
       - name: Check patch whitespace
         run: git diff --check
