@@ -38,5 +38,7 @@ jobs:
         run: node tests/sim-season.js
       - name: Run live match tests
         run: node tests/live-match.js
+      - name: Run manager modes tests
+        run: node tests/manager-modes.js
       - name: Check patch whitespace
         run: git diff --check
