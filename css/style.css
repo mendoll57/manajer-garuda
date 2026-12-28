@@ -104,3 +104,24 @@ img{max-width:100%}
   .nav button{flex:0 1 auto;font-size:12px;padding:4px 12px;min-height:52px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+
+/* Interactive tactical pitch */
+.pitch-editor{position:relative;isolation:isolate;overflow:hidden;min-height:430px;padding:24px 12px;display:flex;flex-direction:column;justify-content:space-around;gap:22px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 12.5%,transparent 12.5% 25%),linear-gradient(180deg,#176b3b,#0f572f);border:2px solid rgba(255,255,255,.5)}
+.pitch-editor:before{content:"";position:absolute;inset:50% 0 auto;border-top:1px solid rgba(255,255,255,.5);z-index:-1}
+.pitch-editor:after{content:"";position:absolute;width:104px;height:104px;border:1px solid rgba(255,255,255,.5);border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);z-index:-1}
+.pitch-mark{position:absolute;border:1px solid rgba(255,255,255,.48);pointer-events:none;z-index:-1}
+.pitch-box-top{width:48%;height:54px;top:0;left:26%;border-top:0}
+.pitch-box-bottom{width:48%;height:54px;bottom:0;left:26%;border-bottom:0}
+.pitch-line{display:flex;align-items:center;justify-content:space-evenly;gap:8px;position:relative;z-index:1}
+.pitch-line-gk{order:4}
+.pitch-line-df{order:3}
+.pitch-line-mf{order:2}
+.pitch-line-fw{order:1}
+.pitch-player{width:min(22%,132px);min-width:82px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 5px;background:rgba(9,25,17,.88);border:1px solid rgba(255,255,255,.48);border-radius:12px;color:#fff;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.22)}
+.pitch-role{font-size:10px;font-weight:900;letter-spacing:.08em;color:#b9f6ca}
+.pitch-rating{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#f3f7ed;color:#153d26;font-size:12px;font-weight:900}
+.pitch-player-name{font-size:11px;font-weight:800;line-height:1.2;max-width:100%;overflow-wrap:anywhere;color:#fff}
+.pitch-player select{width:100%;min-width:0;min-height:32px;padding:4px 2px;border-radius:6px;font-size:10px;background:#f8faf9;color:#17251c;border:0}
+.pitch-fit{font-size:9px;color:#ffe3a3}
+@media(max-width:420px){.pitch-editor{padding:20px 4px;gap:20px;min-height:390px}.pitch-player{min-width:66px;padding:6px 3px}.pitch-player-name{font-size:10px}.pitch-player select{font-size:9px}.pitch-line{gap:3px}}

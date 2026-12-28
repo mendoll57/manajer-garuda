@@ -47,10 +47,17 @@
       id: opts.id, name: opts.name, pos: opts.pos, age: age,
       rating: rating, potential: pot,
       morale: rng.int(58, 78), fitness: rng.int(82, 100), form: rng.int(55, 75),
-      injury: 0, suspension: 0, yellow: 0,
+      injury: 0, injuryHistory: 0, suspension: 0, yellow: 0,
+      naturalFitness: rng.int(45, 95), personality: rng.pick(['profesional','ambisius','loyal','tenang','kompetitif']),
       contract: rng.int(1, 4), homegrown: !!opts.homegrown, youth: role === 'youth',
-      apps: 0, goals: 0, minutes: 0, wage: 0, value: 0, releaseClause: 0,
-      listed: false, loanFrom: null, loanOption: 0
+      apps: 0, goals: 0, assists: 0, minutes: 0, wage: 0, value: 0, releaseClause: 0,
+      listed: false, loanFrom: null, loanOption: 0,
+      attributes: (function () {
+        var a = {}, groups = MG.PLAYER_ATTRIBUTE_GROUPS || {};
+        Object.keys(groups).forEach(function (g) { groups[g].forEach(function (k) { a[k] = Math.round(clamp(rng.gauss(rating, 10), 25, 95)); }); });
+        return a;
+      })(),
+      positionFamiliarity: (function () { var f = {}; f[opts.pos || 'MF'] = 100; return f; })()
     };
     p.wage = MG.wageFor(p.rating, p.age);
     p.value = MG.valueFor(p);
@@ -72,6 +79,8 @@
         var pot = clamp(rating + (age <= 21 ? rng.int(4, 12) : age <= 25 ? rng.int(1, 6) : rng.int(0, 2)), rating, 87);
         var p = MG.makePlayer(rng, { id: nextId('p'), name: rp.name, pos: rp.pos, role: 'squad', strength: club.strength, homegrown: !foreign });
         p.age = age; p.rating = rating; p.potential = pot; p.nat = rp.nat || 'IDN';
+        Object.keys(p.attributes || {}).forEach(function (key) { p.attributes[key] = Math.round(clamp(rng.gauss(rating, 9), 25, 96)); });
+        p.positionFamiliarity = p.positionFamiliarity || {}; p.positionFamiliarity[rp.pos] = 100;
         p.number = rp.number || null; p.real = true;
         p.wage = MG.wageFor(rating, age); p.value = MG.valueFor(p);
         p.contract = rng.int(1, 4);
@@ -112,7 +121,7 @@
     return {
       id: nextId('s'), role: roleKey,
       name: rng.pick(MG.STAFF_FIRST) + ' ' + rng.pick(MG.STAFF_LAST),
-      age: age, rating: rating, wage: wage, contract: rng.int(1, 3)
+      age: age, rating: rating, reputation: Math.round(clamp(rating * 0.72 + rng.range(-8, 12), 25, 95)), experience: rng.int(2, 25), skills: (function () { var x = {}; (MG.STAFF_SKILL_CATALOG || []).forEach(function (k) { x[k] = Math.round(clamp(rating + rng.range(-18, 12), 25, 98)); }); return x; })(), personality: rng.pick(['profesional','ambisius','loyal','disiplin','adaptif']), wage: wage, contract: rng.int(1, 3)
     };
   };
 

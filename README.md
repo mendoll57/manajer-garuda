@@ -10,12 +10,12 @@ Buka `index.html` langsung di browser (HP portrait nyaman, desktop juga).
 Tidak perlu internet, akun, atau instalasi. Save otomatis di `localStorage`
 perangkat; ada tombol ekspor save JSON di Beranda.
 
-Alur: buat karier (nama manajer, kesulitan, pilih klub Super League) → pilih sponsor
-& apparel → kelola skuat, taktik, staff, transfer, keuangan → tekan
+Alur: buat karier (nama manajer, kesulitan, pilih klub Super League) → kelola
+skuat, taktik, staff, transfer, keuangan → negosiasikan sponsor di dalam game → tekan
 **Main Laga** untuk simulasi matchday berikutnya → baca laporan pertandingan
 (momen menit-per-menit, xG, penjelasan hasil, keuangan laga) → kejar target
 dewan sampai akhir musim → musim berikutnya (promosi/degradasi, akademi,
-kontrak, sponsor baru, tawaran klub lain).
+kontrak, penawaran sponsor yang dinegosiasikan manajer, tawaran klub lain).
 
 Mode pratinjau: `index.html?demo=1` langsung membuat karier contoh Persija.
 
@@ -23,14 +23,17 @@ Mode pratinjau: `index.html?demo=1` langsung membuat karier contoh Persija.
 
 - UI redesign anti-slop: tanpa emoji, ikon SVG satu bobot stroke, satu aksen
   hijau lapangan, tokens konkret di `DESIGN-SYSTEM.md`.
-- Logo 45/45 klub asli dari Wikipedia; skuat asli 1.288 pemain (Super League
-  18/18 klub); nama liga/klub musim 2026-27 (Super League, Championship,
-  Java United, Garudayaksa, Isenmulang Kalteng, Bhayangkara Lampung, dst).
+- Logo dan data nama klub/pemain dikurasi dari sumber publik; sumber dan lisensi
+  perlu diperiksa per aset. Logo yang hanya tersedia dengan fair-use/non-free
+  tidak otomatis bebas digunakan ulang. Data pemain/rating adalah snapshot
+  historis dan rating game dikalibrasi, bukan rating resmi.
 - Eksplorasi baru: form 5 laga + head-to-head, laporan pemandu bakat per
   pemain, bandingkan pemain, grafik arus kas, pratinjau jersey sponsor,
   riwayat transfer, pencapaian manajer.
 
 ## Sistem yang jalan
+
+- **Piramida karier Indonesia (branch ekspansi)**: karier dapat dimulai dari 18 klub Super League, 18 Championship, atau 24 peserta Liga Nusantara 2026/27. Tiap tier punya kalender dan skuad AI. Tiga klub promosi/degradasi saat musim berganti; untuk divisi tetangga yang tidak sedang dimainkan, slot pergerakan ditentukan dari kekuatan klub. Liga 4 masih berupa snapshot historis Jatim/Jateng 2025/26 dan belum playable.
 
 - **Super League (18 klub, komposisi 2026-27) / Championship**: 34 pekan double round-robin (metode
   lingkaran/Berger), promosi-degradasi 3 tim, kalender Agustus–Mei dengan
@@ -63,7 +66,8 @@ Mode pratinjau: `index.html?demo=1` langsung membuat karier contoh Persija.
   pinjaman dengan opsi beli, bebas transfer, daftar jual, tawaran masuk dari
   klub AI, rekomendasi pemandu bakat.
 - **Ekonomi satu satuan rupiah** (format Rp x,xx Miliar/Juta konsisten):
-  hak siar & sponsor/apparel cair 4 termin semusim, tiket = kapasitas ×
+  hak siar dan sponsor cair bertahap setelah kontrak sponsor ditandatangani,
+  tiket = kapasitas ×
   okupansi × harga (okupansi dari performa, harga, derby, Direktur Komersial),
   merchandise, gaji pemain+staff bulanan sebagai beban terbesar, operasional,
   perjalanan tandang, hadiah posisi & piala, arus kas tercatat.
@@ -130,3 +134,19 @@ Tidak ada kode yang disalin; algoritma umum diimplementasikan ulang.
 - Save `localStorage` sekitar 2 MB; ekspor JSON disarankan untuk cadangan.
 - Belum ada: latihan per atribut detail, konferensi pers, timnas, mode
   multiplayer, dan suara.
+
+
+## Ekspansi real-world (branch pengembangan)
+
+Dokumen rancangan dan status implementasi:
+- [Spesifikasi ekspansi kompetisi, klub, pemain, staff, sponsor, awards, dan CRUD](docs/REAL-WORLD-EXPANSION-SPEC.md)
+- [Status implementasi, data yang sudah diimpor, dan pekerjaan yang belum selesai](docs/IMPLEMENTATION-STATUS.md)
+
+Fondasi data baru:
+- Struktur piramida liga Indonesia, Inggris, Italia, Spanyol, dan Jerman.
+- 24 peserta Liga Nusantara 2026/27 dari regulasi I.League/PSSI.
+- Snapshot 95 peserta Liga 4 Jawa Timur + Jawa Tengah musim 2025/26; ini bukan daftar nasional.
+- Posisi taktik lebih rinci, atribut pemain, skill/reputasi staff, pensiun probabilistik, penghargaan dan piala SVG generik.
+- Sponsor tidak lagi dipilih saat onboarding; negosiasi dilakukan di menu Keuangan/Komersial dalam karier.
+
+**Catatan:** ekspansi ini masih bertahap. Database klub Liga 4 seluruh provinsi, peserta Eropa per musim, logo berlisensi, tim A/B/C, integrasi semua divisi ke kalender/promosi-degradasi, dan lineup pitch drag/drop belum selesai. Jangan anggap data yang sudah masuk sebagai database dunia sepak bola yang lengkap.

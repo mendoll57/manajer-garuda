@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" role="img" aria-labelledby="title desc">
+  <title id="title">Piala Manajer Garuda</title>
+  <desc id="desc">Ilustrasi piala emas orisinal untuk kompetisi di dalam game.</desc>
+  <defs><linearGradient id="gold" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".48" stop-color="#d9a52e"/><stop offset="1" stop-color="#8a5b12"/></linearGradient></defs>
+  <path d="M70 34h100v34c0 49-21 79-50 91-29-12-50-42-50-91V34Z" fill="url(#gold)" stroke="#70460b" stroke-width="5"/>
+  <path d="M70 48H34v20c0 35 17 54 49 57M170 48h36v20c0 35-17 54-49 57" fill="none" stroke="#c18a1b" stroke-width="13" stroke-linecap="round"/>
+  <path d="M106 158h28v44h-28zM83 202h74v20H83zM66 224h108v22H66z" fill="url(#gold)" stroke="#70460b" stroke-width="4"/>
+  <path d="m120 58 8 17 19 3-14 13 4 19-17-9-17 9 4-19-14-13 19-3z" fill="#fff4c2" opacity=".9"/>
+</svg>
