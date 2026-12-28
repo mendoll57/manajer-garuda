@@ -61,5 +61,7 @@ jobs:
         run: node tests/v252.js
       - name: Run V2.5.3 tests (timnas Indonesia, pemanggilan, kualifikasi, turnamen)
         run: node tests/v253.js
+      - name: Run V2.5.4 tests (konferensi pers, cuaca, lapangan, travel fatigue)
+        run: node tests/v254.js
       - name: Check patch whitespace
         run: git diff --check
