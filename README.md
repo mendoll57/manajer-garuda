@@ -1025,6 +1025,7 @@ pekerjaan bertahap:
 | V2.8.0 | Sponsor variatif 176 brand plesetan lokal/nasional/regional/global, negosiasi tombol persen + dropdown paket tanpa form manual | selesai |
 | V2.8.1 | Klasemen detail GF/GA/GD + marker zona berwarna per negara, tab Kompetisi Lain berkartu, Jadwal berkartu + filter | selesai |
 | V2.8.2 | Preview taktik ringkas berkoordinat formasi asli (chip kecil, dropdown per posisi di bawah pitch), ikon Penghargaan/Karier, tawaran pelatih timnas hanya selama karier berbasis rating (tidak di awal), badge Dijual/Minta Dijual/Pinjaman, spacing Berita & semua halaman dirapikan | selesai |
+| V2.8.3 | Staff redesign total (kartu peran berikon, efek transparan, fokus tugas trade-off nyata) + marketplace staff sendiri (filter peran/cari/sortir, kandidat berkonteks level klub, pesangon+kompensasi, penolakan elite ke klub kecil) | selesai |
 | V3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
