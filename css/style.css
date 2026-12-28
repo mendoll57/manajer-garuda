@@ -125,3 +125,36 @@ img{max-width:100%}
 .pitch-player select{width:100%;min-width:0;min-height:32px;padding:4px 2px;border-radius:6px;font-size:10px;background:#f8faf9;color:#17251c;border:0}
 .pitch-fit{font-size:9px;color:#ffe3a3}
 @media(max-width:420px){.pitch-editor{padding:20px 4px;gap:20px;min-height:390px}.pitch-player{min-width:66px;padding:6px 3px}.pitch-player-name{font-size:10px}.pitch-player select{font-size:9px}.pitch-line{gap:3px}}
+
+/* ---- V2: PWA iOS, responsif semua ukuran, momentum ---- */
+body{min-height:100dvh}
+.topbar{padding-top:env(safe-area-inset-top)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.momentum{display:flex;align-items:flex-end;gap:2px;height:56px;margin:8px 0}
+.momentum i{flex:1;background:var(--surface2);border:1px solid var(--line);border-radius:2px 2px 0 0;min-height:4px}
+.momentum i.hot{background:var(--accent);border-color:var(--accent)}
+input[type=file]{min-height:44px}
+@media(min-width:700px){
+  .wrap{max-width:1020px}
+  .hero h1{font-size:42px}
+  .clubgrid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+  .modal{max-width:720px}
+}
+@media(min-width:900px){
+  .wrap{max-width:1180px;padding-top:20px}
+  .topbar-in{max-width:1180px}
+  .nav{flex-wrap:wrap}
+  .nav button{flex:0 1 auto;min-width:92px}
+  .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:1280px){
+  .wrap{max-width:1280px}
+  .topbar-in{max-width:1280px}
+  body{font-size:16px}
+  .grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:420px){
+  .topbar .clubname{font-size:14px}
+  .playbtn{padding:8px 10px}
+  .kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
