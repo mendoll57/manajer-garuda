@@ -22,6 +22,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Extract V2.3 asset pack (logos, flags, player data)
+        run: unzip -o -q v23-assets.zip
       - name: Check JavaScript syntax
         shell: bash
         run: |
@@ -40,5 +42,7 @@ jobs:
         run: node tests/live-match.js
       - name: Run manager modes tests
         run: node tests/manager-modes.js
+      - name: Run V2.3 data tests
+        run: node tests/v23-data.js
       - name: Check patch whitespace
         run: git diff --check

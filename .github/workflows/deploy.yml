@@ -30,6 +30,12 @@ jobs:
           mkdir -p _site
           cp index.html manifest.webmanifest sw.js icon.svg _site/
           cp -R css js assets _site/
+          # V2.3 asset pack: 485 real logos, 18 flags, real-player data files.
+          # Packed as zip because web upload cannot take 531 files at once;
+          # extracted here so production serves them as normal static files.
+          unzip -o -q v23-assets.zip -d _site/
+          test -f _site/assets/logos/en-arsenal.png
+          test -f _site/data/players/en-premier.js
           touch _site/.nojekyll
           test -f _site/index.html
           test -f _site/js/state.js
@@ -38,6 +44,9 @@ jobs:
           test -f _site/sw.js
           test -f _site/js/crud.js
           test -f _site/js/world.js
+          test -f _site/js/data-lower.js
+          test -f _site/assets/flags/id.png
+          test -d _site/data/players
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
