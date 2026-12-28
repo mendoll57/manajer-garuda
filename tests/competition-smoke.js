@@ -50,6 +50,7 @@ function finishAndAdvance(state) {
   assert.equal(state.division, tier, 'career starts in the selected club tier');
   assert.equal(state.leagueIds.length, clubs.length, 'all clubs in selected tier are scheduled');
   assert.equal(new Set(state.leagueIds).size, state.leagueIds.length, 'league has no duplicate clubs');
+  assert.equal(state.divisionPools[tier].length, clubs.length, 'division membership is initialized and persisted');
   assert.ok(state.clubs[chosen.id].squad.length >= 22, 'selected club has a playable squad');
   assert.ok(state.fixtures.some((fixture) => fixture.type === 'liga'), 'league fixtures are generated');
 });
@@ -59,6 +60,8 @@ function finishAndAdvance(state) {
   finishAndAdvance(state);
   assert.equal(state.division, 2, 'top Liga Nusantara club is promoted to Championship');
   assert.equal(state.leagueIds.length, 18, 'promoted division has 18 clubs');
+  assert.ok(state.divisionPools[2].includes(state.userClubId), 'promoted club is persisted in the new division pool');
+  assert.ok(!state.divisionPools[3].includes(state.userClubId), 'promoted club leaves the old division pool');
 }
 
 {
@@ -67,6 +70,8 @@ function finishAndAdvance(state) {
   finishAndAdvance(state);
   assert.equal(state.division, 2, 'bottom Super League club is relegated to Championship');
   assert.equal(state.leagueIds.length, 18, 'relegated division has 18 clubs');
+  assert.ok(state.divisionPools[2].includes('persija'), 'relegated club is persisted in the new division pool');
+  assert.ok(!state.divisionPools[1].includes('persija'), 'relegated club leaves the old division pool');
 }
 
 {
