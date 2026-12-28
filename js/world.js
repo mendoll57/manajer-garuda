@@ -379,6 +379,8 @@
     });
     data.facilityQueue = data.facilityQueue || [];
     data.lineupOverride = data.lineupOverride || {};
+    // V2.9.2: posisi custom per slot formasi; save lama default bawaan.
+    if (MG.ensureSlotPositions) MG.ensureSlotPositions(data);
     if (data.sponsor && !data.sponsor.status) data.sponsor.status = 'active';
     if (!data.sponsor) data.sponsor = null;
     MG.initWorld(data);

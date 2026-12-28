@@ -47,9 +47,8 @@
   var jadwalFilter = 'semua';
   var nationalPos = '';
   var nationalQ = '';
-  // V2.5.5: pilihan tap-to-swap di pitch taktik + mesin suara/getaran.
-  var tapSelection = null; // {type:'slot', idx} | {type:'bench', playerId}
-  var suppressClickUntil = 0; // klik sesudah drag selesai tidak dianggap tap
+  // V2.9.2: taktik tanpa drag-and-drop/tap-swap; pemain dipilih lewat
+  // dropdown sesuai posisi, posisi slot bisa diubah (GK terkunci).
   // V2.6.3: perbaikan scroll-jump. Dulu render() selalu window.scrollTo(0,0)
   // sehingga klik tombol setelah scroll ke bawah melempar user ke atas.
   // Sekarang: posisi dipertahankan pada aksi di layar yang sama (dijangkar
@@ -1490,9 +1489,12 @@
   // ---------- Taktik ----------
   function viewTaktik() {
     var t = state.tactics;
-    var picked = MG.applyLineupOverride(state, MG.pickXI(state.clubs[state.userClubId].squad, t.formation), t.formation);
+    var squad = state.clubs[state.userClubId].squad;
+    var picked = MG.applyLineupOverride(state,
+      MG.pickXI(squad, t.formation, t.slotPositions), t.formation);
     var power = MG.teamPower(picked.xi, t);
-    var slots = MG.FORMATIONS[t.formation];
+    var baseSlots = MG.FORMATIONS[t.formation];
+    var slots = MG.effectiveFormationSlots(t.formation, t.slotPositions);
     // V2.8.2: preview ringkas berkoordinat formasi asli (chip kecil di
     // posisi sebenarnya); dropdown per posisi pindah ke grid di bawah
     // pitch agar card pemain tidak besar dan garis formasi tidak pecah.
@@ -1503,33 +1505,55 @@
     }
     var chipsHtml = picked.xi.map(function (e, i) {
       var player = e.player;
-      var xy = layout[i] || [50, 50];
-      var tapSel = tapSelection && tapSelection.type === 'slot' && tapSelection.idx === i;
-      return '<div class="pitch-player' + (tapSel ? ' tap-selected' : '') +
-        '" data-slot-idx="' + i + '" style="left:' + xy[0] + '%;top:' + xy[1] + '%">' +
-        '<button type="button" class="pitch-handle" data-act="pitch-tap" data-id="' + i +
-        '" data-drag-slot="' + i + '" data-name="' + esc(player.name) + '" aria-pressed="' + !!tapSel +
-        '" aria-label="Seret atau ketuk ' + esc(player.name) + ' di posisi ' + esc(e.slot) + ' untuk menukar posisi" title="' +
-        esc(player.name) + ' (' + esc(player.pos) + ')">' +
+      var xy = MG.positionCoord ? MG.positionCoord(e.slot, baseSlots[i], layout[i]) : (layout[i] || [50, 50]);
+      return '<div class="pitch-player" data-slot-idx="' + i +
+        '" style="left:' + xy[0] + '%;top:' + xy[1] + '%">' +
+        '<div class="pitch-card" title="' + esc(player.name) + ' (' + esc(player.pos) + ')">' +
         '<span class="pitch-chip-top"><span class="pitch-rating">' + Math.round(MG.effRating(player, e.slot)) +
         '</span><span class="pitch-role">' + esc(e.slot) + '</span></span>' +
         '<span class="pitch-player-name">' + esc(shortName(player.name)) + '</span>' +
         (player.listed ? '<span class="pitch-sale">Dijual</span>' : '') +
-        (MG.positionGroup(player.pos) !== MG.positionGroup(e.slot) ? '<span class="pitch-fit">asli ' + esc(player.pos) + '</span>' : '') +
-        '</button></div>';
+        (player.pos !== e.slot ? '<span class="pitch-fit">asli ' + esc(player.pos) + '</span>' : '') +
+        '</div></div>';
     }).join('');
-    var availablePlayers = state.clubs[state.userClubId].squad
-      .filter(function (p) { return p.injury <= 0 && p.suspension <= 0; })
-      .sort(function (a, b) { return b.rating - a.rating; });
+    // Dropdown pemain HANYA berisi pemain yang memang bermain di posisi
+    // slot itu. Darurat (tidak ada yang cocok & fit): opsi terpisah jelas.
     var dropdownsHtml = '<div class="lineup-grid">' + picked.xi.map(function (e, i) {
-      var options = availablePlayers.map(function (pl) {
+      var fit = MG.playersForSlot(squad, e.slot);
+      function opt(pl) {
         return '<option value="' + esc(pl.id) + '"' + (pl.id === e.player.id ? ' selected' : '') + '>' +
           esc(pl.name) + ' · ' + pl.pos + ' · ' + pl.rating + (pl.listed ? ' · Dijual' : '') + '</option>';
+      }
+      var options = fit.map(opt).join('');
+      var note = '';
+      if (!fit.length) {
+        var emergency = squad.filter(function (pl) {
+          return pl.injury <= 0 && pl.suspension <= 0 && (e.slot === 'GK') === (pl.pos === 'GK');
+        }).sort(function (a, b) { return b.rating - a.rating; });
+        options = '<optgroup label="Darurat: tidak ada pemain ' + esc(e.slot) + ' yang fit">' +
+          emergency.map(opt).join('') + '</optgroup>';
+        note = '<span class="small lineup-note">Tidak ada pemain ' + esc(e.slot) +
+          ' yang fit, pilihan di atas darurat.</span>';
+      } else if (!fit.some(function (pl) { return pl.id === e.player.id; })) {
+        options = '<option value="' + esc(e.player.id) + '" selected>' + esc(e.player.name) +
+          ' · ' + e.player.pos + ' · ' + e.player.rating + ' (darurat)</option>' + options;
+        note = '<span class="small lineup-note">Penghuni slot saat ini darurat, pilih pemain ' +
+          esc(e.slot) + ' asli di bawahnya.</span>';
+      }
+      var posOptions = MG.slotPositionOptions(baseSlots[i]).map(function (pos) {
+        return '<option value="' + pos + '"' + (pos === e.slot ? ' selected' : '') + '>' + pos + '</option>';
       }).join('');
+      var posSelect = baseSlots[i] === 'GK'
+        ? '<select id="slotpos-' + i + '" disabled aria-label="Posisi kiper terkunci">' + posOptions + '</select>'
+        : '<select id="slotpos-' + i + '" data-slot-pos="' + i + '" aria-label="Ubah posisi slot ' +
+          esc(baseSlots[i]) + '">' + posOptions + '</select>';
       return '<div class="lineup-cell"><label for="lineup-' + i + '">' + esc(e.slot) + ' — ' +
         esc(shortName(e.player.name)) + '</label>' +
+        '<label class="lineup-pos-label" for="slotpos-' + i + '">Posisi slot' +
+        (baseSlots[i] === 'GK' ? ' (terkunci)' : '') + '</label>' + posSelect +
+        '<label class="lineup-pos-label" for="lineup-' + i + '">Pemain ' + esc(e.slot) + '</label>' +
         '<select id="lineup-' + i + '" data-lineup="' + i + '" aria-label="Pilih pemain untuk posisi ' +
-        esc(e.slot) + '">' + options + '</select></div>';
+        esc(e.slot) + '">' + options + '</select>' + note + '</div>';
     }).join('') + '</div>';
     function sel(id, label, options, val) {
       return '<div><label>' + label + '</label><select id="' + id + '">' + options.map(function (o) {
@@ -1551,26 +1575,17 @@
         ['Biaya Stamina/Laga', Math.round(power.staminaCost) + ' poin']
       ]) + '</div>' +
       '<button class="btn mt" data-act="save-tactics">Simpan Taktik</button></div>' +
-      '<div class="card card-wide"><div class="flex"><div class="grow"><h2>Starting XI</h2><p class="small muted">Seret pemain antar posisi, atau ketuk pemain lalu ketuk posisi tujuan. Pemain bangku cadangan juga bisa diseret/diketuk masuk. Setiap posisi menampilkan rating efektif.</p></div><span class="badge">' + picked.xi.length + '/11</span></div>' +
-      (tapSelection ? '<p class="small mt tap-hint" aria-live="polite">Terpilih: <b>' +
-        esc(tapSelection.type === 'slot'
-          ? (picked.xi[tapSelection.idx] ? picked.xi[tapSelection.idx].player.name : '')
-          : ((state.clubs[state.userClubId].squad.find(function (p) { return p.id === tapSelection.playerId; }) || {}).name || '')) +
-        '</b> — ketuk posisi tujuan untuk menukar, ketuk lagi untuk batal.</p>' : '') +
+      '<div class="card card-wide"><div class="flex"><div class="grow"><h2>Starting XI</h2><p class="small muted">Pilih pemain lewat dropdown di bawah pitch. Tiap dropdown hanya berisi pemain yang memang bermain di posisi itu. Posisi slot bisa diubah, mis. RW jadi SS atau DMF jadi CMF, kecuali kiper.</p></div><span class="badge">' + picked.xi.length + '/11</span></div>' +
       '<div class="pitch pitch-editor" aria-label="Visual lapangan formasi ' + esc(t.formation) + '">' +
       '<div class="pitch-mark pitch-halfway"></div><div class="pitch-mark pitch-center"></div>' +
       '<div class="pitch-box pitch-box-top"></div><div class="pitch-box pitch-box-bottom"></div>' + chipsHtml + '</div>' +
       '<h3 class="mt">Pilih Pemain per Posisi</h3>' + dropdownsHtml +
       '<h3 class="mt">Bangku Cadangan</h3><div class="bench-strip">' +
       (picked.bench.length ? picked.bench.map(function (p) {
-        var sel = tapSelection && tapSelection.type === 'bench' && tapSelection.playerId === p.id;
-        return '<button type="button" class="bench-chip' + (sel ? ' tap-selected' : '') +
-          '" data-act="bench-tap" data-id="' + esc(p.id) + '" data-drag-bench="' + esc(p.id) +
-          '" data-name="' + esc(p.name) + '" aria-pressed="' + !!sel +
-          '" aria-label="Seret atau ketuk ' + esc(p.name) + ' dari bangku cadangan masuk Starting XI">' +
-          '<b>' + esc(p.name) + '</b>' + saleBadges(p) + ' <span>' + esc(p.pos) + ' · ' + p.rating + '</span></button>';
+        return '<div class="bench-chip"><b>' + esc(p.name) + '</b>' + saleBadges(p) +
+          ' <span>' + esc(p.pos) + ' · ' + p.rating + '</span></div>';
       }).join('') : '<p class="small muted">Tidak ada pemain cadangan yang fit.</p>') + '</div>' +
-      '<p class="small muted mt">Pemain cedera atau terkena skorsing tidak dapat dipilih. Pemain di luar posisi alaminya menerima penalti rating. Slot kiper hanya untuk pemain berposisi GK saat seret/ketuk; dropdown per posisi tetap tersedia.</p>' +
+      '<p class="small muted mt">Pemain cedera/skorsing tidak muncul di dropdown. Pemain cadangan masuk XI lewat dropdown posisi yang cocok dengan posisinya.</p>' +
       '<button class="btn secondary mt" data-act="auto-xi">Reset XI Otomatis Terbaik</button></div>' +
       setPieceHtml() +
       '<div class="card"><h2>' + ic('dumbbell',20) + ' Fokus Latihan</h2><select id="training-focus">' +
@@ -3180,16 +3195,41 @@
       '</div><button class="btn mt" data-act="save-setpiece">Simpan Eksekutor</button></div>';
   }
 
+  var heatmapSeq = 0;
   function heatmapHtml(heat, title) {
     if (!heat) return '';
-    var cells = heat.grid.map(function (row) {
-      return row.map(function (v) {
-        return '<span class="heatcell" style="--heat:' + v + '" title="Intensitas ' + v + '/100">' + v + '</span>';
-      }).join('');
-    }).join('');
+    // V2.9.2: peta panas visual sungguhan — gradasi warna halus di atas
+    // lapangan (blob SVG diburamkan), TANPA angka per kotak.
+    heatmapSeq++;
+    var fid = 'heatblur-' + heatmapSeq;
+    function heatColor(v) {
+      // hijau lapangan -> kuning -> oranye -> merah
+      if (v < 35) return 'rgba(250,204,21,' + (v / 35 * 0.55).toFixed(2) + ')';
+      if (v < 70) return 'rgba(249,115,22,' + (0.55 + (v - 35) / 35 * 0.3).toFixed(2) + ')';
+      return 'rgba(220,38,38,' + (0.85 + (v - 70) / 30 * 0.15).toFixed(2) + ')';
+    }
+    var blobs = '';
+    heat.grid.forEach(function (row, r) {
+      row.forEach(function (v, c) {
+        if (v < 4) return;
+        var cx = (c + 0.5) * 20, cy = (r + 0.5) * 25;
+        var rad = 13 + v * 0.16;
+        blobs += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rad.toFixed(1) +
+          '" fill="' + heatColor(v) + '"/>';
+      });
+    });
     return '<div class="heatmap-wrap"><h3>' + esc(title) + '</h3>' +
-      '<div class="heatmap" role="img" aria-label="' + esc(heat.summary) + '">' + cells + '</div>' +
-      '<p class="small muted mt">' + esc(heat.summary) + ' Baris atas = kotak penalti lawan, baris bawah = area pertahanan sendiri.</p></div>';
+      '<div class="heatmap-pitch" role="img" aria-label="' + esc(heat.summary) + '">' +
+      '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs><filter id="' + fid + '" x="-40%" y="-40%" width="180%" height="180%">' +
+      '<feGaussianBlur stdDeviation="6"/></filter></defs>' +
+      '<g filter="url(#' + fid + ')">' + blobs + '</g></svg>' +
+      '<div class="pitch-mark pitch-halfway"></div><div class="pitch-mark pitch-center"></div>' +
+      '<div class="pitch-box pitch-box-top"></div><div class="pitch-box pitch-box-bottom"></div>' +
+      '<span class="heatmap-dir heatmap-dir-top">Gawang lawan</span>' +
+      '<span class="heatmap-dir heatmap-dir-bottom">Gawang sendiri</span></div>' +
+      '<div class="heatmap-legend"><span>Sedikit</span><span class="heatmap-scale"></span><span>Banyak</span></div>' +
+      '<p class="small muted mt">' + esc(heat.summary) + '</p></div>';
   }
 
   function reportTeamName(report, id) {
@@ -3815,17 +3855,22 @@
         save(); playerModal(p5); render(); toast(p5.name + ' resmi permanen!');
       } else toast('Dana tidak cukup untuk menebus opsi beli.', true);
     } else if (act === 'save-tactics') {
+      var newFormation = document.getElementById('t-formation').value;
+      var formationChanged = newFormation !== state.tactics.formation;
       state.tactics = {
-        formation: document.getElementById('t-formation').value,
+        formation: newFormation,
         mentality: document.getElementById('t-mentality').value,
         pressing: document.getElementById('t-pressing').value,
         tempo: document.getElementById('t-tempo').value,
         line: document.getElementById('t-line').value,
-        width: document.getElementById('t-width').value
+        width: document.getElementById('t-width').value,
+        // Posisi custom per slot dipertahankan per formasi.
+        slotPositions: state.tactics.slotPositions || {}
       };
-      state.lineupOverride = {};
-      save(); render(); toast('Taktik disimpan. XI disusun ulang otomatis, bisa diganti manual di bawah.');
-    } else if (act === 'auto-xi') { state.lineupOverride = {}; tapSelection = null; save(); render(); }
+      if (formationChanged) state.lineupOverride = {};
+      save(); render(); toast('Taktik disimpan.' + (formationChanged
+        ? ' XI disusun ulang otomatis untuk formasi baru.' : ''));
+    } else if (act === 'auto-xi') { state.lineupOverride = {}; save(); render(); }
     else if (act === 'toggle-sound' || act === 'toggle-vibration') {
       var key = act === 'toggle-sound' ? 'sound' : 'vibration';
       var cur = MG.ensureFeedbackSettings(state);
@@ -3837,31 +3882,6 @@
       } else render();
       toast(setRes.msg);
       if (key === 'sound' && cur.sound) playCue('click');
-    }
-    else if (act === 'pitch-tap') {
-      if (Date.now() < suppressClickUntil) return;
-      var slotIdx = Number(id);
-      if (!tapSelection) { tapSelection = { type: 'slot', idx: slotIdx }; render(); }
-      else if (tapSelection.type === 'slot' && tapSelection.idx === slotIdx) { tapSelection = null; render(); }
-      else {
-        var swapRes = tapSelection.type === 'slot'
-          ? MG.swapLineupSlots(state, tapSelection.idx, slotIdx)
-          : MG.bringFromBench(state, tapSelection.playerId, slotIdx);
-        tapSelection = null;
-        if (swapRes.ok) { save(); playCue('swap'); }
-        render(); toast(swapRes.msg, !swapRes.ok);
-      }
-    }
-    else if (act === 'bench-tap') {
-      if (Date.now() < suppressClickUntil) return;
-      if (tapSelection && tapSelection.type === 'slot') {
-        var benchRes = MG.bringFromBench(state, id, tapSelection.idx);
-        tapSelection = null;
-        if (benchRes.ok) { save(); playCue('swap'); }
-        render(); toast(benchRes.msg, !benchRes.ok);
-      } else if (tapSelection && tapSelection.type === 'bench' && tapSelection.playerId === id) {
-        tapSelection = null; render();
-      } else { tapSelection = { type: 'bench', playerId: id }; render(); }
     }
     else if (act === 'save-training') {
       state.trainingFocus = document.getElementById('training-focus').value;
@@ -4038,73 +4058,6 @@
     }
   });
 
-  // ---- Drag-and-drop pitch taktik (pointer events: mouse + sentuh) ----
-  var dragState = null; // {source, startX, startY, active, ghost, targetIdx}
-  function dragTargetAt(x, y) {
-    var el = document.elementFromPoint(x, y);
-    var slotEl = el && el.closest ? el.closest('[data-slot-idx]') : null;
-    return slotEl ? Number(slotEl.getAttribute('data-slot-idx')) : null;
-  }
-  function clearDropHighlights() {
-    document.querySelectorAll('.pitch-player.drop-target').forEach(function (el) {
-      el.classList.remove('drop-target');
-    });
-  }
-  document.addEventListener('pointerdown', function (ev) {
-    if (!state || screen !== 'taktik' || modal) return;
-    var handle = ev.target.closest ? ev.target.closest('[data-drag-slot],[data-drag-bench]') : null;
-    if (!handle) return;
-    dragState = {
-      source: handle.hasAttribute('data-drag-slot')
-        ? { type: 'slot', idx: Number(handle.getAttribute('data-drag-slot')) }
-        : { type: 'bench', playerId: handle.getAttribute('data-drag-bench') },
-      name: handle.getAttribute('data-name') || '',
-      startX: ev.clientX, startY: ev.clientY, active: false, ghost: null, targetIdx: null
-    };
-  });
-  document.addEventListener('pointermove', function (ev) {
-    if (!dragState) return;
-    if (!dragState.active) {
-      if (Math.hypot(ev.clientX - dragState.startX, ev.clientY - dragState.startY) < 10) return;
-      dragState.active = true;
-      var ghost = document.createElement('div');
-      ghost.className = 'drag-ghost';
-      ghost.textContent = dragState.name;
-      document.body.appendChild(ghost);
-      dragState.ghost = ghost;
-    }
-    if (dragState.ghost) {
-      dragState.ghost.style.left = ev.clientX + 'px';
-      dragState.ghost.style.top = ev.clientY + 'px';
-    }
-    dragState.targetIdx = dragTargetAt(ev.clientX, ev.clientY);
-    clearDropHighlights();
-    if (dragState.targetIdx != null) {
-      var target = document.querySelector('[data-slot-idx="' + dragState.targetIdx + '"]');
-      if (target) target.classList.add('drop-target');
-    }
-    ev.preventDefault();
-  }, { passive: false });
-  function endDrag(ev, cancelled) {
-    if (!dragState) return;
-    var drag = dragState;
-    dragState = null;
-    if (drag.ghost) drag.ghost.remove();
-    clearDropHighlights();
-    if (!drag.active) return; // ketukan biasa: biar handler klik tap-to-swap
-    suppressClickUntil = Date.now() + 350;
-    var targetIdx = cancelled ? null : dragTargetAt(ev.clientX, ev.clientY);
-    if (targetIdx == null) { toast('Seret dibatalkan, susunan tidak berubah.'); return; }
-    var res = drag.source.type === 'slot'
-      ? MG.swapLineupSlots(state, drag.source.idx, targetIdx)
-      : MG.bringFromBench(state, drag.source.playerId, targetIdx);
-    tapSelection = null;
-    if (res.ok) { save(); playCue('swap'); }
-    render(); toast(res.msg, !res.ok);
-  }
-  document.addEventListener('pointerup', function (ev) { endDrag(ev, false); });
-  document.addEventListener('pointercancel', function (ev) { endDrag(ev, true); });
-
   document.addEventListener('change', function (ev) {
     if (ev.target.classList && ev.target.classList.contains('import-file')) {
       importSaveFile(ev.target.files && ev.target.files[0]);
@@ -4120,10 +4073,19 @@
     }
     if (ev.target.id === 'staff-market-role') { staffMarketRole = ev.target.value; render(); return; }
     if (ev.target.id === 'staff-market-sort') { staffMarketSort = ev.target.value; render(); return; }
+    if (!state) return;
+    var posSel = ev.target.closest('[data-slot-pos]');
+    if (posSel) {
+      var posRes = MG.setSlotPosition(state, posSel.getAttribute('data-slot-pos'), posSel.value);
+      if (posRes.ok) save();
+      render(); toast(posRes.msg, !posRes.ok);
+      return;
+    }
     var sel = ev.target.closest('[data-lineup]');
-    if (!sel || !state) return;
-    state.lineupOverride[sel.getAttribute('data-lineup')] = sel.value;
-    save(); render();
+    if (!sel) return;
+    var lineupRes = MG.setLineupPlayer(state, sel.getAttribute('data-lineup'), sel.value);
+    if (lineupRes.ok) save();
+    render(); toast(lineupRes.msg, !lineupRes.ok);
   });
 
   // Init penyimpanan dulu (migrasi save lama localStorage -> IndexedDB),

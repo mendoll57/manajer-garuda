@@ -619,15 +619,23 @@
       p.morale = clamp((p.morale || 65) + (userGoals > oppGoals ? 2 : userGoals === oppGoals ? 0 : -1), 5, 99);
     });
     var scorers = [];
-    var attackers = starters.concat(subs).filter(function (p) {
-      var g = MG.positionGroup ? MG.positionGroup(p.pos) : p.pos;
-      return g === 'FW' || g === 'MF';
-    });
-    for (var i = 0; i < userGoals && attackers.length; i++) {
-      var scorer = rng.pick(attackers);
+    // V2.9.2: bobot gol akademi sama realistisnya dengan engine utama
+    // (FW >> MF >> DF > GK~0, gol berulang DF/GK makin langka).
+    var pool = starters.concat(subs);
+    for (var i = 0; i < userGoals && pool.length; i++) {
+      var weighted = pool.map(function (p) {
+        var already = scorers.filter(function (x) { return x.id === p.id; }).length;
+        return { p: p, w: MG.scorerWeight ? MG.scorerWeight(p.pos, p, 'open', already) : 1 };
+      });
+      var totalW = weighted.reduce(function (sum, x) { return sum + x.w; }, 0);
+      var roll = rng.next() * totalW, scorer = weighted[weighted.length - 1].p;
+      for (var wi = 0; wi < weighted.length; wi++) {
+        roll -= weighted[wi].w;
+        if (roll <= 0) { scorer = weighted[wi].p; break; }
+      }
       scorer.youthStats.goals++;
       scorers.push(scorer);
-      var assistPool = list.filter(function (p) { return p.id !== scorer.id; });
+      var assistPool = list.filter(function (p) { return p.id !== scorer.id && p.pos !== 'GK'; });
       if (assistPool.length && rng.chance(0.7)) rng.pick(assistPool).youthStats.assists++;
     }
     return scorers;

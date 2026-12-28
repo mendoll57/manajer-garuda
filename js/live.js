@@ -310,7 +310,7 @@
     });
     var zoneY = ['kotak penalti lawan', 'sepertiga akhir', 'tengah lapangan', 'area pertahanan sendiri'][best.r];
     var zoneX = best.c <= 1 ? 'sisi kiri' : best.c >= 3 ? 'sisi kanan' : 'tengah';
-    return label + ' paling aktif di ' + zoneY + ' ' + zoneX + ' (intensitas ' + best.v + '/100).';
+    return label + ' paling aktif di ' + zoneY + ' ' + zoneX + '.';
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = MG;

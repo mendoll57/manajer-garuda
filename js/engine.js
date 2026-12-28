@@ -38,6 +38,65 @@
     if (pos === 'FW' || ['LW','RW','LWF','RWF','SS','CF','ST'].indexOf(pos) >= 0) return 'FW';
     return pos === 'GK' ? 'GK' : 'MF';
   };
+  // V2.9.2: posisi sekunder yang memang dimainkan pemain. Dropdown taktik
+  // hanya menampilkan pemain yang cocok (utama/sekunder/familiarity),
+  // bukan seluruh skuad. Posisi generik DF/MF/FW cocok ke semua slot grupnya.
+  var SECONDARY_POSITIONS = {
+    GK:['GK'],
+    LB:['LB','LWB','LCB','LMF'], LCB:['LCB','CB','LB'], CB:['CB','LCB','RCB'],
+    RCB:['RCB','CB','RB'], RB:['RB','RWB','RCB','RMF'],
+    LWB:['LWB','LB','LMF'], RWB:['RWB','RB','RMF'],
+    DMF:['DMF','CMF','CB'], CMF:['CMF','DMF','AMF','LMF','RMF'],
+    AMF:['AMF','CMF','SS','LW','RW'], LMF:['LMF','LW','LWB','CMF'],
+    RMF:['RMF','RW','RWB','CMF'],
+    LW:['LW','LWF','LMF','SS'], LWF:['LWF','LW','SS','ST'],
+    RW:['RW','RWF','RMF','SS'], RWF:['RWF','RW','SS','ST'],
+    SS:['SS','ST','CF','AMF','LW','RW'], CF:['CF','ST','SS'], ST:['ST','CF','SS']
+  };
+  MG.playerFitsSlot = function (player, slotPos) {
+    if (!player || !slotPos) return false;
+    if (slotPos === 'GK') return player.pos === 'GK';
+    if (player.pos === 'GK') return false;
+    if (player.pos === slotPos) return true;
+    if (['DF','MF','FW'].indexOf(player.pos) >= 0)
+      return MG.positionGroup(slotPos) === player.pos;
+    if ((SECONDARY_POSITIONS[player.pos] || []).indexOf(slotPos) >= 0) return true;
+    var fam = player.positionFamiliarity && player.positionFamiliarity[slotPos];
+    return fam != null && fam >= 60;
+  };
+  MG.playersForSlot = function (squad, slotPos) {
+    return (squad || []).filter(function (pl) {
+      return pl.injury <= 0 && pl.suspension <= 0 && MG.playerFitsSlot(pl, slotPos);
+    }).sort(function (a, b) { return MG.effRating(b, slotPos) - MG.effRating(a, slotPos); });
+  };
+  // Slot efektif formasi: posisi custom per slot dari save (tactics.slotPositions
+  // = { '4-3-3': ['GK','LB',...] }) divalidasi terhadap pilihan area slot asal;
+  // GK selalu terkunci. Save lama tanpa field ini = posisi formasi bawaan.
+  MG.effectiveFormationSlots = function (formation, custom) {
+    var base = (MG.FORMATIONS[formation] || MG.FORMATIONS['4-3-3']).slice();
+    var saved = null;
+    if (Array.isArray(custom)) saved = custom;
+    else if (custom && Array.isArray(custom[formation])) saved = custom[formation];
+    if (!saved) return base;
+    return base.map(function (slot, i) {
+      if (slot === 'GK') return 'GK';
+      var want = saved[i];
+      return MG.slotPositionOptions(slot).indexOf(want) >= 0 ? want : slot;
+    });
+  };
+  MG.ensureSlotPositions = function (state) {
+    if (!state) return {};
+    if (!state.tactics) state.tactics = { formation: '4-3-3' };
+    if (!state.tactics.slotPositions || typeof state.tactics.slotPositions !== 'object' ||
+        Array.isArray(state.tactics.slotPositions)) state.tactics.slotPositions = {};
+    return state.tactics.slotPositions;
+  };
+  MG.formationSlotsForState = function (state) {
+    var formation = (state && state.tactics && state.tactics.formation) || '4-3-3';
+    return MG.effectiveFormationSlots(formation,
+      state && state.tactics ? state.tactics.slotPositions : null);
+  };
+
   // Kecocokan posisi memakai peran spesifik, grup taktis dan familiarity.
   MG.posFit = function (playerPos, slotPos, player) {
     if (playerPos === slotPos) return 0;
@@ -58,8 +117,8 @@
   };
 
   // Pilih XI terbaik untuk formasi dari pemain yang tersedia.
-  MG.pickXI = function (squad, formation) {
-    var slots = MG.FORMATIONS[formation] || MG.FORMATIONS['4-3-3'];
+  MG.pickXI = function (squad, formation, customSlots) {
+    var slots = MG.effectiveFormationSlots(formation, customSlots);
     var avail = squad.filter(function (p) { return p.injury <= 0 && p.suspension <= 0; });
     var used = {}, xi = [];
     // GK dulu, lalu slot lain urut kelangkaan posisi
@@ -71,7 +130,9 @@
       var best = null, bestScore = -1e9;
       avail.forEach(function (p) {
         if (used[p.id]) return;
-        var sc = MG.effRating(p, slots[idx]);
+        // Pemain yang memang bermain di posisi slot selalu didahulukan;
+        // pemain tak cocok hanya darurat bila tidak ada yang cocok.
+        var sc = MG.effRating(p, slots[idx]) + (MG.playerFitsSlot(p, slots[idx]) ? 0 : -1000);
         if (sc > bestScore) { bestScore = sc; best = p; }
       });
       if (best) { used[best.id] = 1; result[idx] = { player: best, slot: slots[idx] }; }
@@ -121,12 +182,59 @@
     'membentur tiang gawang', 'melambung di atas mistar', 'diblok bek di garis gawang'
   ];
 
-  function pickScorer(rng, xi) {
-    var pool = [];
-    xi.forEach(function (e) {
-      var w = e.slot === 'FW' ? 10 : e.slot === 'MF' ? 4.5 : e.slot === 'DF' ? 1.2 : 0.02;
-      pool.push({ p: e.player, w: w * (0.7 + e.player.rating / 100) });
+  // V2.9.2: bobot pencetak gol per POSISI SLOT spesifik. Bug lama:
+  // bobot memeriksa slot generik 'FW'/'MF'/'DF' padahal slot formasi
+  // spesifik (ST/CMF/LCB/...), jadi semua pemain termasuk GK berbobot
+  // sama dan bek/kiper bisa hattrick. Sekarang FW >> MF >> DF > GK~0,
+  // sepak pojok menaikkan bek (sundulan), dan gol berulang dalam satu
+  // laga makin langka untuk DF/GK sehingga hattrick mereka praktis mustahil.
+  var SCORER_WEIGHT = {
+    ST:13, CF:13, SS:9, LW:7.5, RW:7.5, LWF:8, RWF:8, FW:10,
+    AMF:6, LMF:4, RMF:4, CMF:3, DMF:1.6, MF:3.6,
+    LWB:1.2, RWB:1.2, LB:0.7, RB:0.7, LCB:0.6, CB:0.65, RCB:0.6, DF:0.75,
+    GK:0.002
+  };
+  MG.scorerWeight = function (slot, player, source, goalsAlready) {
+    var w = SCORER_WEIGHT[slot] != null ? SCORER_WEIGHT[slot]
+      : SCORER_WEIGHT[MG.positionGroup(slot)] || 1;
+    var group = MG.positionGroup(slot);
+    if (source === 'corner') {
+      if (group === 'DF') w *= 5;
+      else if (slot === 'DMF') w *= 2.5;
+      else if (group === 'MF') w *= 0.8;
+      else if (group === 'FW') w *= 1.15;
+      else if (group === 'GK') w *= 0.5;
+    }
+    var a = (player && player.attributes) || {};
+    var finishing = a.finishing != null ? a.finishing : (player ? player.rating : 65);
+    w *= (0.65 + (player ? player.rating : 65) / 120) * (0.7 + finishing / 160);
+    var g = goalsAlready || 0;
+    if (g >= 1) {
+      if (group === 'GK' || group === 'DF') w *= g >= 2 ? 0.01 : 0.12;
+      else if (group === 'MF') w *= g >= 2 ? 0.3 : 0.55;
+      else w *= g >= 2 ? 0.7 : 0.85;
+    }
+    return w;
+  };
+  function pickScorer(rng, xi, source, goalsByPlayer) {
+    var pool = xi.map(function (e) {
+      return { p: e.player, w: MG.scorerWeight(e.slot, e.player, source,
+        goalsByPlayer ? (goalsByPlayer[e.player.id] || 0) : 0) };
     });
+    var total = pool.reduce(function (s, x) { return s + x.w; }, 0);
+    var r = rng.next() * total;
+    for (var i = 0; i < pool.length; i++) { r -= pool[i].w; if (r <= 0) return pool[i].p; }
+    return pool[pool.length - 1].p;
+  }
+  function pickAssister(rng, xi, scorerId) {
+    var pool = xi.filter(function (e) {
+      return e.player.id !== scorerId && MG.positionGroup(e.slot) !== 'GK';
+    }).map(function (e) {
+      var g = MG.positionGroup(e.slot);
+      var w = g === 'MF' ? 5 : g === 'FW' ? 4 : (e.slot === 'LWB' || e.slot === 'RWB') ? 2.5 : 0.8;
+      return { p: e.player, w: w * (0.7 + e.player.rating / 100) };
+    });
+    if (!pool.length) return null;
     var total = pool.reduce(function (s, x) { return s + x.w; }, 0);
     var r = rng.next() * total;
     for (var i = 0; i < pool.length; i++) { r -= pool[i].w; if (r <= 0) return pool[i].p; }
@@ -240,10 +348,14 @@
             if (!cands.length) break;
             var out = cands[0];
             var wantPos = losing ? 'FW' : winning && minute >= 72 ? 'DF' : out.slot;
-            var benchSorted = side.bench.slice().sort(function (a, b) {
-              var pa = (a.pos === wantPos ? 100 : 0) + a.rating, pb = (b.pos === wantPos ? 100 : 0) + b.rating;
-              return pb - pa;
-            });
+            var benchSorted = side.bench.filter(function (p) { return p.pos !== 'GK'; })
+              .sort(function (a, b) {
+                var pa = (MG.playerFitsSlot(a, out.slot) ? 100 : 0) +
+                  (MG.positionGroup(a.pos) === wantPos ? 40 : 0) + a.rating;
+                var pb = (MG.playerFitsSlot(b, out.slot) ? 100 : 0) +
+                  (MG.positionGroup(b.pos) === wantPos ? 40 : 0) + b.rating;
+                return pb - pa;
+              });
             var inn = benchSorted[0];
             if (!inn) break;
             side.bench = side.bench.filter(function (p) { return p.id !== inn.id; });
@@ -271,15 +383,20 @@
             var t = takers[kind];
             if (!t) return null;
             var found = side.xi.find(function (e) { return e.player.id === t.id; });
-            return found ? found.player : null;
+            // Kiper tidak pernah jadi eksekutor penalti/tendangan bebas.
+            return found && found.player.pos !== 'GK' ? found.player : null;
           }
           var taker = source === 'open' ? null : takerOnPitch(source);
           var skill = taker && MG.setPieceSkill ? MG.setPieceSkill(taker, source) : 65;
           var xg = source === 'open'
             ? clamp(Math.abs(rng.gauss(0.32, 0.22)), 0.04, 0.92)
             : clamp((MG.setPieceXg ? MG.setPieceXg(source, skill) : 0.3) * rng.range(0.85, 1.15), 0.04, 0.92);
+          var goalsByPlayer = {};
+          res.scorers.forEach(function (g) {
+            if (g.side === side.key) goalsByPlayer[g.playerId] = (goalsByPlayer[g.playerId] || 0) + 1;
+          });
           var scorer = (source === 'penalty' || source === 'freekick') && taker
-            ? taker : pickScorer(rng, side.xi);
+            ? taker : pickScorer(rng, side.xi, source, goalsByPlayer);
           if (side.key === 'H') { res.stats.shotsH++; res.stats.xgH += xg; }
           else { res.stats.shotsA++; res.stats.xgA += xg; }
           if (rng.chance(xg)) {
@@ -289,10 +406,7 @@
             var assister = null;
             if (source === 'corner' && taker && taker.id !== scorer.id) assister = taker;
             else if (source === 'open' && rng.chance(0.65)) {
-              var mates = side.xi.filter(function (e) {
-                return e.player.id !== scorer.id && MG.positionGroup(e.slot) !== 'GK';
-              });
-              if (mates.length) assister = rng.pick(mates).player;
+              assister = pickAssister(rng, side.xi, scorer.id);
             }
             if (assister) res.assists.push({ minute: minute, side: side.key, playerId: assister.id, name: assister.name, clubId: side.team.club.id });
             if (opts.detail) {

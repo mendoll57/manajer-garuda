@@ -101,6 +101,44 @@
     return MG.FORMATION_LAYOUT[formation] || MG.FORMATION_LAYOUT['4-3-3'];
   };
 
+  // V2.9.2: posisi slot formasi bisa diubah per slot (kecuali GK terkunci).
+  // Pilihan dibatasi area yang masuk akal dari posisi awal slot, mis.
+  // RW/RWF -> SS dan DMF -> CMF. Koordinat kanonis tiap posisi di pitch
+  // vertikal [x%, y%] (y kecil = menyerang ke atas).
+  MG.POSITION_COORDS = {
+    GK:[50,91], LB:[13,73], LCB:[38,77], CB:[50,79], RCB:[62,77], RB:[87,73],
+    LWB:[10,58], RWB:[90,58], DMF:[50,57], CMF:[50,45], AMF:[50,29],
+    LMF:[13,42], RMF:[87,42], LW:[15,17], LWF:[15,15], RW:[85,17], RWF:[85,15],
+    SS:[50,25], CF:[50,12], ST:[50,11], DF:[50,76], MF:[50,45], FW:[50,14]
+  };
+  MG.SLOT_POSITION_OPTIONS = {
+    GK:['GK'],
+    LB:['LB','LWB','LCB','LMF'], LCB:['LCB','CB','LB','DMF'],
+    CB:['CB','LCB','RCB','DMF'], RCB:['RCB','CB','RB','DMF'],
+    RB:['RB','RWB','RCB','RMF'],
+    LWB:['LWB','LB','LMF','LW'], RWB:['RWB','RB','RMF','RW'],
+    DMF:['DMF','CMF','CB','AMF'], CMF:['CMF','DMF','AMF','LMF','RMF'],
+    AMF:['AMF','CMF','SS','LW','RW'],
+    LMF:['LMF','LW','LWB','CMF','AMF'], RMF:['RMF','RW','RWB','CMF','AMF'],
+    LW:['LW','LWF','LMF','SS','ST'], LWF:['LWF','LW','SS','ST','LMF'],
+    RW:['RW','RWF','RMF','SS','ST'], RWF:['RWF','RW','SS','ST','RMF'],
+    SS:['SS','ST','CF','AMF','LW','RW'], CF:['CF','ST','SS','LW','RW'],
+    ST:['ST','CF','SS','LW','RW']
+  };
+  MG.slotPositionOptions = function (originalSlot) {
+    return (MG.SLOT_POSITION_OPTIONS[originalSlot] || [originalSlot]).slice();
+  };
+  // Koordinat chip untuk posisi efektif; posisi sentral yang berasal dari
+  // slot sayap tetap miring ke sisi asalnya (RW->SS tidak menimpa ST).
+  MG.positionCoord = function (pos, originalSlot, layoutXY) {
+    if (pos === originalSlot && layoutXY) return layoutXY.slice();
+    var xy = (MG.POSITION_COORDS[pos] || layoutXY || [50, 50]).slice();
+    var central = ['CB','DMF','CMF','AMF','SS','CF','ST'].indexOf(pos) >= 0;
+    if (central && layoutXY && Math.abs(layoutXY[0] - 50) > 18)
+      xy[0] = layoutXY[0] < 50 ? 38 : 62;
+    return xy;
+  };
+
   MG.STAFF_ROLES = [
     { key:'commercial', name:'Direktur Komersial', desc:'Mengurus sponsor, tiket, merchandise. Rating tinggi menaikkan nilai sponsor, okupansi stadion, dan penjualan merchandise.' },
     { key:'headcoach', name:'Kepala Pelatih', desc:'Memimpin latihan tim utama. Rating tinggi mempercepat perkembangan pemain dan menambah bonus taktik di laga.' },

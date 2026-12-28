@@ -463,7 +463,7 @@
       clubs: {}, leagueIds: [], fixtures: [], results: [], cup: null, asean: null,
       continental: null, continentalNext: null,
       staff: null, staffMarket: [], freeAgents: [], news: [], history: [], retiredPlayers: [], awards: [],
-      tactics: { formation: '4-3-3', pressing: 'sedang', tempo: 'sedang', line: 'sedang', width: 'sedang', mentality: 'seimbang' },
+      tactics: { formation: '4-3-3', pressing: 'sedang', tempo: 'sedang', line: 'sedang', width: 'sedang', mentality: 'seimbang', slotPositions: {} },
       lineupOverride: {}, trainingFocus: 'seimbang', ticketPrice: 0,
       facilities: { training: 2, academy: 2, medical: 2, stadium: 2, commercial: 2 },
       facilityQueue: [], sponsor: null, sponsorOffers: [], apparel: null, board: null,
@@ -881,7 +881,7 @@
     var squad = state.clubs[clubId].squad;
     var tactics = isUser ? state.tactics
       : { formation: rng.pick(Object.keys(MG.FORMATIONS)), pressing: rng.pick(['rendah','sedang','tinggi']), tempo: 'sedang', line: 'sedang', width: 'sedang', mentality: 'seimbang' };
-    var picked = MG.pickXI(squad, tactics.formation);
+    var picked = MG.pickXI(squad, tactics.formation, isUser ? tactics.slotPositions : null);
     if (isUser) picked = MG.applyLineupOverride(state, picked, tactics.formation);
     var bonusAtt = 0, bonusDef = 0, injuryRisk = 1;
     if (isUser) {
@@ -917,7 +917,8 @@
   }
 
   MG.applyLineupOverride = function (state, picked, formation) {
-    var slots = MG.FORMATIONS[formation];
+    var slots = MG.effectiveFormationSlots(formation,
+      state.tactics ? state.tactics.slotPositions : null);
     var squad = state.clubs[state.userClubId].squad;
     var byId = {}; squad.forEach(function (p) { byId[p.id] = p; });
     var xi = picked.xi.slice(), used = {};
@@ -926,10 +927,12 @@
       var pid = state.lineupOverride[idx], p = byId[pid];
       var i = parseInt(idx, 10);
       if (!p || p.injury > 0 || p.suspension > 0 || i >= slots.length) return;
+      if ((slots[i] === 'GK') !== (p.pos === 'GK')) return;
       var existing = xi.findIndex(function (e) { return e.player.id === pid; });
       if (existing >= 0 && existing !== i) { var tmp = xi[existing].player; xi[existing] = { player: xi[i].player, slot: xi[existing].slot }; xi[i] = { player: tmp, slot: slots[i] }; }
       else if (existing < 0) xi[i] = { player: p, slot: slots[i] };
     });
+    xi = xi.map(function (e, i) { return { player: e.player, slot: slots[i] }; });
     var inXi = {}; xi.forEach(function (e) { inXi[e.player.id] = 1; });
     var bench = squad.filter(function (p) { return !inXi[p.id] && p.injury <= 0 && p.suspension <= 0; })
       .sort(function (a, b) { return b.rating - a.rating; }).slice(0, 9);
