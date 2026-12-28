@@ -225,3 +225,28 @@ atau PSSI.
   sell-on/buy-back/cicilan/bonus adalah model game. Nilai fee, gaji,
   dan fee agen adalah kalibrasi game, bukan data transfer nyata.
 - Tidak ada sumber data eksternal baru pada fase ini.
+
+## V2.5.2 — Liga Amerika Selatan (28 Des 2026)
+
+- Sumber: **en.wikipedia.org saja** (API), diambil 2026-12-28. Daftar
+  klub dari halaman musim 2026 tiap liga (Campeonato Brasileiro
+  Série A/B, AFA Liga Profesional de Fútbol, Primera Nacional,
+  Primera División Uruguay, Liga de Primera Chile, Categoría
+  Primera A Kolombia). Logo dari field image/logo infobox artikel
+  klub (fair-use seperti fase sebelumnya, maks 128px), bendera dari
+  Wikimedia (Flag of Brazil/Argentina/Uruguay/Chile/Colombia.svg).
+- Skuat dari template `{{Fs player}}` bagian skuad utama artikel klub
+  (termasuk transklusi template skuad; Out on loan/Youth/Reserves
+  dikecualikan), umur dari `birth_date` artikel pemain per
+  2026-12-28. Cakupan: 157/158 logo asli, 156/158 skuad asli,
+  4.381 pemain. Defensor Sporting tidak punya gambar infobox di
+  en.wiki (badge prosedural berlabel); Chaco For Ever dan O'Higgins
+  skuadnya tidak terparse (pemain generated berlabel). Sebagian umur/
+  nomor kosong bila artikel Wikipedia tidak mencantumkannya.
+- Kekuatan klub, `financeScale`, rating/potensial pemain (termasuk
+  bonus potensial muda Amerika Selatan), gaji, dan nilai pasar adalah
+  kalibrasi game, bukan data nyata. Urutan kekuatan Argentina/
+  Uruguay/Chile/Kolombia dikurasi dari statur klub karena tabel zona
+  tidak mencerminkan kekuatan.
+- Aset fase ini dikemas di `v252-assets.zip` dan diekstrak workflow
+  saat validate/deploy, sama seperti pola v23/v24.

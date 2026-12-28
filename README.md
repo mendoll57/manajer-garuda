@@ -1,4 +1,4 @@
-# Manajer Garuda — Simulasi Manajer Klub Indonesia, ASEAN, Asia, Eropa
+# Manajer Garuda — Simulasi Manajer Klub Indonesia, ASEAN, Asia, Eropa, Amerika Selatan
 
 Game simulasi manajemen klub sepak bola berbasis web (HTML/CSS/JS statis),
 dibangun dari analisis Soccer Manager 2027 (itch.io) + masukan perbaikan:
@@ -409,6 +409,47 @@ tersalin). Service worker butuh HTTPS atau localhost.
   sell-on/buy-back/cicilan/bonus, agen/loyalitas, deadline day,
   transfer AI, migrasi save lama, ekonomi representatif, guard UI).
 
+## Manajer Garuda V2.5.2 (Fase D: Liga Amerika Selatan)
+
+- **5 negara playable baru**: Brasil (Série A 20 + Série B 20, piramida
+  promosi/degradasi 4 klub), Argentina (Liga Profesional 30 + Primera
+  Nacional 36, piramida 2 klub), Uruguay (Primera División 16), Chile
+  (Liga de Primera 16), Kolombia (Categoría Primera A 20). Snapshot
+  musim 2026 dari Wikipedia; katalog total kini **23 negara / 36 liga /
+  705 klub**. Onboarding menampilkan region Amerika Selatan dengan
+  bendera asli; karier di kelima negara bisa dimainkan semusim penuh
+  (jadwal, klasemen, piala domestik pola existing, akademi, komersial).
+- **Data asli**: 157/158 logo klub asli dari infobox Wikipedia,
+  156/158 skuad asli (4.381 pemain; nama/posisi/kewarganegaraan/umur/
+  nomor dari Wikipedia, rating dimodelkan). Pengecualian jujur berlabel:
+  Defensor Sporting tanpa logo asli (badge prosedural), Chaco For Ever
+  dan O'Higgins tanpa skuad asli (pemain generated berlabel).
+- **Format Argentina** disederhanakan jadi satu putaran (30 klub =
+  29 pekan, 36 klub = 35 pekan) agar kalender musim masuk akal; format
+  zona Apertura/Clausura + playoff asli belum dimodelkan. Uruguay/
+  Chile/Kolombia satu divisi (degradasi/promosi belum ada, sama seperti
+  liga satu divisi existing). Copa Libertadores/Sudamericana belum
+  playable; baru tampil sebagai liga dunia latar + label kualifikasi
+  kontinental finis 4 besar.
+- **Kalibrasi**: Brasil top (Flamengo/Palmeiras) di bawah elite Eropa
+  dan di atas liga Asia, Argentina di bawah Brasil; klub kecil tetap
+  hidup semusim dengan slot komersial terisi (simulasi representatif
+  di `tests/v252.js`). Talenta muda Amerika Selatan mendapat bonus
+  potensial transparan (+2, cap 90) sehingga region ini jadi kolam
+  scout murah berpotensi tinggi.
+- **Scout region Amerika Selatan terisi beneran**: pilihan region yang
+  disembunyikan sejak V2.4.2 muncul kembali dan menemukan pemain dari
+  158 klub Brasil/Argentina/Uruguay/Chile/Kolombia. Pool nama lokal
+  Portugis/Spanyol untuk intake akademi dan free agent.
+- Aset dikemas `v252-assets.zip` (157 logo, 5 bendera, 7 file data
+  pemain) dan diekstrak workflow validate/deploy, pola v23/v24.
+  Save lama termigrasi: katalog bertambah, klub Amerika Selatan masuk
+  pool scout/transfer tanpa merusak karier berjalan.
+- Cache-bust `20261228-15`, cache SW `manajer-garuda-v3-12`, modul baru
+  `js/data-southamerica.js`, test baru `tests/v252.js` (katalog,
+  logo/skuad asli vs generated, kalibrasi, karier Brasil/Argentina/
+  Uruguay/Chile/Kolombia semusim, scout region, ekonomi, migrasi).
+
 ## Sistem yang jalan
 
 - **Piramida karier Indonesia (branch ekspansi)**: karier dapat dimulai dari 18 klub Super League, 18 Championship, atau 24 peserta Liga Nusantara 2026/27. Tiap tier punya kalender dan skuad AI. Tiga klub promosi/degradasi saat musim berganti; untuk divisi tetangga yang tidak sedang dimainkan, slot pergerakan ditentukan dari kekuatan klub. Sejak V2.4.1 Liga 4 playable pool penuh (59 klub, 4 grup regional); snapshot historis Jatim/Jateng 2025/26 tetap disimpan sebagai arsip.
@@ -550,7 +591,7 @@ pekerjaan bertahap:
 | V2.4.3 (Fase A.1) | Hotfix kontrak akan habis + UI anti-overlap (badge inline, toast tepi, modal sticky) | selesai |
 | V2.5.0 (Fase B) | Akademi U19/U23 + kompetisi muda, mentoring, latihan per atribut | selesai |
 | V2.5.1 (Fase C) | Transfer lanjutan: counter-offer, sell-on/buy-back, cicilan, agen, deadline day | selesai |
-| V2.5.2 (Fase D) | Liga Amerika Selatan playable (Brasil & Argentina minimal), region scout terisi | bertahap |
+| V2.5.2 (Fase D) | Liga Amerika Selatan playable: Brasil A/B, Argentina Primera/Nacional, Uruguay, Chile, Kolombia; region scout terisi | selesai |
 | V2.5.3 (Fase E) | Timnas Indonesia playable: pemanggilan, kualifikasi, turnamen ASEAN/AFC | bertahap |
 | V2.5.4 (Fase F) | Konferensi pers/media, cuaca/lapangan/travel fatigue transparan | bertahap |
 | V2.5 (Fase G) | Drag-and-drop pitch, suara/haptic, audit UI ulang, polish penutup | bertahap |
