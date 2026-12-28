@@ -11,6 +11,7 @@ require('../js/engine.js');
 require('../js/state.js');
 require('../js/crud.js');
 require('../js/world.js');
+require('../js/commercial.js');
 
 const MG = globalThis.MG;
 
