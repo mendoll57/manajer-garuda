@@ -948,3 +948,42 @@ th,td{padding:7px 8px}
   .newsitem-v2{padding:10px 6px;gap:9px}
   th,td{padding:6px 6px}
 }
+
+/* V2.8.3: Staff redesign + marketplace. Kartu peran berikon, skill bar,
+   fokus tugas chip, rincian biaya rekrut. Grid 1 kolom portrait,
+   2 kolom landscape/desktop mengikuti shell hybrid. */
+.staff-grid{display:grid;grid-template-columns:1fr;gap:var(--gap-card)}
+.staff-grid .card{margin-bottom:0}
+@media(min-width:760px){.staff-grid{grid-template-columns:1fr 1fr}}
+.staff-card{display:flex;flex-direction:column;gap:8px}
+.staff-card-head{display:flex;gap:10px;align-items:flex-start}
+.staff-card-head h3{margin:0 0 2px;font-size:16px}
+.staff-card-head p{margin:0}
+.staff-ico{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+  background:var(--accent-dim);color:var(--accent);border:1px solid var(--line)}
+.staff-name{margin:0;font-size:14.5px}
+.staff-meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.staff-meta span{display:inline-flex;align-items:center;gap:5px}
+.staff-skills{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}
+.staff-skill{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted)}
+.staff-skill span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.staff-skill b{color:var(--text);min-width:20px;text-align:right}
+.staff-bar{flex:none;width:52px;height:6px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.staff-bar i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.staff-effect{margin:0;font-size:13px;color:var(--accent);display:flex;gap:6px;align-items:flex-start}
+.staff-focus .chiprow{margin:4px 0 6px}
+.chip.small-chip{min-height:36px;padding:5px 10px;font-size:12.5px}
+.staff-card .btn{align-self:flex-start;margin-top:auto}
+.staff-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:10px 0 4px}
+.staff-filters label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);margin:0}
+.staff-filters select,.staff-filters input{font-size:16px}
+.staff-cost{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;background:var(--surface2);
+  border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--muted)}
+.staff-cost span{display:flex;justify-content:space-between;gap:8px}
+.staff-cost b{color:var(--text);text-align:right}
+@media(max-width:420px){
+  .staff-skills{grid-template-columns:1fr}
+  .staff-cost{grid-template-columns:1fr}
+  .staff-filters label{flex:1 1 140px}
+}
+.staff-card-head .badge{flex:none;white-space:nowrap;min-width:34px}
