@@ -63,7 +63,12 @@
         form: []
       };
     });
-    state.leagueIds = MG.divisionClubs(state.division).map(function (c) { return c.id; });
+    state.divisionPools = {
+      1: MG.CLUBS_L1.map(function (club) { return club.id; }),
+      2: MG.CLUBS_L2.map(function (club) { return club.id; }),
+      3: (MG.CLUBS_L3 || []).map(function (club) { return club.id; })
+    };
+    state.leagueIds = state.divisionPools[state.division].slice();
     state.staff = MG.makeStaffTeam(rng, MG.allClubData()[opts.clubId], nextId);
     state.staffMarket = MG.makeStaffMarket(rng, nextId);
     for (var i = 0; i < 14; i++) {
@@ -650,29 +655,49 @@
       MG.addNews(state, 'Degradasi: ' + MG.clubData(state.userClubId).name + ' turun ke ' + MG.divisionName(state.division) + '.', 'bad');
     }
 
-    function rankedIds(division, descending) {
-      return MG.divisionClubs(division).slice().sort(function (a, b) {
-        return (descending ? b.strength - a.strength : a.strength - b.strength) || a.id.localeCompare(b.id);
-      }).map(function (club) { return club.id; });
+    state.divisionPools = state.divisionPools || {
+      1: MG.CLUBS_L1.map(function (club) { return club.id; }),
+      2: MG.CLUBS_L2.map(function (club) { return club.id; }),
+      3: (MG.CLUBS_L3 || []).map(function (club) { return club.id; })
+    };
+    function rankedIds(pool, descending) {
+      return pool.slice().sort(function (a, b) {
+        var ca = MG.clubData(a), cb = MG.clubData(b);
+        return (descending ? cb.strength - ca.strength : ca.strength - cb.strength) || a.localeCompare(b);
+      });
     }
     function replaceIds(pool, removeIds, addIds) {
       var next = pool.filter(function (id) { return removeIds.indexOf(id) < 0; });
       addIds.forEach(function (id) { if (next.indexOf(id) < 0) next.push(id); });
       return next;
     }
-    var pool = MG.divisionClubs(state.division).map(function (club) { return club.id; });
-    if (state.division > 1) {
-      var outgoingUp = rankedIds(state.division, true).slice(0, 3);
-      var incomingDown = state.division === oldDivision + 1 ? relegated : rankedIds(state.division - 1, false).slice(0, 3);
-      pool = replaceIds(pool, outgoingUp, incomingDown);
+    var currentPool = (state.divisionPools[oldDivision] || state.leagueIds).slice();
+    var upperPool = oldDivision > 1 ? (state.divisionPools[oldDivision - 1] || []).slice() : [];
+    var lowerPool = oldDivision < 3 ? (state.divisionPools[oldDivision + 1] || []).slice() : [];
+    var nextCurrent = currentPool.filter(function (id) {
+      return promoted.indexOf(id) < 0 && relegated.indexOf(id) < 0;
+    });
+
+    if (oldDivision > 1) {
+      var upperOutgoing = rankedIds(upperPool, false).slice(0, 3);
+      var promotedIntoUpper = promoted.length ? promoted : [];
+      state.divisionPools[oldDivision - 1] = replaceIds(upperPool, upperOutgoing, promotedIntoUpper);
+      nextCurrent = nextCurrent.concat(upperOutgoing);
     }
-    if (state.division < 3) {
-      var outgoingDown = rankedIds(state.division, false).slice(0, 3);
-      var incomingUp = state.division === oldDivision - 1 ? promoted : rankedIds(state.division + 1, true).slice(0, 3);
-      pool = replaceIds(pool, outgoingDown, incomingUp);
+    if (oldDivision < 3) {
+      var lowerOutgoing = rankedIds(lowerPool, true).slice(0, 3);
+      var relegatedIntoLower = relegated.length ? relegated : [];
+      state.divisionPools[oldDivision + 1] = replaceIds(lowerPool, lowerOutgoing, relegatedIntoLower);
+      nextCurrent = nextCurrent.concat(lowerOutgoing);
     }
-    if (pool.indexOf(state.userClubId) < 0) pool[pool.length - 1] = state.userClubId;
-    state.leagueIds = pool.filter(function (id, index, arr) { return arr.indexOf(id) === index; });
+    state.divisionPools[oldDivision] = nextCurrent.filter(function (id, index, arr) {
+      return arr.indexOf(id) === index;
+    });
+    state.leagueIds = (state.divisionPools[state.division] || []).slice();
+    if (state.leagueIds.indexOf(state.userClubId) < 0) {
+      state.leagueIds[state.leagueIds.length - 1] = state.userClubId;
+      state.divisionPools[state.division] = state.leagueIds.slice();
+    }
     state.aseanQualified = state.division === 1 && summary && summary.position <= 4;
     state.jobOffer = null;
     state.season++;
