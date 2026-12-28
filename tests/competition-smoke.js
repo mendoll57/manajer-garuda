@@ -105,7 +105,7 @@ function finishAndAdvance(state) {
   assert.equal(groups[1].clubs.length, 26, 'Central Java snapshot contains 26 listed clubs');
   assert.ok(groups.every((group) => group.season === '2025-26' && group.tier === 4));
   assert.equal(MG.clubDivision(MG.CLUBS_L4[0].id), 4, 'historical Liga 4 clubs are never misclassified as tier 1');
-  assert.throws(() => career(MG.CLUBS_L4[0].id, 20261299), /arsip historis regional 2025\/26/, 'unsupported historical Liga 4 clubs cannot start a misleading career');
+  assert.throws(() => career(MG.CLUBS_L4[0].id, 20261299), /arsip regional Liga 4/, 'unsupported historical Liga 4 clubs cannot start a misleading career');
 }
 
 console.log('Competition smoke tests passed: tier 1–3 setup, fixtures, promotion and relegation in both directions.');

@@ -13,6 +13,7 @@ require('../js/data-expansion.js');
 require('../js/data-indonesia-tiers.js');
 require('../js/data-world.js');
 require('../js/data-lower.js');
+require('../js/data-liga4.js');
 require('../js/generate.js');
 require('../js/engine.js');
 require('../js/state.js');
