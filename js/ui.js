@@ -323,7 +323,7 @@
     var slots = MG.FORMATIONS[t.formation];
     var rowsHtml = '';
     ['FW', 'MF', 'DF', 'GK'].forEach(function (pos) {
-      var inRow = picked.xi.map(function (e, i) { return { e: e, i: i }; }).filter(function (x) { return x.e.slot === pos; });
+      var inRow = picked.xi.map(function (e, i) { return { e: e, i: i }; }).filter(function (x) { return MG.positionGroup(x.e.slot) === pos; });
       if (!inRow.length) return;
       rowsHtml += '<div class="row">' + inRow.map(function (x) {
         return '<div class="slot">' + esc(x.e.player.name.split(' ').slice(-1)[0]) + ' ' + x.e.player.rating + '<small>' + x.e.slot + (x.e.player.pos !== x.e.slot ? ' (asli ' + x.e.player.pos + ')' : '') + '</small></div>';
