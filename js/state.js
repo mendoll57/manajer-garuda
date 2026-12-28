@@ -654,12 +654,12 @@
     }
     var pool = MG.divisionClubs(state.division).map(function (club) { return club.id; });
     if (state.division > 1) {
-      var outgoingUp = state.division === oldDivision - 1 ? promoted : rankedIds(state.division, true).slice(0, 3);
+      var outgoingUp = rankedIds(state.division, true).slice(0, 3);
       var incomingDown = state.division === oldDivision + 1 ? relegated : rankedIds(state.division - 1, false).slice(0, 3);
       pool = replaceIds(pool, outgoingUp, incomingDown);
     }
     if (state.division < 3) {
-      var outgoingDown = state.division === oldDivision + 1 ? relegated : rankedIds(state.division, false).slice(0, 3);
+      var outgoingDown = rankedIds(state.division, false).slice(0, 3);
       var incomingUp = state.division === oldDivision - 1 ? promoted : rankedIds(state.division + 1, true).slice(0, 3);
       pool = replaceIds(pool, outgoingDown, incomingUp);
     }
