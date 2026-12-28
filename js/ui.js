@@ -922,9 +922,21 @@
       dunia:'globe', story:'award', klub:'shield', scout:'search', akademi:'sprout', timnas:'flag' }[n.cat] || 'info';
     var left = n.clubId && club(n.clubId) ? badge(n.clubId, 36)
       : '<span class="news-icon">' + ic(iconName, 20) + '</span>';
+    // V2.9.3: berita transfer pemain bintang/wonderkid diberi ikon label.
+    var tierIcon = '';
+    if (n.cat === 'transfer' && MG.starInfoFor) {
+      var starName = Object.keys(MG.STAR_RATINGS || {}).find(function (nm) {
+        return String(n.title).indexOf(nm) >= 0 || String(n.body).indexOf(nm) >= 0;
+      });
+      if (starName) {
+        var sinfo = MG.STAR_RATINGS[starName];
+        tierIcon = ' <span class="badge star-badge">' + ic('star', 12) + ' Bintang</span>';
+        void sinfo;
+      }
+    }
     return '<button class="newsitem-v2' + (n.read ? '' : ' unread') +
       (n.importance === 'penting' ? ' important' : '') + '" data-act="news-open" data-id="' + esc(n.id) + '">' +
-      left + '<span class="grow"><span class="news-title">' + esc(n.title) + '</span>' +
+      left + '<span class="grow"><span class="news-title">' + esc(n.title) + tierIcon + '</span>' +
       (compact ? '' : '<span class="news-body">' + esc(n.body) + '</span>') +
       '<span class="news-meta">' + esc(newsMeta(n)) + '</span></span>' +
       (n.read ? '' : '<span class="unread-dot" aria-label="belum dibaca"></span>') + '</button>';
@@ -1128,7 +1140,7 @@
             return (MG.POS_ORDER[a.player.pos] || 9) - (MG.POS_ORDER[b.player.pos] || 9) || b.player.rating - a.player.rating;
           }).map(function (e) {
             var cap = nat.caps[e.player.id];
-            return '<tr><td><b>' + esc(e.player.name) + '</b><br><span class="small muted">' +
+            return '<tr><td><b>' + esc(e.player.name) + '</b>' + tierBadges(e.player) + '<br><span class="small muted">' +
               e.player.age + ' th • ' + esc(e.label) + (e.player.injury > 0 ? ' • cedera' : '') + '</span></td>' +
               '<td>' + e.player.pos + '</td><td>' + ratingBadge(e.player.rating) + '</td>' +
               '<td>' + esc(e.clubName) + '</td><td>' + (cap ? cap.caps + ' / ' + cap.goals + ' gol' : '0') + '</td>' +
@@ -1150,7 +1162,7 @@
           '<button class="btn secondary" style="width:auto" data-act="national-filter">Filter</button></div>' +
           '<div class="tablewrap mt"><table><tr><th>Pemain</th><th>Pos</th><th>Rating</th><th>Form</th><th>Klub</th><th></th></tr>' +
           pool.map(function (e) {
-            return '<tr><td><b>' + esc(e.player.name) + '</b><br><span class="small muted">' + e.player.age +
+            return '<tr><td><b>' + esc(e.player.name) + '</b>' + tierBadges(e.player) + '<br><span class="small muted">' + e.player.age +
               ' th • potensial ' + e.player.potential + ' • ' + esc(e.label) + '</span></td>' +
               '<td>' + e.player.pos + '</td><td>' + ratingBadge(e.player.rating) + '</td>' +
               '<td>' + Math.round(e.player.form || 65) + '</td><td>' + esc(e.clubName) + '</td>' +
@@ -1216,8 +1228,18 @@
 
   // ---------- Skuat ----------
   // V2.8.2: badge kecil status jual/pinjaman, konsisten di semua daftar.
+  // V2.9.3 label ikon: bintang (star) & wonderkid (sparkles), definisi
+  // tunggal MG.playerTier. Dipakai semua halaman lewat saleBadges +
+  // akademi/timnas/shortlist/berita transfer.
+  function tierBadges(p) {
+    if (!p || !MG.playerTier) return '';
+    var t = MG.playerTier(p), out = '';
+    if (t.star) out += ' <span class="badge star-badge" title="Pemain bintang: rating 85+ atau megabintang dunia">' + ic('star', 12) + ' Bintang</span>';
+    if (t.wonderkid) out += ' <span class="badge wonder-badge" title="Wonderkid: umur 21 ke bawah, potensi 86+">' + ic('sparkles', 12) + ' Wonderkid</span>';
+    return out;
+  }
   function saleBadges(p) {
-    var out = '';
+    var out = tierBadges(p);
     if (p.listed) out += ' <span class="badge sale-badge">' + ic('tag', 12) + ' Dijual</span>';
     else if (p.transferRequest) out += ' <span class="badge sale-badge warn-badge">' + ic('tag', 12) + ' Minta Dijual</span>';
     if (p.loanFrom) out += ' <span class="badge gold">' + ic('transfer', 12) + ' Pinjaman</span>';
@@ -1399,7 +1421,7 @@
     var ys = p.youthStats || { apps: 0, goals: 0, assists: 0, minutes: 0, ratingSum: 0 };
     var avg = ys.apps ? (ys.ratingSum / ys.apps).toFixed(1) : '-';
     var mentor = p.mentorId ? state.clubs[state.userClubId].squad.find(function (x) { return x.id === p.mentorId; }) : null;
-    var badges = '';
+    var badges = tierBadges(p);
     if (MG.academyReady && MG.academyReady(state, p)) badges += ' <span class="badge green">Siap promosi</span>';
     if (p.injury > 0) badges += ' <span class="badge red">Cedera ' + p.injury + ' pkn</span>';
     if (p.loanOutClubId) badges += ' <span class="badge gold">Dipinjamkan ke ' + esc(club(p.loanOutClubId) ? club(p.loanOutClubId).name : p.loanOutClubId) + '</span>';
@@ -1790,7 +1812,7 @@
   }
   function agentLoyaltyHtml(p) {
     if (!MG.ensurePlayerAgent) return '';
-    MG.ensurePlayerAgent(p);
+    MG.ensurePlayerAgent(p, state.userClubId);
     var style = MG.AGENT_STYLES[p.agent.style];
     var clauses = MG.activeClauses ? MG.activeClauses(state).filter(function (c) {
       return c.playerId === p.id;
@@ -2112,8 +2134,7 @@
       return [v, '≤ ' + MG.fmtRp(v)];
     }));
     var html = '<div class="card"><h3>' + ic('search', 18) + ' Filter Marketplace</h3>' +
-      '<p class="small muted mb">Pemain klub aktif di save + bebas transfer. ' +
-      'Rating samar sampai di-scout. Pinjaman = usia ≤23 atau daftar jual.</p>' +
+      '<p class="small muted mb">Pemain klub aktif + bebas transfer. Cari nama (min. 3 huruf) menyisir database seluruh dunia — coba "Cristiano" atau "Messi". Rating samar sampai di-scout.</p>' +
       '<div class="staff-filters market-filters">' +
       '<label class="grow">Cari nama pemain / klub<span class="flex">' +
       '<input id="market-q" class="grow" placeholder="cth. Beckham, Persib..." value="' + esc(f.q) + '">' +
@@ -2242,7 +2263,8 @@
             : '') + '</div>';
         return '<div class="listrow">' +
           (r.clubId !== 'free' ? badge(r.clubId, 40) : '') +
-          '<div class="grow"><b>' + esc(r.name) + '</b> ' +
+          '<div class="grow"><b>' + esc(r.name) + '</b>' +
+          tierBadges({ name: r.name, rating: r.rating, potential: r.potential, age: r.age }) + ' ' +
           ratingBadge(r.rating) + '<div class="small muted">' + r.pos + ' • ' + r.age + ' th • pot ' + r.potential +
           ' • ' + esc(r.clubName) + ' • dari ' + esc(r.source || 'scout') + '</div></div>' + actions + '</div>';
       }).join('') : emptyState('target', 'Shortlist kosong', 'Selesaikan penugasan scout; pemain terbaik otomatis masuk shortlist di sini.')) +
@@ -2291,7 +2313,7 @@
       '<p class="small muted mb">Prospek muda klub aktif di save + bebas transfer, ' +
       'terurut potensi. Rating samar sampai di-scout (Kepala Pemandu Bakat rating ' + fx.scout +
       (fx.scoutError ? ', meleset ±' + fx.scoutError : ', akurat') +
-      '). Klub katalog lain dibuka lewat Jelajahi Negara di menu Transfer.</p>' +
+      '). Cari nama (min. 3 huruf) menyisir database seluruh dunia, termasuk bintang senior.</p>' +
       '<div class="staff-filters market-filters">' +
       '<label class="grow">Cari nama pemain / klub<span class="flex">' +
       '<input id="scoutf-q" class="grow" placeholder="cth. wonderkid, Persib..." value="' + esc(f.q) + '">' +
@@ -3933,7 +3955,14 @@
             : screen === 'scouting' ? 'Scouting' : 'Jelajahi Negara');
         save(); render(); toast(browseShort.msg, !browseShort.ok);
       }
-    } else if (act === 'market-search') { readMarketFilterInputs(); render(); }
+    } else if (act === 'market-search') {
+      readMarketFilterInputs();
+      // V2.9.3: pencarian nama menyisir database seluruh liga
+      // (Ronaldo/Messi ketemu dari karier mana pun).
+      if (marketFilters.q.length >= 3 && MG.loadSquadData)
+        MG.loadSquadData(MG.LEAGUES.map(function (l) { return l.id; }), function () { render(); });
+      else render();
+    }
     else if (act === 'market-reset') {
       marketFilters = { q: '', pos: 'semua', status: 'semua', countryId: 'semua',
         leagueId: 'semua', ageMin: '', ageMax: '', minRating: '', minPotential: '',
@@ -3942,7 +3971,12 @@
     } else if (act === 'market-page') {
       marketFilters.page = Math.max(1, (marketFilters.page || 1) + (Number(id) || 0));
       render();
-    } else if (act === 'scout-search') { readScoutFilterInputs(); render(); }
+    } else if (act === 'scout-search') {
+      readScoutFilterInputs();
+      if (scoutFilters.q.length >= 3 && MG.loadSquadData)
+        MG.loadSquadData(MG.LEAGUES.map(function (l) { return l.id; }), function () { render(); });
+      else render();
+    }
     else if (act === 'scout-reset') {
       scoutFilters = { q: '', pos: 'semua', ageMax: '23', minPotential: '',
         countryId: 'semua', region: 'semua', leagueId: 'semua', clubId: 'semua',

@@ -15,6 +15,7 @@
     { name: 'J1 League', country: 'Jepang', leader: 'Vissel Kobe', coefficient: 78 },
     { name: 'K League 1', country: 'Korea Selatan', leader: 'Ulsan HD', coefficient: 76 },
     { name: 'Saudi Pro League', country: 'Arab Saudi', leader: 'Al-Hilal', coefficient: 80 },
+    { name: 'Major League Soccer', country: 'Amerika Serikat', leader: 'Inter Miami', coefficient: 76 },
     { name: 'A-League', country: 'Australia', leader: 'Melbourne City', coefficient: 70 },
     { name: 'Premier League', country: 'Inggris', leader: 'Arsenal', coefficient: 95 },
     { name: 'La Liga', country: 'Spanyol', leader: 'Real Madrid', coefficient: 93 },
@@ -67,6 +68,7 @@
     // V2.5.2: Amerika Selatan terisi katalog nyata (Brasil, Argentina,
     // Uruguay, Chile, Kolombia) — region scout ini sekarang berfungsi.
     'amerika-selatan': { label: 'Amerika Selatan', countries: ['BR','AR','UY','CL','CO'] },
+    'amerika-utara': { label: 'Amerika Utara', countries: ['US'] },
     dunia: { label: 'Seluruh Dunia', countries: null }
   };
   MG.SCOUT_SCOPES = {
@@ -488,6 +490,34 @@
       data.valueV27 = true;
       if (MG.addNews) MG.addNews(data, 'Nilai pasar pemain dikalibrasi ulang (V2.7): bintang top kini mahal tapi masuk akal, pemain liga kecil tetap terjangkau. Cek nilai skuadmu di menu Skuat/Transfer.', 'info');
     }
+    // V2.9.3 kalibrasi harga bintang: kurva elite baru (tier triliunan)
+    // + rating megabintang dunia diselaraskan (Mbappe/Haaland/Messi/
+    // Ronaldo dll). Nilai & klausul dihitung ulang sekali (valueV293),
+    // saldo/gaji tidak disentuh. Nama agen lama diperbaiki konteksnya
+    // oleh ensureTransferState di bawah.
+    if (!data.valueV293 && MG.marketValueFor) {
+      var revalue293 = function (pl, clubId) {
+        var star = MG.starInfoFor ? MG.starInfoFor(pl.name) : null;
+        if (star) {
+          pl.rating = star.rating;
+          pl.potential = Math.max(pl.potential || star.rating,
+            star.potential || star.rating);
+        }
+        var cd = clubId && MG.clubData ? MG.clubData(clubId) : null;
+        var oldRatio = pl.value > 0 && pl.releaseClause > 0 ? pl.releaseClause / pl.value : 2;
+        pl.value = MG.marketValueFor(pl, cd || { financeScale: data.financeScale || 1 });
+        pl.releaseClause = Math.round(pl.value * (oldRatio >= 1.2 && oldRatio <= 3 ? oldRatio : 2) / 25e6) * 25e6;
+      };
+      Object.keys(data.clubs || {}).forEach(function (clubId) {
+        ((data.clubs[clubId] || {}).squad || []).forEach(function (pl) { revalue293(pl, clubId); });
+      });
+      (data.freeAgents || []).forEach(function (pl) { revalue293(pl, data.userClubId); });
+      if (data.academy) ['u19', 'u23'].forEach(function (level) {
+        ((data.academy[level]) || []).forEach(function (pl) { revalue293(pl, data.userClubId); });
+      });
+      data.valueV293 = true;
+      if (MG.addNews) MG.addNews(data, 'Harga pemain bintang dikalibrasi ulang (V2.9.3): elite dunia kini ratusan miliar sampai triliunan rupiah, pemain biasa tetap masuk akal. Saldo klubmu tidak berubah.', 'info');
+    }
     if (MG.ensureCommercial) MG.ensureCommercial(data);
     // V2.5.1: agen/loyalitas + thread negosiasi/klausul/kewajiban.
     // Save lama pendingOffer dikonversi jadi thread tawaran masuk.
@@ -661,6 +691,53 @@
   // Jelajahi Negara) + bebas transfer. Klub katalog yang belum aktif
   // tidak digenerate massal (705 klub) — buka lewat Jelajahi Negara.
   // Pemain klub sendiri tidak pernah jadi target.
+  // V2.9.3 pencarian katalog dunia: nama pemain dicari di SELURUH
+  // database (skuad asli semua liga yang datanya sudah dimuat), bukan
+  // hanya klub aktif di save. Inilah kenapa Cristiano Ronaldo (Al Nassr)
+  // dan Lionel Messi (Inter Miami) sekarang ketemu lewat pencarian
+  // Marketplace/Scouting dari karier mana pun. Klub hasil pencarian
+  // hanya pratinjau memori; masuk save saat Bid/Pinjam/Shortlist.
+  function normName(s) {
+    return String(s || '').toLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+  MG.catalogSearchItems = function (state, q) {
+    var needle = normName(q).trim();
+    if (needle.length < 3) return [];
+    var clubIds = {};
+    Object.keys(MG.REAL_SQUADS || {}).forEach(function (clubId) {
+      var hit = (MG.REAL_SQUADS[clubId] || []).some(function (rp) {
+        return normName(rp.name).indexOf(needle) >= 0;
+      });
+      if (hit) clubIds[clubId] = true;
+    });
+    Object.keys(MG.REAL_SQUADS_BY_LEAGUE || {}).forEach(function (leagueId) {
+      var byClub = MG.REAL_SQUADS_BY_LEAGUE[leagueId] || {};
+      Object.keys(byClub).forEach(function (clubId) {
+        var hit = (byClub[clubId] || []).some(function (t) {
+          return normName(t[0]).indexOf(needle) >= 0;
+        });
+        if (hit) clubIds[clubId] = true;
+      });
+    });
+    var items = [];
+    Object.keys(clubIds).slice(0, 16).forEach(function (clubId) {
+      if (clubId === state.userClubId) return;
+      if (state.clubs && state.clubs[clubId]) return; // sudah di pool aktif
+      var cd = MG.clubData ? MG.clubData(clubId) : null;
+      if (!cd) return;
+      var info = MG.previewClubSquad(state, clubId);
+      if (!info) return;
+      info.players.forEach(function (p) {
+        if (normName(p.name).indexOf(needle) < 0) return;
+        items.push({ player: p, clubId: clubId, clubName: cd.name,
+          countryId: cd.country, leagueId: cd.leagueId,
+          status: MG.playerMarketStatus(p, clubId), catalog: true,
+          growth: p.potential - p.rating });
+      });
+    });
+    return items;
+  };
   MG.MARKET_PAGE_SIZE = 30;
   MG.marketplacePlayers = function (state, filters) {
     var f = filters || {};
@@ -680,9 +757,16 @@
         countryId: null, leagueId: null, status: 'bebas' });
     });
     var poolSize = items.length;
+    if (q.length >= 3 && MG.catalogSearchItems) {
+      var seenKey = {};
+      items.forEach(function (x) { seenKey[x.clubId + '|' + x.player.name] = true; });
+      MG.catalogSearchItems(state, q).forEach(function (x) {
+        if (!seenKey[x.clubId + '|' + x.player.name]) items.push(x);
+      });
+    }
     items = items.filter(function (x) {
       var p = x.player;
-      if (q && (p.name + ' ' + x.clubName).toLowerCase().indexOf(q) < 0) return false;
+      if (q && normName(p.name + ' ' + x.clubName).indexOf(normName(q)) < 0) return false;
       if (f.pos && f.pos !== 'semua' && p.pos !== f.pos) return false;
       if (f.ageMin && p.age < Number(f.ageMin)) return false;
       if (f.ageMax && p.age > Number(f.ageMax)) return false;
@@ -739,10 +823,19 @@
         countryId: null, leagueId: null, growth: p.potential - p.rating });
     });
     var poolSize = items.length;
+    if (q.length >= 3 && MG.catalogSearchItems) {
+      var seenKey2 = {};
+      items.forEach(function (x) { seenKey2[x.clubId + '|' + x.player.name] = true; });
+      MG.catalogSearchItems(state, q).forEach(function (x) {
+        if (!seenKey2[x.clubId + '|' + x.player.name]) items.push(x);
+      });
+    }
     items = items.filter(function (x) {
       var p = x.player;
-      if (p.age > ageMax) return false;
-      if (q && (p.name + ' ' + x.clubName).toLowerCase().indexOf(q) < 0) return false;
+      // Pencarian nama eksplisit mengabaikan batas umur muda, supaya
+      // bintang senior (Ronaldo/Messi) tetap ketemu dari halaman ini.
+      if (q.length < 3 && p.age > ageMax) return false;
+      if (q && normName(p.name + ' ' + x.clubName).indexOf(normName(q)) < 0) return false;
       if (f.pos && f.pos !== 'semua' && p.pos !== f.pos) return false;
       if (f.minPotential && p.potential < Number(f.minPotential)) return false;
       if (f.countryId && f.countryId !== 'semua' && x.countryId !== f.countryId) return false;

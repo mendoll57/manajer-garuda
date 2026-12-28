@@ -26,25 +26,127 @@
   }
 
   // ---- Agen & loyalitas ----------------------------------------------------
-  var AGENT_FIRST = ['Raka', 'Dimas', 'Sinta', 'Bimo', 'Ayu', 'Fajar', 'Nadia', 'Rizky',
-    'Putri', 'Andi', 'Maya', 'Galang', 'Intan', 'Yoga', 'Dewi', 'Arief'];
-  var AGENT_LAST = ['Pratama', 'Saputra', 'Wijaya', 'Nugraha', 'Hartono', 'Salim',
-    'Gunawan', 'Halim', 'Prakoso', 'Ramadhan', 'Firdaus', 'Mahesa'];
+  // V2.9.3: nama agen mengikuti negara/liga pemain (laporan user: pemain
+  // Premier League/UCL agennya nama orang Indonesia). Pemain di klub
+  // luar Indonesia beragen nama Eropa/internasional sesuai region liga;
+  // pemain Indonesia boleh beragen Indonesia di mana pun; di liga
+  // Indonesia pemain asing beragen internasional, pemain lokal mayoritas
+  // agen Indonesia. Save lama: agen bernama Indonesia pada pemain
+  // non-Indonesia di klub luar negeri diganti nama deterministik sesuai
+  // konteks — gaya/loyalitas/fee TIDAK berubah.
+  var AGENT_POOLS = {
+    id: {
+      first: ['Raka', 'Dimas', 'Sinta', 'Bimo', 'Ayu', 'Fajar', 'Nadia', 'Rizky',
+        'Putri', 'Andi', 'Maya', 'Galang', 'Intan', 'Yoga', 'Dewi', 'Arief'],
+      last: ['Pratama', 'Saputra', 'Wijaya', 'Nugraha', 'Hartono', 'Salim',
+        'Gunawan', 'Halim', 'Prakoso', 'Ramadhan', 'Firdaus', 'Mahesa']
+    },
+    europe: {
+      first: ['Jorge', 'Mino', 'Jonathan', 'Pini', 'Federico', 'Alessandro',
+        'Volker', 'Thomas', 'Stellar', 'Frank', 'Rafael', 'Hasan', 'Emeka',
+        'Lukas', 'Mateusz', 'Carlos', 'Giovanni', 'Pierre', 'Hans', 'Marco'],
+      last: ['Mendes', 'Raiola', 'Barnett', 'Zahavi', 'Pastorello', 'Lucci',
+        'Struth', 'Kroes', 'Trimboli', 'Khalil', 'Pimenta', 'Cetinkaya',
+        'Obasi', 'Novak', 'Kowalski', 'Garcia', 'Rossi', 'Dubois', 'Weber', 'Silva']
+    },
+    latam: {
+      first: ['Fernando', 'Alejandro', 'Carlos', 'Ricardo', 'Pablo', 'Diego',
+        'Marcelo', 'Andres', 'Gustavo', 'Rodrigo', 'Felipe', 'Hernan'],
+      last: ['Felicevich', 'Mazzoni', 'Leite', 'Ferreira', 'Sabbag', 'Casal',
+        'Simonetti', 'Figger', 'Arribas', 'Pitombeira', 'Teixeira', 'Reguera']
+    },
+    northam: {
+      first: ['Mike', 'Chris', 'David', 'Ryan', 'Jason', 'Brian', 'Kevin',
+        'Scott', 'Mark', 'Tom', 'Alex', 'Jordan'],
+      last: ['Senzer', 'Wasserman', 'Mondello', 'Nilon', 'Petrone', 'Kanter',
+        'Moorhouse', 'Segal', 'Bloom', 'Canal', 'Fischer', 'Roth']
+    },
+    asia: {
+      first: ['Kenji', 'Hiroshi', 'Min-jun', 'Tae-yang', 'Khalid', 'Omar',
+        'Yusuf', 'Daichi', 'Seung-ho', 'Faisal', 'Rashid', 'Takeshi'],
+      last: ['Tanaka', 'Nakamura', 'Kim', 'Park', 'Al-Otaibi', 'Al-Harbi',
+        'Al-Rashid', 'Sato', 'Lee', 'Al-Ghamdi', 'Haddad', 'Mori']
+    },
+    asean: {
+      first: ['Ahmad', 'Faiz', 'Thanawat', 'Arif', 'Kittipong', 'Haziq',
+        'Nguyen', 'Tran', 'Supachai', 'Danial', 'Chaiwat', 'Irfan'],
+      last: ['Fikri', 'Hakimi', 'Srisai', 'Azmi', 'Wongsa', 'Roslan',
+        'Van Hai', 'Quang', 'Jaidee', 'Nasir', 'Phan', 'Halim']
+    }
+  };
+  var AGENT_REGION_BY_COUNTRY = {
+    EN: 'europe', ES: 'europe', IT: 'europe', DE: 'europe', FR: 'europe',
+    NL: 'europe', PT: 'europe', BE: 'europe',
+    BR: 'latam', AR: 'latam', UY: 'latam', CL: 'latam', CO: 'latam',
+    US: 'northam', JP: 'asia', KR: 'asia', SA: 'asia', AU: 'asia',
+    MY: 'asean', TH: 'asean', VN: 'asean', SG: 'asean', PH: 'asean'
+  };
+  function agentPoolFor(p, clubId) {
+    var cd = clubId && clubId !== 'free' && MG.clubData ? MG.clubData(clubId) : null;
+    var country = cd ? cd.country : null;
+    var h = hashStr('pool|' + (p.id || '') + '|' + (p.name || ''));
+    if (country === 'ID') {
+      if (p.nat === 'IDN' || !p.nat) return h % 4 === 0 ? 'europe' : 'id';
+      return h % 3 === 0 ? 'latam' : 'europe';
+    }
+    if (country) {
+      if (p.nat === 'IDN' && h % 3 === 0) return 'id';
+      var region = AGENT_REGION_BY_COUNTRY[country] || 'europe';
+      // Liga besar Eropa/AS: sebagian agen global Eropa juga wajar.
+      if ((region === 'northam' || region === 'asia') && h % 3 === 0) return 'europe';
+      return region;
+    }
+    // Bebas transfer / tanpa konteks klub: ikut kewarganegaraan pemain.
+    if (p.nat === 'IDN' || !p.nat) return 'id';
+    return 'europe';
+  }
+  function agentNameFor(p, poolKey) {
+    var pool = AGENT_POOLS[poolKey] || AGENT_POOLS.europe;
+    var h = hashStr((p.id || '') + '|' + (p.name || '') + '|' + poolKey);
+    return pool.first[h % pool.first.length] + ' ' +
+      pool.last[Math.floor(h / 7) % pool.last.length];
+  }
+  function isIndonesianAgentName(name) {
+    var parts = String(name || '').split(' ');
+    return AGENT_POOLS.id.first.indexOf(parts[0]) >= 0 &&
+      AGENT_POOLS.id.last.indexOf(parts[parts.length - 1]) >= 0;
+  }
   MG.AGENT_STYLES = {
     kooperatif: { label: 'Kooperatif', feeRate: 0.03, wagePush: 0.03 },
     keras: { label: 'Keras', feeRate: 0.05, wagePush: 0.10 },
     serakah: { label: 'Serakah', feeRate: 0.08, wagePush: 0.18 }
   };
+  // Cache konteks agen per objek pemain: ensureTransferState memanggil
+  // ini untuk semua pemain sangat sering (tiap budget AI/render), jadi
+  // pemain yang sudah dicek di klub yang sama dilewati. Objek baru
+  // hasil load save otomatis dicek ulang sekali.
+  var agentCtxCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
   MG.ensurePlayerAgent = function (p, clubId) {
     if (!p) return p;
+    if (agentCtxCache && clubId && p.agent && p.loyalty != null &&
+        agentCtxCache.get(p) === clubId) return p;
     if (!p.agent || !MG.AGENT_STYLES[p.agent.style]) {
       var h = hashStr((p.id || '') + '|' + (p.name || ''));
       var styles = ['kooperatif', 'keras', 'serakah'];
+      var poolKey = agentPoolFor(p, clubId);
       p.agent = {
-        name: AGENT_FIRST[h % AGENT_FIRST.length] + ' ' +
-          AGENT_LAST[Math.floor(h / 7) % AGENT_LAST.length],
-        style: styles[h % 3]
+        name: agentNameFor(p, poolKey),
+        style: styles[h % 3],
+        pool: poolKey
       };
+    } else if (clubId && clubId !== 'free') {
+      // Save lama / pindah konteks: nama agen Indonesia pada pemain
+      // non-Indonesia di klub luar negeri diganti sesuai region liga.
+      // Gaya (fee/loyalitas) dipertahankan persis.
+      var cd = MG.clubData ? MG.clubData(clubId) : null;
+      if (cd && p.nat && p.nat !== 'IDN' &&
+          isIndonesianAgentName(p.agent.name)) {
+        var poolKey2 = agentPoolFor(p, clubId);
+        if (poolKey2 !== 'id') {
+          p.agent.name = agentNameFor(p, poolKey2);
+          p.agent.pool = poolKey2;
+        }
+      }
     }
     if (p.loyalty == null) {
       var loy = 48 + (hashStr('loy|' + (p.id || p.name)) % 25);
@@ -58,6 +160,7 @@
     }
     if (p.unhappy == null) p.unhappy = false;
     if (p.transferRequest == null) p.transferRequest = false;
+    if (agentCtxCache && clubId) agentCtxCache.set(p, clubId);
     return p;
   };
   MG.agentFeeRate = function (p) {
@@ -89,8 +192,13 @@
     if (!c) return 0;
     var scale = c.financeScale || state.financeScale || 1;
     var valueScale = MG.valueScaleFor ? MG.valueScaleFor(scale) : Math.pow(scale, 0.35);
+    // V2.9.3: harga bintang elite naik ke tier triliunan, anggaran AI
+    // klub kaya ikut diskalakan (skala <=4 tidak berubah, jadi liga
+    // kecil/Indonesia sama persis). Premier League +-Rp1,4 triliun,
+    // La Liga +-Rp0,69 triliun, Saudi +-Rp0,24 triliun per musim.
+    var eliteBoost = 1 + Math.max(0, scale - 4) * 0.55;
     return Math.round((4 + (c.fan || 5) * 1.6 + Math.max(0, c.strength - 62) * 0.55) *
-      1e9 * valueScale / 50e6) * 50e6;
+      1e9 * valueScale * eliteBoost / 50e6) * 50e6;
   }
   MG.aiTransferBudget = function (state, clubId) {
     MG.ensureTransferState(state);
@@ -134,8 +242,38 @@
         (state.academy[level] || []).forEach(function (p) { MG.ensurePlayerAgent(p, state.userClubId); });
       });
     }
-    // Tawaran masuk format lama (pendingOffer) -> thread negosiasi.
-    if (state.pendingOffer && !tm.negotiations.some(function (n) {
+    // V2.9.3 FIX bug negosiasi bertumpuk (laporan user: tawaran masuk
+    // menumpuk 3 lapis, yang atas error, hanya yang bawah bisa hilang).
+    // Akar masalah: syncPendingOffer mencerminkan thread tawaran teratas
+    // ke state.pendingOffer, lalu konversi legacy di bawah menganggap
+    // cermin itu tawaran lama dan membuat thread duplikat baru SETIAP
+    // ensureTransferState dipanggil (tiap render/klik). Tumpukan
+    // beranak terus; klik menolak duplikatnya, aslinya tetap ada plus
+    // duplikat baru. Sekarang: pendingOffer yang sudah menunjuk thread
+    // existing (negotiationId) atau sama pemain+penawar dengan thread
+    // aktif TIDAK dikonversi lagi. Duplikat legacy yang sudah terlanjur
+    // menumpuk di save lama dibersihkan sekali di sini.
+    var activeInKey = {};
+    tm.negotiations.forEach(function (n) {
+      if (n.direction === 'in' && !n.legacyPending &&
+          ['awaiting-user', 'counter'].indexOf(n.status) >= 0)
+        activeInKey[n.playerId + '|' + n.toClubId] = true;
+    });
+    tm.negotiations = tm.negotiations.filter(function (n) {
+      return !(n.legacyPending &&
+        ['awaiting-user', 'counter'].indexOf(n.status) >= 0 &&
+        activeInKey[n.playerId + '|' + n.toClubId]);
+    });
+    // Tawaran masuk format lama (pendingOffer) -> thread negosiasi,
+    // hanya bila benar-benar belum ada thread-nya (save sangat lama).
+    var po0 = state.pendingOffer;
+    var poHasThread = !!po0 && tm.negotiations.some(function (n) {
+      return (po0.negotiationId && n.id === po0.negotiationId) ||
+        (n.direction === 'in' && n.playerId === po0.playerId &&
+          n.toClubId === po0.buyerId &&
+          ['awaiting-user', 'counter', 'fee-agreed'].indexOf(n.status) >= 0);
+    });
+    if (state.pendingOffer && !poHasThread && !tm.negotiations.some(function (n) {
       return n.legacyPending && n.status === 'awaiting-user';
     })) {
       var po = state.pendingOffer;

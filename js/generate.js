@@ -24,23 +24,99 @@
     if (age <= 20) base *= 0.45; else if (age >= 33) base *= 0.8;
     return Math.round(base / 1e6) * 1e6;
   };
-  // Nilai pasar V2.7 (kalibrasi ulang): kurva lama 1,5^(rating-60)
-  // meledak eksponensial (rating 90 ≈ Rp48 triliun, bintang top praktis
-  // tidak terjangkau). Kurva baru jauh lebih landai dan dikaitkan ke
-  // ekonomi game: pada skala liga 1, umur 25, potensial = rating —
-  // 60→Rp0,5M, 65→Rp1,2M, 70→Rp2,6M, 75→Rp5,8M, 80→Rp12,9M,
-  // 85→Rp28,6M, 88→Rp46M, 90→Rp64M (sebelum faktor umur dan
-  // valueScale liga; bintang 90 umur 25 di klub elite (financeScale 26)
-  // ≈ Rp260M, terjangkau saldo klub elite user (~Rp1,2 triliun)
-  // transfer AI klub elite dan terjangkau saldo klub elite user).
-  // Pemain liga kecil tetap murah lewat valueScaleFor yang juga
-  // dilandaikan di commercial.js (eksponen 0,65 → 0,35).
+  // Nilai pasar V2.9.3 (kalibrasi ulang atas laporan user: "masa sekelas
+  // Mbappe harganya cuman 20M-an, gaada tingkat triliunan"). Kurva dasar
+  // V2.7 dipertahankan sampai rating 85, lalu kemiringan elite ditambah
+  // exp(0,22 x (rating-85)) sehingga tier triliunan benar-benar ada:
+  // pada skala liga 1, umur 25, potensial = rating —
+  // 70->Rp3,4M, 75->Rp7,5M, 80->Rp16,8M, 85->Rp37M, 88->Rp117M,
+  // 90->Rp249M, 91->Rp364M, 92->Rp531M (sebelum valueScale liga).
+  // Koreksi user 2026-12-29: bintang tidak harus triliunan, ratusan
+  // miliar mengikuti pasar nyata itu wajar, asal tidak jomplang
+  // (Mbappe cuma Rp20M). Hasilnya: Mbappe 91 umur 28 di Real Madrid
+  // +-Rp0,97 triliun, Yamal 90 umur 19 +-Rp0,99 triliun, Bellingham
+  // +-Rp0,79 triliun, elite rating 88 Premier League +-Rp0,37 triliun;
+  // hanya yang paling elite (Haaland 91 di Man City) menyentuh
+  // +-Rp1,15 triliun.
+  // Pemain biasa/liga kecil tidak berubah (kurva <=85 sama persis),
+  // jadi ekonomi klub kecil tidak runtuh. Klub elite user bersaldo awal
+  // +-Rp0,76 triliun: bintang triliunan terjangkau dengan usaha (jual
+  // pemain, cicilan, tabungan semusim), bukan belanja impulsif.
+  // Faktor pamor: megabintang komersial (Ronaldo/Messi) tetap bernilai
+  // tinggi meski umur 38-41 menekan faktor umur.
+  MG.STAR_RATINGS = {
+    'Kylian Mbappé': { rating: 91, potential: 93, fame: 2 },
+    'Erling Haaland': { rating: 91, potential: 93, fame: 2 },
+    'Lamine Yamal': { rating: 90, potential: 95, fame: 2 },
+    'Vinícius Júnior': { rating: 89, potential: 91, fame: 2 },
+    'Jude Bellingham': { rating: 90, potential: 93, fame: 2 },
+    'Rodri': { rating: 90, potential: 90, fame: 1 },
+    'Mohamed Salah': { rating: 89, potential: 89, fame: 2 },
+    'Harry Kane': { rating: 90, potential: 90, fame: 1 },
+    'Bukayo Saka': { rating: 88, potential: 91, fame: 1 },
+    'Cole Palmer': { rating: 88, potential: 91, fame: 1 },
+    'Florian Wirtz': { rating: 89, potential: 92, fame: 1 },
+    'Jamal Musiala': { rating: 89, potential: 93, fame: 1 },
+    'Pedri': { rating: 89, potential: 92, fame: 1 },
+    'Raphinha': { rating: 88, potential: 89, fame: 1 },
+    'Ousmane Dembélé': { rating: 89, potential: 90, fame: 1 },
+    'Khvicha Kvaratskhelia': { rating: 88, potential: 90, fame: 1 },
+    'Lautaro Martínez': { rating: 89, potential: 90, fame: 1 },
+    'Trent Alexander-Arnold': { rating: 87, potential: 89, fame: 1 },
+    'Virgil van Dijk': { rating: 89, potential: 89, fame: 1 },
+    'William Saliba': { rating: 88, potential: 91, fame: 1 },
+    'Declan Rice': { rating: 88, potential: 90, fame: 1 },
+    'Thibaut Courtois': { rating: 90, potential: 90, fame: 1 },
+    'Alisson Becker': { rating: 89, potential: 89, fame: 1 },
+    'Gianluigi Donnarumma': { rating: 89, potential: 91, fame: 1 },
+    'Cristiano Ronaldo': { rating: 84, potential: 84, fame: 3 },
+    'Lionel Messi': { rating: 87, potential: 87, fame: 3 },
+    'Neymar': { rating: 85, potential: 85, fame: 2 },
+    'Karim Benzema': { rating: 85, potential: 85, fame: 2 },
+    "N'Golo Kanté": { rating: 84, potential: 84, fame: 1 },
+    'Sadio Mané': { rating: 84, potential: 84, fame: 1 },
+    'Son Heung-min': { rating: 86, potential: 86, fame: 2 },
+    'Thomas Müller': { rating: 83, potential: 83, fame: 2 },
+    'Luis Suárez': { rating: 82, potential: 82, fame: 2 },
+    'Marco Reus': { rating: 82, potential: 82, fame: 1 },
+    'Hugo Lloris': { rating: 83, potential: 83, fame: 1 },
+    'Endrick': { rating: 79, potential: 90, fame: 1 },
+    'Estêvão': { rating: 82, potential: 91, fame: 1 },
+    'Leny Yoro': { rating: 80, potential: 89, fame: 0 },
+    'Pau Cubarsí': { rating: 83, potential: 90, fame: 0 },
+    'Warren Zaïre-Emery': { rating: 82, potential: 90, fame: 0 },
+    'Désiré Doué': { rating: 84, potential: 91, fame: 1 },
+    'Franco Mastantuono': { rating: 80, potential: 90, fame: 0 },
+    'Kendry Páez': { rating: 78, potential: 89, fame: 0 },
+    'Rodrigo Mora': { rating: 80, potential: 90, fame: 0 }
+  };
+  MG.starInfoFor = function (name) {
+    return (name && MG.STAR_RATINGS[name]) || null;
+  };
+  MG.fameFor = function (p) {
+    var info = p && MG.starInfoFor(p.name);
+    return info ? (info.fame || 0) : 0;
+  };
+  // Label V2.9.3: bintang = rating >=85 atau pamor megabintang (>=2,
+  // Ronaldo/Messi tetap bintang meski rating turun karena umur);
+  // wonderkid = umur <=21 dan potensi >=86. Keduanya bisa sekaligus
+  // (mis. Lamine Yamal). Definisi tunggal dipakai semua halaman.
+  MG.playerTier = function (p) {
+    if (!p) return { star: false, wonderkid: false };
+    return {
+      star: (p.rating || 0) >= 85 || MG.fameFor(p) >= 2,
+      wonderkid: (p.age || 99) <= 21 && (p.potential || 0) >= 86
+    };
+  };
   MG.valueFor = function (p) {
-    var base = 2.6e9 * Math.exp(0.16 * ((p.rating || 60) - 70));
+    var rating = p.rating || 60;
+    var base = 2.6e9 * Math.exp(0.16 * (rating - 70));
+    if (rating > 85) base *= Math.exp(0.22 * (rating - 85));
     var ageF = p.age <= 21 ? 1.45 : p.age <= 25 ? 1.3 : p.age <= 28 ? 1.1 : p.age <= 31 ? 0.78 : p.age <= 34 ? 0.45 : 0.22;
     var potF = 1 + Math.max(0, (p.potential || p.rating) - p.rating) * 0.05;
     var contractF = p.contract == null ? 1 : p.contract <= 1 ? 0.82 : p.contract >= 4 ? 1.1 : 1;
-    return Math.max(25e6, Math.round(base * ageF * potF * contractF / 25e6) * 25e6);
+    var fameF = p.age >= 32 ? 1 + MG.fameFor(p) * 0.9 : 1 + MG.fameFor(p) * 0.04;
+    return Math.max(25e6, Math.round(base * ageF * potF * contractF * fameF / 25e6) * 25e6);
   };
   // Nilai pasar final pemain di klub tertentu (formula × skala liga).
   MG.marketValueFor = function (p, club) {
@@ -104,7 +180,18 @@
     }
     return null;
   };
-  var NAT_HOME = { ID:'IDN', MY:'MAS', TH:'THA', VN:'VIE', SG:'SIN', PH:'PHI', JP:'JPN', KR:'KOR',
+  // V2.9.3: skuad asli parsial (<12 tuple, mis. bintang-bintang MLS):
+  // pemain asli disuntikkan ke skuad generated, sisanya generated
+  // berlabel. Klub tidak diklaim berskuad asli penuh.
+  MG.partialRealSquadFor = function (club) {
+    var byLeague = (MG.REAL_SQUADS_BY_LEAGUE || {})[club.leagueId];
+    var tuples = byLeague && byLeague[club.id];
+    if (!tuples || !tuples.length || tuples.length >= 12) return null;
+    return tuples.map(function (t) {
+      return { name: t[0], pos: t[1], nat: t[2] || null, age: t[3] || null, number: t[4] || null };
+    });
+  };
+  var NAT_HOME = { ID:'IDN', US:'USA', MY:'MAS', TH:'THA', VN:'VIE', SG:'SIN', PH:'PHI', JP:'JPN', KR:'KOR',
     SA:'KSA', AU:'AUS', EN:'ENG', ES:'ESP', IT:'ITA', DE:'GER', FR:'FRA', NL:'NED', PT:'POR', BE:'BEL',
     BR:'BRA', AR:'ARG', UY:'URU', CL:'CHI', CO:'COL' };
   MG.homeNatFor = function (countryId) { return NAT_HOME[countryId] || countryId || 'IDN'; };
@@ -148,6 +235,10 @@
         // (kolam scout murah berpotensi besar) — bonus potensial transparan.
         if (club.island === 'Amerika Selatan' && age <= 21)
           pot = clamp(pot + 2, rating, 90);
+        // V2.9.3: megabintang dunia ratingnya tidak lagi acak dari
+        // kekuatan klub (Mbappe bisa 82) — override deterministik.
+        var star = MG.starInfoFor(rp.name);
+        if (star) { rating = star.rating; pot = Math.max(star.potential || star.rating, star.rating); }
         var p = MG.makePlayer(rng, { id: nextId('p'), name: rp.name, pos: rp.pos, role: 'squad', strength: club.strength, homegrown: !foreign });
         p.age = age; p.rating = rating; p.potential = pot; p.nat = nat;
         Object.keys(p.attributes || {}).forEach(function (key) { p.attributes[key] = Math.round(clamp(rng.gauss(rating, 9), 25, 96)); });
@@ -158,6 +249,15 @@
         return p;
       });
       // Pastikan minimal 2 GK / 6 DF / 6 MF / 3 FW dengan pemain generate bila kurang.
+      // V2.9.3: skuad asli pendek (inti MLS 16) diisi pemain generated
+      // berlabel sampai 23 agar rotasi/cedera tidak mengosongkan tim.
+      var fillPlan = ['DF','MF','FW','DF','MF','FW','MF'];
+      var fi = 0;
+      while (squad.length < 23 && fi < fillPlan.length) {
+        squad.push(MG.makePlayer(rng, { id: nextId('p'),
+          name: MG.playerName(rng, null, club.country), pos: fillPlan[fi++],
+          role: 'squad', strength: club.strength - 4 }));
+      }
       var need = { GK: 2, DF: 6, MF: 6, FW: 3 };
       Object.keys(need).forEach(function (pos) {
         var have = squad.filter(function (p) { return p.pos === pos; }).length;
@@ -182,6 +282,35 @@
         strength: club.strength, homegrown: rng.chance(0.35)
       }));
     });
+    // V2.9.3: suntik pemain asli parsial (bintang MLS dll) menggantikan
+    // pemain generated seposisi dengan rating terendah.
+    var partial = MG.partialRealSquadFor(club);
+    if (partial) {
+      var homeNat2 = MG.homeNatFor(club.country);
+      partial.forEach(function (rp) {
+        var idx = -1, worst = 999;
+        squad2.forEach(function (pl, i) {
+          if (pl.pos === rp.pos && !pl.real && pl.rating < worst) { worst = pl.rating; idx = i; }
+        });
+        if (idx < 0) return;
+        var star = MG.starInfoFor(rp.name);
+        var age = rp.age || rng.int(22, 30);
+        var rating = star ? star.rating
+          : clamp(Math.round(club.strength + rng.range(-1, 5)), 55, 88);
+        var pot = star ? Math.max(star.potential || star.rating, star.rating)
+          : clamp(rating + (age <= 21 ? rng.int(4, 10) : age <= 25 ? rng.int(1, 5) : rng.int(0, 2)), rating, 90);
+        var np = MG.makePlayer(rng, { id: squad2[idx].id, name: rp.name, pos: rp.pos,
+          role: 'squad', strength: club.strength, homegrown: (rp.nat || homeNat2) === homeNat2 });
+        np.age = age; np.rating = rating; np.potential = pot;
+        np.nat = rp.nat || homeNat2; np.number = rp.number || null; np.real = true;
+        Object.keys(np.attributes || {}).forEach(function (key) {
+          np.attributes[key] = Math.round(clamp(rng.gauss(rating, 9), 25, 96));
+        });
+        np.wage = MG.wageFor(rating, age); np.value = MG.valueFor(np);
+        np.contract = rng.int(1, 4);
+        squad2[idx] = np;
+      });
+    }
     MG.scaleSquadFinance(squad2, club);
     return squad2;
   };

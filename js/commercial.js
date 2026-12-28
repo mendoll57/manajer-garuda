@@ -241,7 +241,14 @@
     B('Entell Telecom','telekomunikasi','nasional','Chile','CL','Amerika Selatan',1.04,2),
     B('Bankolombia','bank/fintech','nasional','Kolombia','CO','Amerika Selatan',1.10,3),
     B('Aguilah Bir','minuman','lokal','Kolombia','CO','Amerika Selatan',0.96,2),
-    B('Aviancah Air','maskapai','nasional','Kolombia','CO','Amerika Selatan',1.06,2)
+    B('Aviancah Air','maskapai','nasional','Kolombia','CO','Amerika Selatan',1.06,2),
+    // V2.9.3 Amerika Serikat (MLS).
+    B('JeePee Morgan Bank','bank/fintech','nasional','Amerika Serikat','US','Amerika Utara',1.22,3),
+    B('Verizonn Telecom','telekomunikasi','nasional','Amerika Serikat','US','Amerika Utara',1.18,2),
+    B('Deltaa Air','maskapai','nasional','Amerika Serikat','US','Amerika Utara',1.16,2),
+    B('Walmarrt','e-commerce','nasional','Amerika Serikat','US','Amerika Utara',1.20,2),
+    B('Budwiser Bir','minuman','lokal','Amerika Serikat','US','Amerika Utara',1.02,2),
+    B('Fanatikk Apparel','apparel','nasional','Amerika Serikat','US','Amerika Utara',1.08,2)
   ];
   var TARGETS = ['Finis 10 besar', 'Lolos ke kompetisi kontinental',
     'Rata-rata kehadiran stadion meningkat', 'Promosi / finis zona promosi'];
