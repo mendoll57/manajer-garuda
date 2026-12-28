@@ -2,8 +2,10 @@
 //
 // Slot: sponsor utama (depan jersey), lengan, punggung/kit latihan,
 // apparel/kit manufacturer, naming rights stadion, sponsor akademi.
-// Masing-masing punya penawaran brand fiktif, negosiasi 75–130% dari
-// penawaran awal, durasi, bonus target, dan pembayaran 4 termin/musim.
+// Masing-masing punya penawaran brand dari katalog V2.8.0 (176 brand
+// plesetan lokal/nasional/regional/global), negosiasi tombol persen +
+// dropdown paket (tanpa form angka manual, maks 130% penawaran awal),
+// durasi, bonus target, dan pembayaran 4 termin/musim.
 // Nilai diskalakan financeScale (sublinear, pow 0,9), fanbase, dan
 // rating Direktur Komersial — klub Liga 4 dapat penawaran kecil yang
 // realistis, klub Eropa besar tidak meledak tak terbatas.
@@ -45,26 +47,202 @@
     { key: 'academy', label: 'Sponsor Akademi / Partner Resmi', factor: 0.12,
       desc: 'Slot kecil untuk akademi dan partner resmi. Cocok untuk klub divisi bawah.' }
   ];
-  var SLOT_BRANDS = {
-    main: null, // memakai MG.SPONSORS
-    sleeve: [
-      { name: 'SinyalCepat', mult: 1.05, years: 2 }, { name: 'KopiLokal', mult: 0.9, years: 2 },
-      { name: 'MotorNusa', mult: 1.0, years: 3 }, { name: 'AsuransiAman', mult: 0.95, years: 1 }
-    ],
-    back: [
-      { name: 'RotiPagi', mult: 0.9, years: 2 }, { name: 'BanKuat', mult: 1.05, years: 2 },
-      { name: 'AirSegar', mult: 0.95, years: 3 }, { name: 'GadgetKu', mult: 1.1, years: 1 }
-    ],
-    apparel: null, // memakai MG.APPAREL
-    stadium: [
-      { name: 'BankArtha Arena', mult: 1.1, years: 3 }, { name: 'KopiNusantara Stadium', mult: 1.0, years: 2 },
-      { name: 'OjekKu Arena', mult: 0.95, years: 2 }, { name: 'TokoOnlineID Stadium', mult: 1.05, years: 3 }
-    ],
-    academy: [
-      { name: 'SusuSehat', mult: 0.95, years: 2 }, { name: 'BukuPintar', mult: 0.9, years: 3 },
-      { name: 'VitaminAnak', mult: 1.05, years: 2 }, { name: 'SepatuLariKu', mult: 1.0, years: 1 }
-    ]
-  };
+  // ---- Katalog brand sponsor V2.8.0 ----
+  // Nama brand besar DIPLESSETKAN (parodi jelas, bukan nama asli persis)
+  // dicampur brand fiktif lokal per negara. tier: lokal/nasional
+  // (originCode = negara klub), regional (region), global (lintas
+  // negara). Kategori menentukan slot yang cocok: slot apparel hanya
+  // brand apparel; brand apparel tidak mengisi slot jersey lain.
+  function B(name, cat, tier, origin, originCode, region, mult, years) {
+    return { name: name, category: cat, tier: tier, origin: origin,
+      originCode: originCode || null, region: region || null,
+      mult: mult, years: years || 2 };
+  }
+  MG.SPONSOR_BRANDS = [
+    // Global — plesetan brand dunia.
+    B('Nikee','apparel','global','Global',null,null,1.38,3),
+    B('Adidaz','apparel','global','Global',null,null,1.36,3),
+    B('Pumah','apparel','global','Global',null,null,1.22,2),
+    B('New Balanz','apparel','global','Global',null,null,1.18,2),
+    B('Umbroh','apparel','global','Global',null,null,1.05,2),
+    B('Kappah','apparel','global','Global',null,null,1.02,2),
+    B('Mizunoh','apparel','global','Global',null,null,1.08,2),
+    B('Asiks','apparel','global','Global',null,null,1.10,2),
+    B('Coca-Kola','minuman','global','Global',null,null,1.35,3),
+    B('Pepsih','minuman','global','Global',null,null,1.30,2),
+    B('Red Bul','minuman','global','Global',null,null,1.28,2),
+    B('Monsta Energy','minuman','global','Global',null,null,1.15,2),
+    B('Toyotah','otomotif','global','Global',null,null,1.30,3),
+    B('Hondah','otomotif','global','Global',null,null,1.22,2),
+    B('Hyundae','otomotif','global','Global',null,null,1.20,2),
+    B('Volkswaggen','otomotif','global','Global',null,null,1.18,2),
+    B('BeEmWe','otomotif','global','Global',null,null,1.25,2),
+    B('Mercedez','otomotif','global','Global',null,null,1.27,3),
+    B('Visah','bank/fintech','global','Global',null,null,1.32,3),
+    B('Masterkard','bank/fintech','global','Global',null,null,1.30,3),
+    B('PayPall','bank/fintech','global','Global',null,null,1.15,2),
+    B('Vodafon','telekomunikasi','global','Global',null,null,1.22,2),
+    B('TeMobile','telekomunikasi','global','Global',null,null,1.18,2),
+    B('Emiratesque','maskapai','global','Global',null,null,1.40,3),
+    B('Qataria Air','maskapai','global','Global',null,null,1.36,3),
+    B('Etihat Airways','maskapai','global','Global',null,null,1.30,3),
+    B('Turkis Air','maskapai','global','Global',null,null,1.24,2),
+    B('Amazoon','e-commerce','global','Global',null,null,1.34,3),
+    B('AliBabaa','e-commerce','global','Global',null,null,1.25,2),
+    B('eBaay','e-commerce','global','Global',null,null,1.10,2),
+    B('Syel Energi','energi','global','Global',null,null,1.25,3),
+    B('Ekson Mobil','energi','global','Global',null,null,1.22,2),
+    B('TotalEnergi','energi','global','Global',null,null,1.18,2),
+    B('McDonnald','makanan','global','Global',null,null,1.28,2),
+    B('KeEfCi','makanan','global','Global',null,null,1.18,2),
+    B('BurgerKink','makanan','global','Global',null,null,1.12,2),
+    B('Nestleh','makanan','global','Global',null,null,1.20,3),
+    B('Samsul','game/tech','global','Global',null,null,1.30,2),
+    B('Spotifai','game/tech','global','Global',null,null,1.22,2),
+    B('Netflik','game/tech','global','Global',null,null,1.20,2),
+    B('Goggle','game/tech','global','Global',null,null,1.35,3),
+    B('Microsof','game/tech','global','Global',null,null,1.28,2),
+    B('Sonih','game/tech','global','Global',null,null,1.18,2),
+    B('EASportz','game/tech','global','Global',null,null,1.15,2),
+    // Regional ASEAN.
+    B('Graab','e-commerce','regional','ASEAN',null,'ASEAN',1.16,2),
+    B('Shopeeh','e-commerce','regional','ASEAN',null,'ASEAN',1.18,2),
+    B('AirAsiaa','maskapai','regional','ASEAN',null,'ASEAN',1.14,2),
+    B('Maybankk','bank/fintech','regional','ASEAN',null,'ASEAN',1.12,3),
+    B('Miloo','minuman','regional','ASEAN',null,'ASEAN',1.05,2),
+    B('Petronass','energi','regional','ASEAN',null,'ASEAN',1.16,3),
+    B('Jollibe','makanan','regional','ASEAN',null,'ASEAN',1.08,2),
+    B('ChangBier','minuman','regional','ASEAN',null,'ASEAN',1.04,2),
+    // Regional Asia.
+    B('Rakutenn','e-commerce','regional','Asia',null,'Asia',1.18,2),
+    B('SofBank','telekomunikasi','regional','Asia',null,'Asia',1.16,2),
+    B('Kiah Motors','otomotif','regional','Asia',null,'Asia',1.14,2),
+    B('ElJi Elektronik','game/tech','regional','Asia',null,'Asia',1.14,2),
+    B('Aramkoh Energi','energi','regional','Asia',null,'Asia',1.30,3),
+    B('Qantass Air','maskapai','regional','Asia',null,'Asia',1.16,2),
+    B('Katay Pasifik Air','maskapai','regional','Asia',null,'Asia',1.14,2),
+    B('Tatah Motors','otomotif','regional','Asia',null,'Asia',1.06,2),
+    // Regional Eropa.
+    B('Allianzz','bank/fintech','regional','Eropa',null,'Eropa',1.20,3),
+    B('BeBeVA','bank/fintech','regional','Eropa',null,'Eropa',1.18,3),
+    B('IyEnJi Bank','bank/fintech','regional','Eropa',null,'Eropa',1.14,2),
+    B('Barklays Bank','bank/fintech','regional','Eropa',null,'Eropa',1.20,3),
+    B('LuftHanzah Air','maskapai','regional','Eropa',null,'Eropa',1.16,2),
+    B('ErFrans Air','maskapai','regional','Eropa',null,'Eropa',1.14,2),
+    B('Fiyatt','otomotif','regional','Eropa',null,'Eropa',1.10,2),
+    B('Filips','game/tech','regional','Eropa',null,'Eropa',1.12,2),
+    B('Ikeya','e-commerce','regional','Eropa',null,'Eropa',1.12,2),
+    B('Zalandoh','e-commerce','regional','Eropa',null,'Eropa',1.10,2),
+    B('Heinekan','minuman','regional','Eropa',null,'Eropa',1.18,2),
+    B('Oranje Telecom','telekomunikasi','regional','Eropa',null,'Eropa',1.10,2),
+    // Regional Amerika Selatan.
+    B('Petrobraz','energi','regional','Amerika Selatan',null,'Amerika Selatan',1.22,3),
+    B('Itauu Bank','bank/fintech','regional','Amerika Selatan',null,'Amerika Selatan',1.18,3),
+    B('Bradeskoh Bank','bank/fintech','regional','Amerika Selatan',null,'Amerika Selatan',1.14,2),
+    B('MercadoLibreh','e-commerce','regional','Amerika Selatan',null,'Amerika Selatan',1.18,2),
+    B('Klaro Telecom','telekomunikasi','regional','Amerika Selatan',null,'Amerika Selatan',1.12,2),
+    B('Movistarr','telekomunikasi','regional','Amerika Selatan',null,'Amerika Selatan',1.10,2),
+    B('Latamm Air','maskapai','regional','Amerika Selatan',null,'Amerika Selatan',1.14,2),
+    B('Brahmah','minuman','regional','Amerika Selatan',null,'Amerika Selatan',1.10,2),
+    B('Quilmess','minuman','regional','Amerika Selatan',null,'Amerika Selatan',1.06,2),
+    B('Falabellah','e-commerce','regional','Amerika Selatan',null,'Amerika Selatan',1.08,2),
+    B('YePeEf Energi','energi','regional','Amerika Selatan',null,'Amerika Selatan',1.12,2),
+    B('Ekopetrol','energi','regional','Amerika Selatan',null,'Amerika Selatan',1.14,3),
+    // Nasional/lokal Indonesia (termasuk nama fiktif lama agar kontinu).
+    B('Gojeg','e-commerce','nasional','Indonesia','ID','ASEAN',1.14,2),
+    B('Tokopedih','e-commerce','nasional','Indonesia','ID','ASEAN',1.12,2),
+    B('TelkomSelalu','telekomunikasi','nasional','Indonesia','ID','ASEAN',1.14,3),
+    B('Mandirih Bank','bank/fintech','nasional','Indonesia','ID','ASEAN',1.16,3),
+    B('BeCeA Bank','bank/fintech','nasional','Indonesia','ID','ASEAN',1.18,3),
+    B('Indomih','makanan','nasional','Indonesia','ID','ASEAN',1.10,2),
+    B('Pertaminah','energi','nasional','Indonesia','ID','ASEAN',1.16,3),
+    B('Nusantara Air','maskapai','nasional','Indonesia','ID','ASEAN',1.08,2),
+    B('Kopi Nusantara','minuman','lokal','Indonesia','ID','ASEAN',0.98,2),
+    B('Bank Artha','bank/fintech','lokal','Indonesia','ID','ASEAN',1.05,1),
+    B('Mie SedapRasa','makanan','lokal','Indonesia','ID','ASEAN',0.90,2),
+    B('OjekKu','e-commerce','lokal','Indonesia','ID','ASEAN',0.95,3),
+    B('TokoOnlineID','e-commerce','lokal','Indonesia','ID','ASEAN',1.00,2),
+    B('Aquah','minuman','lokal','Indonesia','ID','ASEAN',0.92,2),
+    B('SinyalCepat','telekomunikasi','lokal','Indonesia','ID','ASEAN',0.95,2),
+    B('MotorNusa','otomotif','lokal','Indonesia','ID','ASEAN',0.94,3),
+    B('GarudaSport','apparel','nasional','Indonesia','ID','ASEAN',1.02,2),
+    B('NusantaraKit','apparel','lokal','Indonesia','ID','ASEAN',0.90,2),
+    B('EliteWear','apparel','nasional','Indonesia','ID','ASEAN',1.08,2),
+    // Nasional/lokal negara lain (23 negara terwakili).
+    B('Selkom Digi','telekomunikasi','nasional','Malaysia','MY','ASEAN',1.05,2),
+    B('Protonn Motors','otomotif','nasional','Malaysia','MY','ASEAN',1.00,2),
+    B('Mamih Makanan','makanan','lokal','Malaysia','MY','ASEAN',0.92,2),
+    B('Truu Telecom','telekomunikasi','nasional','Thailand','TH','ASEAN',1.05,2),
+    B('Singhah Bir','minuman','nasional','Thailand','TH','ASEAN',1.02,2),
+    B('PeTeTe Energi','energi','nasional','Thailand','TH','ASEAN',1.10,3),
+    B('Vietell Telecom','telekomunikasi','nasional','Vietnam','VN','ASEAN',1.06,3),
+    B('VinFastt Motors','otomotif','nasional','Vietnam','VN','ASEAN',1.02,2),
+    B('Sabekoh Bir','minuman','lokal','Vietnam','VN','ASEAN',0.94,2),
+    B('DeBeEs Bank','bank/fintech','nasional','Singapura','SG','ASEAN',1.14,3),
+    B('Singtell','telekomunikasi','nasional','Singapura','SG','ASEAN',1.08,2),
+    B('Taiger Bir','minuman','lokal','Singapura','SG','ASEAN',0.96,2),
+    B('Globeh Telecom','telekomunikasi','nasional','Filipina','PH','ASEAN',1.02,2),
+    B('SanMigel Bir','minuman','nasional','Filipina','PH','ASEAN',1.04,2),
+    B('BeDeO Bank','bank/fintech','nasional','Filipina','PH','ASEAN',1.06,3),
+    B('Dokomo Telecom','telekomunikasi','nasional','Jepang','JP','Asia',1.12,3),
+    B('Asahih Bir','minuman','nasional','Jepang','JP','Asia',1.06,2),
+    B('Mitsubishih Motors','otomotif','nasional','Jepang','JP','Asia',1.12,2),
+    B('Uniklo','apparel','nasional','Jepang','JP','Asia',1.10,2),
+    B('Kakaoh Tech','game/tech','nasional','Korea Selatan','KR','Asia',1.12,2),
+    B('KeBe Bank','bank/fintech','nasional','Korea Selatan','KR','Asia',1.10,3),
+    B('Kass Bir','minuman','lokal','Korea Selatan','KR','Asia',0.96,2),
+    B('Filla','apparel','nasional','Korea Selatan','KR','Asia',1.04,2),
+    B('AlRajih Bank','bank/fintech','nasional','Arab Saudi','SA','Asia',1.16,3),
+    B('EsTeCe Telecom','telekomunikasi','nasional','Arab Saudi','SA','Asia',1.12,2),
+    B('Saudiah Air','maskapai','nasional','Arab Saudi','SA','Asia',1.14,3),
+    B('Telstrah','telekomunikasi','nasional','Australia','AU','Asia',1.08,2),
+    B('KomBank','bank/fintech','nasional','Australia','AU','Asia',1.12,3),
+    B('Viktoria Biter','minuman','lokal','Australia','AU','Asia',0.94,2),
+    B('Tesko Ritel','e-commerce','nasional','Inggris','EN','Eropa',1.10,2),
+    B('Britania Air','maskapai','nasional','Inggris','EN','Eropa',1.14,3),
+    B('Voksholl Motors','otomotif','lokal','Inggris','EN','Eropa',0.98,2),
+    B('Kastor','apparel','nasional','Inggris','EN','Eropa',1.00,2),
+    B('Kaixa Bank','bank/fintech','nasional','Spanyol','ES','Eropa',1.12,3),
+    B('Iberiah Air','maskapai','nasional','Spanyol','ES','Eropa',1.10,2),
+    B('Seatt Motors','otomotif','nasional','Spanyol','ES','Eropa',1.02,2),
+    B('Jomah','apparel','nasional','Spanyol','ES','Eropa',0.98,2),
+    B('Enih Energi','energi','nasional','Italia','IT','Eropa',1.14,3),
+    B('Ita Air Italia','maskapai','nasional','Italia','IT','Eropa',1.06,2),
+    B('Peronih Bir','minuman','lokal','Italia','IT','Eropa',0.98,2),
+    B('Makron','apparel','nasional','Italia','IT','Eropa',1.00,2),
+    B('Doiche Telekom','telekomunikasi','nasional','Jerman','DE','Eropa',1.14,3),
+    B('Hariboh','makanan','lokal','Jerman','DE','Eropa',0.98,2),
+    B('BeEnPe Bank','bank/fintech','nasional','Prancis','FR','Eropa',1.14,3),
+    B('Renolt Motors','otomotif','nasional','Prancis','FR','Eropa',1.06,2),
+    B('Pusyo Motors','otomotif','nasional','Prancis','FR','Eropa',1.04,2),
+    B('LeKok Sportif','apparel','nasional','Prancis','FR','Eropa',1.00,2),
+    B('KaElEm Air','maskapai','nasional','Belanda','NL','Eropa',1.10,2),
+    B('Raboh Bank','bank/fintech','nasional','Belanda','NL','Eropa',1.08,3),
+    B('Kruyff','apparel','lokal','Belanda','NL','Eropa',0.94,2),
+    B('Galpp Energi','energi','nasional','Portugal','PT','Eropa',1.08,3),
+    B('TeAPe Air Portugal','maskapai','nasional','Portugal','PT','Eropa',1.06,2),
+    B('SuperBok Bir','minuman','lokal','Portugal','PT','Eropa',0.96,2),
+    B('Noz Telecom','telekomunikasi','nasional','Portugal','PT','Eropa',1.02,2),
+    B('Proksimus Telecom','telekomunikasi','nasional','Belgia','BE','Eropa',1.04,2),
+    B('Jupilerh Bir','minuman','lokal','Belgia','BE','Eropa',0.98,2),
+    B('KaBeCe Bank','bank/fintech','nasional','Belgia','BE','Eropa',1.10,3),
+    B('Naturah Kosmetik','makanan','nasional','Brasil','BR','Amerika Selatan',1.00,2),
+    B('Ambevv Minuman','minuman','nasional','Brasil','BR','Amerika Selatan',1.08,2),
+    B('Goll Air','maskapai','nasional','Brasil','BR','Amerika Selatan',1.04,2),
+    B('Olimpikus','apparel','nasional','Brasil','BR','Amerika Selatan',1.00,2),
+    B('Aerolinia Air','maskapai','nasional','Argentina','AR','Amerika Selatan',1.04,2),
+    B('Banko Nasion','bank/fintech','nasional','Argentina','AR','Amerika Selatan',1.06,3),
+    B('Toper','apparel','lokal','Argentina','AR','Amerika Selatan',0.92,2),
+    B('Antell Telecom','telekomunikasi','nasional','Uruguay','UY','Amerika Selatan',1.02,2),
+    B('Banko Republika','bank/fintech','nasional','Uruguay','UY','Amerika Selatan',1.04,3),
+    B('Patrisia Bir','minuman','lokal','Uruguay','UY','Amerika Selatan',0.92,2),
+    B('Banko Chile','bank/fintech','nasional','Chile','CL','Amerika Selatan',1.08,3),
+    B('Kristal Bir','minuman','lokal','Chile','CL','Amerika Selatan',0.94,2),
+    B('Entell Telecom','telekomunikasi','nasional','Chile','CL','Amerika Selatan',1.04,2),
+    B('Bankolombia','bank/fintech','nasional','Kolombia','CO','Amerika Selatan',1.10,3),
+    B('Aguilah Bir','minuman','lokal','Kolombia','CO','Amerika Selatan',0.96,2),
+    B('Aviancah Air','maskapai','nasional','Kolombia','CO','Amerika Selatan',1.06,2)
+  ];
   var TARGETS = ['Finis 10 besar', 'Lolos ke kompetisi kontinental',
     'Rata-rata kehadiran stadion meningkat', 'Promosi / finis zona promosi'];
 
@@ -73,18 +251,101 @@
   }
   MG.commercialSlotDef = slotDef;
 
-  function brandsFor(key) {
-    if (key === 'main' && MG.SPONSORS) {
-      return MG.SPONSORS.map(function (sp) {
-        return { name: sp.name, mult: sp.base / 7.4e9, years: sp.years };
+  function hash01(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return ((h >>> 0) % 100000) / 100000;
+  }
+
+  // Profil klub untuk pool sponsor: negara/region + kelas klub.
+  MG.commercialClubProfile = function (state) {
+    var club = MG.clubData ? MG.clubData(state.userClubId) : null;
+    var countryId = state.countryId || (club && club.country) || 'ID';
+    var country = MG.countryById ? MG.countryById(countryId) : null;
+    var fs = state.financeScale || (club && club.financeScale) || 1;
+    var fan = club ? (club.fan || 5) : 5;
+    var division = state.division || 1;
+    var continental = !!((state.asean && state.asean.qualified) ||
+      (state.continental && (state.continental.qualified || state.continental.libertadores)));
+    var kelas = (fs >= 4 || (fan >= 9 && fs >= 2)) ? 'elite'
+      : (division >= 3 || fs < 0.5) ? 'kecil'
+      : (fs >= 1.4 || division === 1) ? 'besar' : 'menengah';
+    if (continental && kelas === 'menengah') kelas = 'besar';
+    return { countryId: countryId, countryName: country ? country.name : countryId,
+      region: country ? country.region : null, financeScale: fs, fan: fan,
+      division: division, continental: continental, kelas: kelas };
+  };
+
+  function brandFitsSlot(brand, key) {
+    if (key === 'apparel') return brand.category === 'apparel';
+    if (brand.category === 'apparel') return key === 'academy';
+    if (key === 'stadium') return ['bank/fintech','telekomunikasi','e-commerce',
+      'otomotif','energi','maskapai','minuman','game/tech'].indexOf(brand.category) >= 0;
+    if (key === 'academy') return ['makanan','minuman','bank/fintech','game/tech',
+      'e-commerce','telekomunikasi'].indexOf(brand.category) >= 0;
+    return true;
+  }
+
+  function brandWeight(brand, profile, key) {
+    var w = 1, kelas = profile.kelas;
+    if (brand.tier === 'lokal') {
+      if (brand.originCode !== profile.countryId) return 0;
+      w = kelas === 'kecil' ? 6 : kelas === 'menengah' ? 3.5 : kelas === 'besar' ? 2 : 0.8;
+    } else if (brand.tier === 'nasional') {
+      if (brand.originCode !== profile.countryId) return 0;
+      w = kelas === 'kecil' ? 3.5 : kelas === 'menengah' ? 4.5 : kelas === 'besar' ? 4 : 2.2;
+    } else if (brand.tier === 'regional') {
+      var same = brand.region === profile.region;
+      w = same ? (kelas === 'kecil' ? 0.9 : kelas === 'menengah' ? 2.5 : kelas === 'besar' ? 3.5 : 4)
+               : 0.12;
+    } else { // global lintas negara
+      w = kelas === 'kecil' ? 0.22 : kelas === 'menengah' ? 1.2 : kelas === 'besar' ? 2.8 : 5;
+    }
+    if (key === 'academy' && (brand.tier === 'lokal' || brand.tier === 'nasional')) w *= 1.6;
+    if (key === 'stadium' && brand.tier === 'lokal') w *= 0.7;
+    if (key === 'main' && brand.tier === 'global' && kelas === 'elite') w *= 1.3;
+    return w * (0.85 + brand.mult * 0.25);
+  }
+
+  // Pilih brand tawaran: deterministik per klub/musim/slot (tidak
+  // mengonsumsi RNG karier), kategori dibuat beragam.
+  function pickBrands(state, key, count) {
+    var profile = MG.commercialClubProfile(state);
+    var scored = MG.SPONSOR_BRANDS.filter(function (b) { return brandFitsSlot(b, key); })
+      .map(function (b) {
+        var w = brandWeight(b, profile, key);
+        var jitter = 0.3 + hash01((state.seed || 1) + '|' + state.userClubId + '|' +
+          state.season + '|' + key + '|' + b.name);
+        return { brand: b, score: w * jitter };
+      }).filter(function (x) { return x.score > 0; })
+      .sort(function (a, b) { return b.score - a.score; });
+    var picked = [], usedCat = {};
+    function take(pred, max) {
+      var taken = 0;
+      scored.forEach(function (x) {
+        if (picked.length >= count || taken >= max) return;
+        if (picked.indexOf(x.brand) >= 0 || !pred(x.brand)) return;
+        if (usedCat[x.brand.category] && picked.length < count - 1) return;
+        picked.push(x.brand); usedCat[x.brand.category] = 1; taken++;
       });
     }
-    if (key === 'apparel' && MG.APPAREL) {
-      return MG.APPAREL.map(function (ap, i) {
-        return { name: ap.name, mult: 0.85 + i * 0.18, years: 2 + (i % 2) };
-      });
+    var isHome = function (b) { return b.tier === 'lokal' || b.tier === 'nasional'; };
+    var isCross = function (b) { return b.tier === 'regional' || b.tier === 'global'; };
+    // Kuota campuran: klub kecil dominan lokal/nasional (maks 1 lintas
+    // negara), klub besar/elite tetap dapat jangkar negara/region di
+    // tengah brand global, bukan monoton satu tier.
+    if (profile.kelas === 'kecil') {
+      take(isHome, count - 1); take(isCross, 1); take(isHome, count);
+    } else if (profile.kelas === 'elite') {
+      take(function (b) { return b.tier === 'nasional' || b.tier === 'regional'; }, 1);
+      take(isCross, count); take(isHome, count);
+    } else {
+      take(isHome, 1); take(isCross, 1); take(function () { return true; }, count);
     }
-    return SLOT_BRANDS[key] || [];
+    scored.forEach(function (x) {
+      if (picked.length < count && picked.indexOf(x.brand) < 0) picked.push(x.brand);
+    });
+    return picked;
   }
 
   // Nilai dasar slot utama per musim sebelum faktor brand.
@@ -99,16 +360,19 @@
   function makeOffers(state, key, rng) {
     var def = slotDef(key);
     var base = MG.commercialBaseValue(state) * def.factor;
-    return brandsFor(key).map(function (brand, i) {
-      var jitter = 1; // deterministik: jangan mengonsumsi RNG karier
-      var value = Math.max(10e6, Math.round(base * brand.mult * jitter / 1e6) * 1e6);
+    var count = key === 'main' ? 5 : 4;
+    return pickBrands(state, key, count).map(function (brand, i) {
+      var value = Math.max(10e6, Math.round(base * brand.mult / 1e6) * 1e6);
+      var bonus = Math.round(value * (0.08 + (i % 3) * 0.04));
       return {
         id: 'com-' + key + '-' + state.season + '-' + state.matchdayIndex + '-' + i,
         slot: key, name: brand.name, years: brand.years,
-        baseValue: value,
-        bonus: Math.round(value * (0.08 + (i % 3) * 0.04)),
+        category: brand.category, tier: brand.tier, origin: brand.origin,
+        originCode: brand.originCode, region: brand.region,
+        baseValue: value, currentValue: value,
+        bonus: bonus, bonusBase: bonus,
         target: TARGETS[(i + MG.COMMERCIAL_SLOTS.indexOf(def)) % TARGETS.length],
-        status: 'offered'
+        negoRound: 0, lastMsg: '', status: 'offered'
       };
     });
   }
@@ -166,9 +430,18 @@
     if (c.tvTerminPaid == null) c.tvTerminPaid = 0;
     if (!c.seasonTicket) c.seasonTicket = null;
     // Penawaran untuk slot kosong yang belum punya penawaran.
+    // V2.8.0: tawaran format lama (tanpa tier/kategori brand) diganti
+    // katalog baru; kontrak aktif tidak disentuh sama sekali.
     MG.COMMERCIAL_SLOTS.forEach(function (def) {
       var active = c.slots[def.key] && c.slots[def.key].status === 'active';
-      var hasOffers = c.offers[def.key].some(function (o) { return o.status === 'offered'; });
+      c.offers[def.key].forEach(function (o) {
+        if (o.currentValue == null) o.currentValue = o.baseValue;
+        if (o.bonusBase == null) o.bonusBase = o.bonus || 0;
+        if (o.negoRound == null) o.negoRound = 0;
+      });
+      var hasOffers = c.offers[def.key].some(function (o) {
+        return o.status === 'offered' && o.tier && o.category;
+      });
       if (!active && !hasOffers && state.clubs && state.clubs[state.userClubId]) {
         c.offers[def.key] = makeOffers(state, def.key, null);
       }
@@ -193,7 +466,112 @@
     return state.sponsorOffers;
   };
 
-  MG.signCommercialOffer = function (state, slotKey, offerId, negotiatedValue) {
+  // ---- Negosiasi sponsor V2.8.0: tombol persen + dropdown paket ----
+  // Tidak ada form angka manual. User memilih paket kontrak dari
+  // dropdown, menekan Nego +10/+20/+30% (risiko ditampilkan jujur:
+  // diterima penuh / counter-offer / sponsor pergi), Terima, atau
+  // Tolak. Maksimal 3 ronde nego per tawaran; nilai akhir dibatasi
+  // 130% penawaran awal seperti aturan lama.
+  MG.COMMERCIAL_NEGO_MAX_ROUNDS = 3;
+  MG.commercialNegoOdds = function (state, offer, pct) {
+    var base = pct <= 10 ? [55, 40, 5] : pct <= 20 ? [35, 50, 15] : [18, 47, 35];
+    var director = MG.staffEffects ? MG.staffEffects(state).commercial : 60;
+    var accept = base[0] + clamp((director - 60) / 5, -6, 6);
+    var walk = base[2];
+    if (offer.tier === 'global') { accept -= 5; walk += 3; }
+    if (offer.tier === 'lokal') { accept += 5; walk -= 3; }
+    accept -= (offer.negoRound || 0) * 4;
+    walk += (offer.negoRound || 0) * 3;
+    accept = clamp(Math.round(accept), 3, 90);
+    walk = clamp(Math.round(walk), 1, 80);
+    var counter = Math.max(0, 100 - accept - walk);
+    return { accept: accept, counter: counter, walk: walk };
+  };
+
+  function findOffer(state, slotKey, offerId) {
+    var c = MG.ensureCommercial(state);
+    var def = slotDef(slotKey);
+    var offer = (c.offers[def.key] || []).find(function (x) {
+      return x.id === offerId && x.status === 'offered';
+    });
+    return { c: c, def: def, offer: offer || null };
+  }
+
+  MG.negotiateCommercialOffer = function (state, slotKey, offerId, pct) {
+    pct = [10, 20, 30].indexOf(Number(pct)) >= 0 ? Number(pct) : 10;
+    var found = findOffer(state, slotKey, offerId);
+    var offer = found.offer;
+    if (!offer) return { ok: false, msg: 'Penawaran tidak ditemukan atau sudah kedaluwarsa.' };
+    if ((offer.negoRound || 0) >= MG.COMMERCIAL_NEGO_MAX_ROUNDS) {
+      return { ok: false, msg: offer.name + ' sudah mentok negosiasi (' +
+        MG.COMMERCIAL_NEGO_MAX_ROUNDS + ' ronde). Terima paketnya atau tolak.' };
+    }
+    var cap = Math.round(offer.baseValue * 1.3);
+    var current = offer.currentValue || offer.baseValue;
+    if (current >= cap) {
+      return { ok: false, msg: offer.name + ' sudah di batas maksimum 130% penawaran awal.' };
+    }
+    var asking = Math.min(cap, Math.round(current * (1 + pct / 100) / 1e6) * 1e6);
+    var odds = MG.commercialNegoOdds(state, offer, pct);
+    var roll = hash01((state.seed || 1) + '|nego|' + offer.id + '|' +
+      (offer.negoRound || 0) + '|' + pct + '|' + current) * 100;
+    offer.negoRound = (offer.negoRound || 0) + 1;
+    function applyValue(v) {
+      offer.currentValue = v;
+      offer.bonus = Math.round((offer.bonusBase || offer.bonus || 0) * v / offer.baseValue);
+    }
+    if (roll < odds.accept) {
+      applyValue(asking);
+      offer.lastMsg = offer.name + ' menerima nego +' + pct + '%: ' +
+        MG.fmtRp(asking) + '/musim. Tinggal pilih paket lalu Terima.';
+      return { ok: true, outcome: 'accepted', value: asking, odds: odds, msg: offer.lastMsg };
+    }
+    if (roll < odds.accept + odds.counter) {
+      var frac = 0.45 + hash01(offer.id + '|counter|' + offer.negoRound) * 0.3;
+      var counter = Math.round((current + (asking - current) * frac) / 1e6) * 1e6;
+      counter = Math.max(current + 1e6, Math.min(asking - 1e6, counter));
+      if (counter <= current) counter = current;
+      applyValue(counter);
+      offer.lastMsg = offer.name + ' counter-offer di ' + MG.fmtRp(counter) +
+        '/musim (kamu minta ' + MG.fmtRp(asking) + '). Terima, nego lagi, atau tolak.';
+      return { ok: true, outcome: 'counter', value: counter, odds: odds, msg: offer.lastMsg };
+    }
+    offer.status = 'rejected';
+    offer.lastMsg = offer.name + ' tersinggung nego +' + pct + '% dan menarik tawarannya.';
+    if (MG.addNews) MG.addNews(state, offer.lastMsg + ' Slot ' + found.def.label +
+      ' masih kosong; tawaran lain tetap tersedia.', 'warn');
+    syncLegacy(state);
+    return { ok: true, outcome: 'walked', value: current, odds: odds, msg: offer.lastMsg };
+  };
+
+  MG.rejectCommercialOffer = function (state, slotKey, offerId) {
+    var found = findOffer(state, slotKey, offerId);
+    if (!found.offer) return { ok: false, msg: 'Penawaran tidak ditemukan atau sudah kedaluwarsa.' };
+    found.offer.status = 'declined';
+    found.offer.lastMsg = 'Tawaran ' + found.offer.name + ' kamu tolak.';
+    syncLegacy(state);
+    return { ok: true, msg: found.offer.lastMsg };
+  };
+
+  // Paket kontrak siap pilih (dropdown): nilai/durasi/bonus.
+  MG.commercialPackages = function (state, slotKey, offer) {
+    var current = offer.currentValue || offer.baseValue;
+    var cap = Math.round(offer.baseValue * 1.3);
+    var bonus = offer.bonus || 0;
+    function pkg(key, label, valueMult, years, bonusMult) {
+      var value = Math.min(cap, Math.max(10e6, Math.round(current * valueMult / 1e6) * 1e6));
+      return { key: key, label: label, perSeason: value, years: Math.max(1, years),
+        bonus: Math.round(bonus * bonusMult) };
+    }
+    return [
+      pkg('standar', 'Standar', 1, offer.years, 1),
+      pkg('panjang', 'Jangka Panjang', 0.95, offer.years + 1, 1.2),
+      pkg('pendek', 'Jangka Pendek', 1.08, offer.years - 1, 0.8),
+      pkg('bonus', 'Fokus Bonus Target', 0.97, offer.years, 2)
+    ];
+  };
+
+  MG.signCommercialOffer = function (state, slotKey, offerId, negotiatedValue, packageKey) {
     var c = MG.ensureCommercial(state);
     var def = slotDef(slotKey);
     if (c.slots[def.key] && c.slots[def.key].status === 'active') {
@@ -203,21 +581,31 @@
       return x.id === offerId && x.status === 'offered';
     });
     if (!offer) return { ok: false, msg: 'Penawaran tidak ditemukan atau sudah kedaluwarsa.' };
+    var years = offer.years, bonus = offer.bonus, value;
+    if (packageKey) {
+      var pack = MG.commercialPackages(state, def.key, offer)
+        .find(function (p) { return p.key === packageKey; }) ||
+        MG.commercialPackages(state, def.key, offer)[0];
+      value = pack.perSeason; years = pack.years; bonus = pack.bonus;
+    } else {
+      value = Math.round(Number(negotiatedValue) || offer.currentValue || offer.baseValue);
+    }
     var min = Math.round(offer.baseValue * 0.75), max = Math.round(offer.baseValue * 1.3);
-    var value = Math.round(Number(negotiatedValue) || offer.baseValue);
     if (value < min || value > max) {
-      return { ok: false, msg: 'Nilai negosiasi di luar rentang yang diterima ' + offer.name +
+      return { ok: false, msg: 'Nilai kontrak di luar rentang yang diterima ' + offer.name +
         ' (' + MG.fmtRp(min) + '–' + MG.fmtRp(max) + '/musim).' };
     }
     offer.status = 'accepted';
     c.slots[def.key] = {
-      slot: def.key, name: offer.name, years: offer.years, perSeason: value,
-      bonus: offer.bonus, target: offer.target, paidThisSeason: 0, status: 'active'
+      slot: def.key, name: offer.name, years: years, perSeason: value,
+      bonus: bonus, target: offer.target, paidThisSeason: 0, status: 'active',
+      category: offer.category || null, tier: offer.tier || null,
+      origin: offer.origin || null
     };
     c.offers[def.key].forEach(function (x) { if (x.id !== offerId) x.status = 'declined'; });
     syncLegacy(state);
     if (MG.addNews) MG.addNews(state, 'Kontrak ' + def.label + ' dengan ' + offer.name +
-      ' disepakati senilai ' + MG.fmtRp(value) + '/musim selama ' + offer.years +
+      ' disepakati senilai ' + MG.fmtRp(value) + '/musim selama ' + years +
       ' musim. Target: ' + offer.target + '.', 'good');
     return { ok: true, msg: 'Kontrak ' + def.label + ' berhasil ditandatangani.' };
   };

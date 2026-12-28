@@ -1931,26 +1931,53 @@
     // Slot komersial multi-slot.
     html += '<div class="card"><h2>' + ic('shirt',20) + ' Slot Komersial &amp; Sponsor</h2>' +
       '<p class="small muted">Rating Direktur Komersial: ' + fx.commercial +
-      '. Tiap slot dibayar 4 termin/musim; negosiasi 75–130% dari penawaran awal. ' +
+      '. Tiap slot dibayar 4 termin/musim. Negosiasi pakai tombol persen + dropdown paket (tanpa form angka manual), maksimal 130% penawaran awal. ' +
       'Slot kosong = pemasukan hilang, bos.</p>';
     if (com && MG.COMMERCIAL_SLOTS) {
       MG.COMMERCIAL_SLOTS.forEach(function (def) {
         var contract = com.slots[def.key];
         html += '<h3>' + esc(def.label) + '</h3><p class="small muted">' + esc(def.desc) + '</p>';
         if (contract && contract.status === 'active') {
-          html += '<p><b>' + esc(contract.name) + '</b> — aktif ' + contract.years + ' musim, ' +
+          html += '<p><b>' + esc(contract.name) + '</b>' +
+            (contract.tier ? ' <span class="badge">' + esc(contract.tier) + ' • ' + esc(contract.origin || '') + '</span>' : '') +
+            ' — aktif ' + contract.years + ' musim, ' +
             MG.fmtRp(contract.perSeason) + '/musim, bonus target ' + MG.fmtRp(contract.bonus || 0) +
             ' (' + esc(contract.target || '-') + '). Termin terbayar musim ini: ' + MG.fmtRp(contract.paidThisSeason || 0) + '.</p>';
         } else {
           var offers = (com.offers[def.key] || []).filter(function (o) { return o.status === 'offered'; });
           html += offers.length ? offers.map(function (o) {
-            return '<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="flex"><div class="grow"><b>' + esc(o.name) + '</b>' +
+            var current = o.currentValue || o.baseValue;
+            var roundsLeft = Math.max(0, (MG.COMMERCIAL_NEGO_MAX_ROUNDS || 3) - (o.negoRound || 0));
+            var odds10 = MG.commercialNegoOdds ? MG.commercialNegoOdds(state, o, 10) : null;
+            var odds30 = MG.commercialNegoOdds ? MG.commercialNegoOdds(state, o, 30) : null;
+            var packs = MG.commercialPackages ? MG.commercialPackages(state, def.key, o) : [];
+            return '<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="flex"><div class="grow"><b>' + esc(o.name) + '</b> ' +
+              '<span class="badge">' + esc(o.tier || 'nasional') + ' • ' + esc(o.origin || '') + '</span> ' +
+              '<span class="badge">' + esc(o.category || '') + '</span>' +
               '<div class="small muted">' + o.years + ' musim • Target: ' + esc(o.target) +
-              '<br>Penawaran awal: ' + MG.fmtRp(o.baseValue) + '/musim • Bonus: ' + MG.fmtRp(o.bonus) + '</div></div></div>' +
-              '<div class="flex mt"><input id="com-offer-' + esc(o.id) + '" type="number" min="' + Math.round(o.baseValue * 0.75) +
-              '" max="' + Math.round(o.baseValue * 1.3) + '" step="10000000" value="' + o.baseValue + '">' +
-              '<button class="btn small" data-act="sign-commercial" data-slot="' + def.key + '" data-id="' + esc(o.id) + '">Ajukan kontrak</button></div>' +
-              '<p class="small muted">Rentang negosiasi: ' + MG.fmtRp(Math.round(o.baseValue * 0.75)) + '–' + MG.fmtRp(Math.round(o.baseValue * 1.3)) + '/musim.</p></div>';
+              '<br>Penawaran awal: ' + MG.fmtRp(o.baseValue) + '/musim • Bonus: ' + MG.fmtRp(o.bonus) +
+              (current !== o.baseValue ? '<br><b class="good">Hasil nego sementara: ' + MG.fmtRp(current) + '/musim</b>' : '') +
+              (o.lastMsg ? '<br>' + esc(o.lastMsg) : '') + '</div></div></div>' +
+              '<label class="small">Paket kontrak</label>' +
+              '<select id="com-pack-' + esc(o.id) + '">' + packs.map(function (p) {
+                return '<option value="' + p.key + '">' + esc(p.label) + ' — ' +
+                  MG.fmtRp(p.perSeason) + '/musim, ' + p.years + ' musim, bonus ' + MG.fmtRp(p.bonus) + '</option>';
+              }).join('') + '</select>' +
+              '<div class="flex mt">' +
+              '<button class="btn small" data-act="sign-commercial" data-slot="' + def.key + '" data-id="' + esc(o.id) + '">Terima Paket</button>' +
+              (roundsLeft > 0
+                ? [10, 20, 30].map(function (pct) {
+                    return '<button class="btn secondary small" data-act="nego-commercial" data-slot="' + def.key +
+                      '" data-id="' + esc(o.id) + '" data-pct="' + pct + '">Nego +' + pct + '%</button>';
+                  }).join('')
+                : '<span class="small muted">Nego mentok, terima atau tolak.</span>') +
+              '<button class="btn danger small" data-act="reject-commercial" data-slot="' + def.key + '" data-id="' + esc(o.id) + '">Tolak</button></div>' +
+              (odds10 && roundsLeft > 0
+                ? '<p class="small muted">Risiko nego jujur: +10% diterima ~' + odds10.accept + '%, counter ~' + odds10.counter +
+                  '%, sponsor pergi ~' + odds10.walk + '%. +30% diterima ~' + odds30.accept + '%, counter ~' + odds30.counter +
+                  '%, sponsor pergi ~' + odds30.walk + '%. Sisa ronde nego: ' + roundsLeft + '.</p>'
+                : '') +
+              '</div>';
           }).join('') : '<p class="small muted">Belum ada penawaran untuk slot ini.</p>';
         }
       });
@@ -3134,9 +3161,16 @@
       save(); render(); toast('Tawaran ditolak.');
     } else if (act === 'sign-sponsor' || act === 'sign-commercial') {
       var slotKey = el.getAttribute('data-slot') || 'main';
-      var proposed = document.getElementById('com-offer-' + id) || document.getElementById('sponsor-offer-' + id);
-      var result = MG.signCommercialOffer(state, slotKey, id, proposed ? Number(proposed.value) : null);
+      var packSel = document.getElementById('com-pack-' + id);
+      var result = MG.signCommercialOffer(state, slotKey, id, null, packSel ? packSel.value : 'standar');
       toast(result.msg, !result.ok); if (result.ok) { save(); render(); }
+    } else if (act === 'nego-commercial') {
+      var negoRes = MG.negotiateCommercialOffer(state, el.getAttribute('data-slot') || 'main', id,
+        Number(el.getAttribute('data-pct')) || 10);
+      save(); render(); toast(negoRes.msg, !negoRes.ok);
+    } else if (act === 'reject-commercial') {
+      var rejRes = MG.rejectCommercialOffer(state, el.getAttribute('data-slot') || 'main', id);
+      save(); render(); toast(rejRes.msg, !rejRes.ok);
     } else if (act === 'set-ticket' || act === 'set-tickets') {
       var prices = MG.setTicketPrices(state, {
         liga: parseFloat((document.getElementById('ticket-liga') || {}).value) || state.ticketPrice,
