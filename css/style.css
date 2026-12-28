@@ -1113,3 +1113,7 @@ textarea{font-size:16px;border-radius:var(--ctl-radius)}
   .pitch-player-name{font-size:10.5px}
   .pitch-fit{font-size:10px}
 }
+
+/* V2.9.3 label pemain bintang & wonderkid */
+.badge.star-badge{color:#b45309;border-color:#f59e0b;background:rgba(245,158,11,.14)}
+.badge.wonder-badge{color:#6d28d9;border-color:#8b5cf6;background:rgba(139,92,246,.14)}
