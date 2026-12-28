@@ -359,12 +359,15 @@
         .sort(function (a, b) { return b.rating - a.rating; });
       html += '<div class="card"><div class="flex"><div class="grow"><h3 style="margin:0">' + esc(role.name) + '</h3>' +
         '<p class="small muted">' + esc(role.desc) + '</p></div>' + ratingBadge(st.rating) + '</div>' +
-        '<p class="mt"><b>' + esc(st.name) + '</b>, ' + st.age + ' tahun • gaji ' + MG.fmtRp(st.wage) + '/bulan • kontrak ' + st.contract + ' musim</p>' +
+        '<p class="mt"><b>' + esc(st.name) + '</b>, ' + st.age + ' tahun • reputasi ' + (st.reputation || st.rating) + '/100 • pengalaman ' + (st.experience || 0) + ' tahun<br>Gaji ' + MG.fmtRp(st.wage) + '/bulan • kontrak ' + st.contract + ' musim • ' + esc(st.personality || 'profesional') + '</p>' +
         '<p class="small good">Efek saat ini: ' + esc(effectText[role.key]) + '</p>' +
+        '<details><summary>Lihat skill staff</summary><div class="grid grid2">' +
+        Object.keys(st.skills || {}).slice(0, 8).map(function (k) { return '<div class="small flex"><span class="grow">' + esc(k.replace(/([A-Z])/g, ' $1')) + '</span><b>' + st.skills[k] + '</b></div>'; }).join('') +
+        '</div></details>' +
         '<details><summary>Ganti staff (pesangon 3 bulan gaji: ' + MG.fmtRp(st.wage * 3) + ')</summary>' +
         candidates.map(function (cand) {
           return '<div class="flex" style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="grow"><b>' + esc(cand.name) + '</b> ' + ratingBadge(cand.rating) +
-            '<div class="small muted">' + cand.age + ' tahun • gaji ' + MG.fmtRp(cand.wage) + '/bulan • kontrak ' + cand.contract + ' musim</div></div>' +
+            '<div class="small muted">' + cand.age + ' tahun • reputasi ' + (cand.reputation || cand.rating) + ' • gaji ' + MG.fmtRp(cand.wage) + '/bulan • kontrak ' + cand.contract + ' musim</div></div>' +
             '<button class="btn small" data-act="hire-staff" data-id="' + cand.id + '">Rekrut</button></div>';
         }).join('') + '</details></div>';
     });
