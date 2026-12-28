@@ -80,5 +80,7 @@ jobs:
         run: node tests/v280.js
       - name: Run V2.8.1 tests (klasemen detail, zona berwarna, Kompetisi Lain, Jadwal berkartu)
         run: node tests/v281.js
+      - name: Run V2.8.2 tests (taktik ringkas, ikon tab, tawaran timnas, badge jual, spacing)
+        run: node tests/v282.js
       - name: Check patch whitespace
         run: git diff --check
