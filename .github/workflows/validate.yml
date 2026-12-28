@@ -48,5 +48,7 @@ jobs:
         run: node tests/v23-data.js
       - name: Run V2.4 tests (Liga 4, UI nav, Berita, scouting)
         run: node tests/v24.js
+      - name: Run V2.4.2 tests (font min 16px, storage IndexedDB, kompaksi save)
+        run: node tests/v242.js
       - name: Check patch whitespace
         run: git diff --check
