@@ -1,0 +1,1065 @@
+// national.js — Timnas Indonesia playable (V2.5.3, Fase E).
+//
+// Peran pelatih timnas berjalan BERDAMPINGAN dengan karier klub:
+// tawaran federasi berbasis rating manajer (atau dipilih saat karier
+// baru), pemanggilan skuad 23-26 dari pool pemain Indonesia di database
+// game (termasuk yang bermain di klub luar negeri bila terinstansiasi),
+// FIFA matchday terjadwal di sela kalender klub, dan siklus kompetisi
+// 4 musim yang nyata: Kualifikasi Piala Dunia AFC putaran 2 -> Piala
+// Asia -> Piala AFF + Kualifikasi putaran 3 -> penentuan/playoff.
+// Pertandingan memakai mesin live match yang sama (MG.simMatch +
+// MG.pickXI); pemain lawan adalah skuad generated berlabel (nama
+// kombinasi acak, bukan pemain asli di timnas yang salah).
+//
+// Semua progres tersimpan di state.national dan termigrasi aman:
+// save lama mendapat struktur timnas + jadwal musim berjalan, dan
+// tawaran federasi bisa muncul di karier yang sedang berjalan.
+(function (root) {
+  'use strict';
+  var MG = root.MG = root.MG || {};
+  var clamp = MG.clamp || function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+
+  // Kekuatan/ranking awal timnas Asia (kalibrasi game, bukan data resmi).
+  // strength skala rating tim; points ala poin FIFA sederhana.
+  var TEAMS = [
+    ['IDN', 'Indonesia', 74, 118, 1150, 'ASEAN'],
+    ['JPN', 'Jepang', 84, 15, 1650, 'Asia Timur'],
+    ['KOR', 'Korea Selatan', 82, 23, 1580, 'Asia Timur'],
+    ['IRN', 'Iran', 81, 20, 1610, 'Asia Barat'],
+    ['AUS', 'Australia', 80, 24, 1560, 'Asia Timur'],
+    ['KSA', 'Arab Saudi', 78, 58, 1400, 'Asia Barat'],
+    ['QAT', 'Qatar', 77, 56, 1410, 'Asia Barat'],
+    ['UZB', 'Uzbekistan', 77, 57, 1405, 'Asia Tengah'],
+    ['IRQ', 'Irak', 76, 62, 1370, 'Asia Barat'],
+    ['UAE', 'Uni Emirat Arab', 75, 68, 1340, 'Asia Barat'],
+    ['JOR', 'Yordania', 74, 64, 1360, 'Asia Barat'],
+    ['OMA', 'Oman', 73, 76, 1300, 'Asia Barat'],
+    ['CHN', 'Tiongkok', 73, 90, 1250, 'Asia Timur'],
+    ['SYR', 'Suriah', 72, 92, 1240, 'Asia Barat'],
+    ['BHR', 'Bahrain', 72, 84, 1280, 'Asia Barat'],
+    ['VIE', 'Vietnam', 72, 99, 1210, 'ASEAN'],
+    ['THA', 'Thailand', 71, 101, 1200, 'ASEAN'],
+    ['PRK', 'Korea Utara', 70, 110, 1170, 'Asia Timur'],
+    ['PLE', 'Palestina', 69, 100, 1195, 'Asia Barat'],
+    ['MAS', 'Malaysia', 69, 131, 1110, 'ASEAN'],
+    ['LBN', 'Lebanon', 68, 112, 1160, 'Asia Barat'],
+    ['TJK', 'Tajikistan', 68, 106, 1185, 'Asia Tengah'],
+    ['PHI', 'Filipina', 67, 146, 1060, 'ASEAN'],
+    ['KGZ', 'Kirgizstan', 67, 103, 1190, 'Asia Tengah'],
+    ['IND', 'India', 66, 124, 1130, 'Asia Selatan'],
+    ['KUW', 'Kuwait', 66, 134, 1100, 'Asia Barat'],
+    ['HKG', 'Hong Kong', 64, 147, 1055, 'Asia Timur'],
+    ['TKM', 'Turkmenistan', 65, 141, 1075, 'Asia Tengah'],
+    ['SIN', 'Singapura', 65, 160, 1010, 'ASEAN'],
+    ['MYA', 'Myanmar', 63, 165, 990, 'ASEAN'],
+    ['CAM', 'Kamboja', 62, 180, 940, 'ASEAN'],
+    ['AFG', 'Afganistan', 60, 151, 1040, 'Asia Tengah'],
+    ['LAO', 'Laos', 58, 186, 910, 'ASEAN'],
+    ['YEM', 'Yaman', 58, 158, 1020, 'Asia Barat'],
+    ['BAN', 'Bangladesh', 57, 184, 920, 'Asia Selatan'],
+    ['MDV', 'Maladewa', 56, 164, 995, 'Asia Selatan'],
+    ['BRN', 'Brunei', 55, 183, 925, 'ASEAN'],
+    ['NPL', 'Nepal', 55, 175, 955, 'Asia Selatan'],
+    ['SRI', 'Sri Lanka', 54, 200, 860, 'Asia Selatan'],
+    ['TLS', 'Timor Leste', 52, 197, 875, 'ASEAN']
+  ];
+  MG.NATIONAL_TEAMS = {};
+  TEAMS.forEach(function (t) {
+    MG.NATIONAL_TEAMS[t[0]] = { id: t[0], name: t[1], short: t[0], strength: t[2],
+      rank: t[3], points: t[4], region: t[5] };
+  });
+  MG.nationalTeam = function (id) { return MG.NATIONAL_TEAMS[id] || null; };
+  MG.NATIONAL_COMP_LABEL = {
+    wcq2: 'Kualifikasi Piala Dunia AFC — Putaran 2',
+    wcq3: 'Kualifikasi Piala Dunia AFC — Putaran 3',
+    asian: 'Piala Asia AFC',
+    acq: 'Kualifikasi Piala Asia AFC',
+    aff: 'Piala AFF (ASEAN Championship)',
+    friendly: 'Uji Coba Internasional'
+  };
+  // Jendela internasional per musim (matchday klub saat laga timnas
+  // dimainkan). 8 jendela, tidak menggeser jadwal klub.
+  MG.NATIONAL_WINDOWS = [3, 7, 11, 15, 19, 23, 27, 31];
+  var SQUAD_MIN = 23, SQUAD_MAX = 26;
+
+  function hashSeed(str) {
+    var h = 2166136261;
+    str = String(str || '');
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function nextId(state, prefix) {
+    state.nextId = (state.nextId || 1) + 1;
+    return (prefix || 'nat') + state.nextId;
+  }
+  function news(state, title, body, kind, importance) {
+    if (!MG.addNews) return;
+    MG.addNews(state, { cat: 'timnas', kind: kind || 'info', title: title, body: body,
+      importance: importance || 'rutin', action: { screen: 'timnas', label: 'Buka Menu Timnas' } });
+  }
+  function managerRating(state) {
+    if (MG.ensureManager) MG.ensureManager(state);
+    return state.managerProfile ? state.managerProfile.rating : 55;
+  }
+
+  // ---------- Struktur & migrasi ----------
+  MG.ensureNational = function (state) {
+    if (!state || typeof state !== 'object') return null;
+    if (!state.national || typeof state.national !== 'object') {
+      state.national = {
+        version: 1, coach: false, sinceSeason: null, offer: null,
+        declinedSeason: null, ranking: 118, points: 1150,
+        federationConfidence: 65, pressure: 0, warned: false,
+        target: 'Lolos dari grup Kualifikasi Piala Dunia Putaran 2',
+        tactics: { formation: '4-3-3', pressing: 'sedang', tempo: 'sedang',
+          line: 'sedang', width: 'sedang', mentality: 'seimbang' },
+        squad: [], squadFor: null, declined: [],
+        fixtures: [], results: [], comps: {}, history: [], caps: {},
+        wcqStage3: false, worldCupQualified: false, seasonPlanned: null,
+        offerCheckedSeason: null, lastWindowNews: null
+      };
+    }
+    var nat = state.national;
+    nat.fixtures = nat.fixtures || [];
+    nat.results = nat.results || [];
+    nat.comps = nat.comps || {};
+    nat.history = nat.history || [];
+    nat.caps = nat.caps || {};
+    nat.squad = nat.squad || [];
+    nat.declined = nat.declined || [];
+    if (nat.ranking == null) nat.ranking = 118;
+    if (nat.points == null) nat.points = 1150;
+    if (nat.federationConfidence == null) nat.federationConfidence = 65;
+    if (!nat.tactics) nat.tactics = { formation: '4-3-3', pressing: 'sedang',
+      tempo: 'sedang', line: 'sedang', width: 'sedang', mentality: 'seimbang' };
+    if (nat.seasonPlanned !== state.season) planSeason(state);
+    return nat;
+  };
+
+  function cycleIndex(season) { return ((season - 2026) % 4 + 4) % 4; }
+  MG.nationalCycleLabel = function (season) {
+    return ['Kualifikasi Piala Dunia Putaran 2', 'Piala Asia AFC',
+      'Piala AFF + Kualifikasi Putaran 3', 'Penentuan Kualifikasi Piala Dunia'][cycleIndex(season)];
+  };
+
+  function pickOpponents(rng, poolIds, count, exclude) {
+    var pool = poolIds.filter(function (id) { return id !== 'IDN' && (!exclude || exclude.indexOf(id) < 0); });
+    // Acak deterministik dari rng state.
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(rng.next() * (i + 1)); var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+    }
+    return pool.slice(0, count);
+  }
+  function teamsByStrength(min, max) {
+    return Object.keys(MG.NATIONAL_TEAMS).filter(function (id) {
+      var s = MG.NATIONAL_TEAMS[id].strength;
+      return id !== 'IDN' && s >= min && s <= max;
+    });
+  }
+  function aseanIds() {
+    return Object.keys(MG.NATIONAL_TEAMS).filter(function (id) {
+      return id !== 'IDN' && MG.NATIONAL_TEAMS[id].region === 'ASEAN';
+    });
+  }
+
+  function makeFixture(state, slot, comp, stage, opponentId, home, opts) {
+    opts = opts || {};
+    var opp = MG.nationalTeam(opponentId);
+    return {
+      id: 'nf-' + state.season + '-' + slot + '-' + comp,
+      season: state.season, slot: slot, dueMd: MG.NATIONAL_WINDOWS[slot],
+      comp: comp, stage: stage,
+      label: (MG.NATIONAL_COMP_LABEL[comp] || comp) + ' — ' + stage,
+      homeId: home ? 'IDN' : opponentId, awayId: home ? opponentId : 'IDN',
+      opponentId: opponentId, opponentName: opp ? opp.name : opponentId,
+      neutral: !!opts.neutral, knockout: !!opts.knockout,
+      groupRound: opts.groupRound == null ? null : opts.groupRound,
+      played: false, result: null
+    };
+  }
+  function friendlyFixture(state, rng, slot, used) {
+    var pool = teamsByStrength(58, 76).filter(function (id) { return used.indexOf(id) < 0; });
+    var opp = pickOpponents(rng, pool, 1)[0] || 'MAS';
+    used.push(opp);
+    return makeFixture(state, slot, 'friendly', 'FIFA Matchday', opp, slot % 2 === 0);
+  }
+
+  // Grup: simpan semua laga grup (termasuk antar lawan) agar klasemen
+  // nyata; laga Indonesia menjadi fixture yang dimainkan user/AI pelatih.
+  function setupGroup(state, rng, compKey, opponentIds, legs) {
+    var group = ['IDN'].concat(opponentIds);
+    var rounds = MG.roundRobin ? MG.roundRobin(group, legs) : [];
+    var groupFixtures = [];
+    rounds.forEach(function (round, r) {
+      round.forEach(function (m) {
+        groupFixtures.push({ round: r, homeId: m[0], awayId: m[1], played: false,
+          homeGoals: null, awayGoals: null });
+      });
+    });
+    state.national.comps[compKey] = {
+      comp: compKey, season: state.season, group: group, legs: legs,
+      groupFixtures: groupFixtures, stage: 'Grup', finished: false,
+      qualified: null, champion: null, knockoutResults: []
+    };
+    return rounds;
+  }
+  function groupIndonesiaFixtures(state, compKey, rounds, startSlot) {
+    var out = [];
+    rounds.forEach(function (round, r) {
+      var m = round.find(function (x) { return x[0] === 'IDN' || x[1] === 'IDN'; });
+      if (!m) return;
+      var home = m[0] === 'IDN';
+      // Slot berurutan walau ada ronde bye (grup 5 tim Piala AFF).
+      out.push(makeFixture(state, startSlot + out.length, compKey,
+        'Grup — laga ' + (out.length + 1), home ? m[1] : m[0], home, { groupRound: r }));
+    });
+    return out;
+  }
+
+  function planSeason(state) {
+    var nat = state.national;
+    var rng = MG.rng ? MG.rng(state) : new MG.RNG(state.seed || 1);
+    var cyc = cycleIndex(state.season);
+    var fixtures = [];
+    var used = [];
+    // Fixture musim lalu yang belum dimainkan (save lama di tengah
+    // musim / pelatih baru) dibuang; hasil & progres kompetisi disimpan.
+    nat.fixtures = nat.fixtures.filter(function (f) { return f.played; });
+
+    if (cyc === 0) {
+      // Kualifikasi PD Putaran 2: grup 4 (1 kuat, 1 selevel, 1 lemah),
+      // kandang-tandang 6 laga + 2 uji coba.
+      var strong = pickOpponents(rng, teamsByStrength(76, 84), 1, used)[0];
+      var mid = pickOpponents(rng, teamsByStrength(70, 75), 1, used.concat([strong]))[0];
+      var weak = pickOpponents(rng, teamsByStrength(54, 67), 1, used.concat([strong, mid]))[0];
+      used = used.concat([strong, mid, weak]);
+      var rounds = setupGroup(state, rng, 'wcq2', [strong, mid, weak], 2);
+      fixtures.push(friendlyFixture(state, rng, 0, used));
+      fixtures = fixtures.concat(groupIndonesiaFixtures(state, 'wcq2', rounds, 1));
+      fixtures.push(friendlyFixture(state, rng, 7, used));
+      nat.target = 'Finis 2 besar grup Kualifikasi Piala Dunia Putaran 2';
+    } else if (cyc === 1) {
+      if (nat.ranking > 135) {
+        // Ranking jatuh: harus lewat kualifikasi Piala Asia dulu.
+        var qopps = pickOpponents(rng, teamsByStrength(58, 72), 3, used);
+        used = used.concat(qopps);
+        var qrounds = setupGroup(state, rng, 'acq', qopps, 2);
+        fixtures.push(friendlyFixture(state, rng, 0, used));
+        fixtures = fixtures.concat(groupIndonesiaFixtures(state, 'acq', qrounds, 1));
+        fixtures.push(friendlyFixture(state, rng, 7, used));
+        nat.target = 'Juara grup Kualifikasi Piala Asia (ranking harus pulih)';
+      } else {
+        var elite = pickOpponents(rng, teamsByStrength(78, 84), 1, used)[0];
+        var amid = pickOpponents(rng, teamsByStrength(71, 77), 1, used.concat([elite]))[0];
+        var aweak = pickOpponents(rng, teamsByStrength(62, 70), 1, used.concat([elite, amid]))[0];
+        used = used.concat([elite, amid, aweak]);
+        var arounds = setupGroup(state, rng, 'asian', [elite, amid, aweak], 1);
+        fixtures.push(friendlyFixture(state, rng, 0, used));
+        fixtures = fixtures.concat(groupIndonesiaFixtures(state, 'asian', arounds, 1));
+        // Slot 4-6 dicadangkan knockout; diisi setelah grup selesai
+        // (atau uji coba bila gugur). Slot 7 uji coba penutup.
+        fixtures.push(friendlyFixture(state, rng, 7, used));
+        nat.target = 'Lolos grup Piala Asia (2 besar / peringkat 3 terbaik)';
+      }
+    } else if (cyc === 2) {
+      // Piala AFF: grup 5 ASEAN (4 laga), semifinal, final; lalu
+      // Kualifikasi PD Putaran 3 dimulai (2 dari 5 laga grup).
+      var affOpps = pickOpponents(rng, aseanIds(), 4, used);
+      used = used.concat(affOpps);
+      var frounds = setupGroup(state, rng, 'aff', affOpps, 1);
+      fixtures = fixtures.concat(groupIndonesiaFixtures(state, 'aff', frounds, 0));
+      if (nat.wcqStage3) {
+        var s3 = pickOpponents(rng, teamsByStrength(72, 84), 5, used);
+        used = used.concat(s3);
+        var s3rounds = setupGroup(state, rng, 'wcq3', s3, 1);
+        var s3fixtures = groupIndonesiaFixtures(state, 'wcq3', s3rounds, 6);
+        fixtures = fixtures.concat(s3fixtures.slice(0, 2));
+        nat.comps.wcq3.pendingFixtures = s3fixtures.slice(2).map(function (f, i) {
+          f.season = state.season + 1; f.slot = i; f.dueMd = MG.NATIONAL_WINDOWS[i];
+          f.id = 'nf-' + f.season + '-' + i + '-wcq3';
+          return f;
+        });
+        nat.target = 'Juara Piala AFF dan jaga peluang di Kualifikasi Putaran 3';
+      } else {
+        fixtures.push(friendlyFixture(state, rng, 6, used));
+        fixtures.push(friendlyFixture(state, rng, 7, used));
+        nat.target = 'Juara Piala AFF';
+      }
+    } else {
+      // Penentuan kualifikasi: sisa grup Putaran 3 + playoff bila perlu.
+      var pending = nat.comps.wcq3 && nat.comps.wcq3.pendingFixtures;
+      if (nat.wcqStage3 && pending && pending.length) {
+        fixtures = fixtures.concat(pending);
+        nat.comps.wcq3.pendingFixtures = [];
+        for (var s = 4; s < 8; s++) fixtures.push(friendlyFixture(state, rng, s, used));
+        nat.target = 'Lolos Piala Dunia (2 besar grup Putaran 3 / menang playoff)';
+      } else {
+        for (var s2 = 0; s2 < 8; s2++) fixtures.push(friendlyFixture(state, rng, s2, used));
+        nat.target = 'Naikkan ranking FIFA lewat uji coba internasional';
+      }
+    }
+    fixtures.sort(function (a, b) { return a.slot - b.slot; });
+    nat.fixtures = nat.fixtures.concat(fixtures);
+    nat.seasonPlanned = state.season;
+    nat.squadFor = null;
+    if (MG.saveRng) MG.saveRng(state, rng);
+  }
+
+  // ---------- Tawaran & peran pelatih ----------
+  MG.nationalOfferEligible = function (state) {
+    var rating = managerRating(state);
+    var trophies = state.managerProfile ? state.managerProfile.trophies || 0 : 0;
+    var targetMet = (state.history || []).some(function (h) { return h.targetMet; });
+    if (rating >= 62) return { ok: true, reason: 'rating manajer ' + Math.round(rating) + '/100' };
+    if (rating >= 58 && (trophies > 0 || targetMet))
+      return { ok: true, reason: 'rating ' + Math.round(rating) + ' dan rekam jejak target/trofi di klub' };
+    return { ok: false, reason: 'rating manajer ' + Math.round(rating) + '/100 (federasi mencari minimal 62, atau 58 dengan target/trofi)' };
+  };
+  MG.offerNationalJob = function (state, force) {
+    var nat = MG.ensureNational(state);
+    if (nat.coach || nat.offer) return nat.offer;
+    if (!force && nat.declinedSeason === state.season) return null;
+    var elig = MG.nationalOfferEligible(state);
+    if (!force && !elig.ok) return null;
+    nat.offer = { season: state.season, md: state.matchdayIndex,
+      reason: force ? 'penunjukan langsung federasi' : elig.reason,
+      target: nat.target };
+    news(state, 'Federasi menawarkan kursi pelatih Timnas Indonesia',
+      'PSSI menawarkan posisi pelatih kepala Timnas Indonesia kepada ' + state.manager +
+      ' (' + nat.offer.reason + '). Peran ini berjalan bersamaan dengan karier klub; ' +
+      'target federasi: ' + nat.target + '. Terima atau tolak di menu Timnas.',
+      'offer', 'penting');
+    return nat.offer;
+  };
+  MG.acceptNationalJob = function (state) {
+    var nat = MG.ensureNational(state);
+    if (nat.coach) return { ok: false, msg: 'Anda sudah melatih Timnas Indonesia.' };
+    nat.coach = true;
+    nat.sinceSeason = state.season;
+    nat.offer = null;
+    nat.federationConfidence = Math.max(nat.federationConfidence, 60);
+    news(state, state.manager + ' resmi melatih Timnas Indonesia',
+      'Federasi memperkenalkan ' + state.manager + ' sebagai pelatih kepala Garuda. ' +
+      'Target: ' + nat.target + '. Ranking saat ini ' + nat.ranking + ' dunia (' +
+      Math.round(nat.points) + ' poin).', 'good', 'penting');
+    return { ok: true, msg: 'Resmi! Anda sekarang melatih Timnas Indonesia di samping klub.' };
+  };
+  MG.declineNationalJob = function (state) {
+    var nat = MG.ensureNational(state);
+    nat.offer = null;
+    nat.declinedSeason = state.season;
+    news(state, 'Tawaran timnas ditolak',
+      state.manager + ' menolak tawaran federasi musim ini dan fokus ke klub. ' +
+      'Federasi bisa kembali musim depan bila rating tetap meyakinkan.', 'info');
+    return { ok: true, msg: 'Tawaran timnas ditolak untuk musim ini.' };
+  };
+  MG.resignNational = function (state) {
+    var nat = MG.ensureNational(state);
+    if (!nat.coach) return { ok: false, msg: 'Anda tidak sedang melatih timnas.' };
+    nat.coach = false;
+    nat.sinceSeason = null;
+    nat.squad = [];
+    nat.squadFor = null;
+    news(state, state.manager + ' mundur dari Timnas Indonesia',
+      'Kursi pelatih Garuda kosong. Karier klub Anda tidak terpengaruh; federasi ' +
+      'bisa menawarkan lagi di masa depan.', 'warn', 'penting');
+    return { ok: true, msg: 'Anda mundur dari timnas. Pekerjaan klub tetap aman.' };
+  };
+  function sackNational(state, reason) {
+    var nat = state.national;
+    nat.coach = false;
+    nat.sinceSeason = null;
+    nat.squad = [];
+    nat.squadFor = null;
+    nat.pressure = 0;
+    if (MG.adjustManagerRating)
+      MG.adjustManagerRating(state, -3 * (MG.modeRules ? MG.modeRules(state).ratingSwing : 1),
+        'Dipecat federasi: ' + reason);
+    news(state, 'Federasi memecat pelatih Timnas Indonesia',
+      reason + ' Kepercayaan federasi habis dan ' + state.manager +
+      ' diberhentikan dari timnas. Pekerjaan di klub tidak ikut hilang.', 'bad', 'penting');
+  }
+
+  // ---------- Pool & pemanggilan ----------
+  function isIndonesian(p) { return p && (p.nat === 'IDN' || p.nat === 'ID'); }
+  MG.nationalPool = function (state, filters) {
+    filters = filters || {};
+    var out = [];
+    Object.keys(state.clubs || {}).forEach(function (clubId) {
+      var cd = MG.clubData ? MG.clubData(clubId) : null;
+      (state.clubs[clubId].squad || []).forEach(function (p) {
+        if (!isIndonesian(p)) return;
+        var abroad = cd && cd.country && cd.country !== 'ID';
+        out.push({ player: p, clubId: clubId, clubName: cd ? cd.name : clubId,
+          abroad: !!abroad,
+          label: abroad ? 'bermain di luar negeri' : (p.real ? 'pemain asli (Wikipedia)' : 'pemain generated') });
+      });
+    });
+    // Akademi klub user: prospek Indonesia juga bisa dipanggil.
+    if (state.academy) {
+      ['u19', 'u23'].forEach(function (lvl) {
+        (state.academy[lvl] || []).forEach(function (p) {
+          if (!isIndonesian(p) && !(MG.isIndonesia && MG.isIndonesia(state))) return;
+          if (out.some(function (e) { return e.player.id === p.id; })) return;
+          out.push({ player: p, clubId: state.userClubId,
+            clubName: (MG.clubData(state.userClubId) || {}).name + ' ' + lvl.toUpperCase(),
+            abroad: false, label: 'akademi klub Anda' });
+        });
+      });
+    }
+    (state.freeAgents || []).forEach(function (p) {
+      if (!isIndonesian(p)) return;
+      out.push({ player: p, clubId: null, clubName: 'Bebas transfer', abroad: false,
+        label: 'bebas transfer' });
+    });
+    if (filters.pos) out = out.filter(function (e) {
+      return MG.positionGroup ? MG.positionGroup(e.player.pos) === filters.pos : e.player.pos === filters.pos;
+    });
+    if (filters.maxAge) out = out.filter(function (e) { return e.player.age <= filters.maxAge; });
+    if (filters.minRating) out = out.filter(function (e) { return e.player.rating >= filters.minRating; });
+    if (filters.q) {
+      var q = String(filters.q).toLowerCase();
+      out = out.filter(function (e) {
+        return e.player.name.toLowerCase().indexOf(q) >= 0 ||
+          e.clubName.toLowerCase().indexOf(q) >= 0;
+      });
+    }
+    out.sort(function (a, b) {
+      return (b.player.rating + (b.player.form || 65) * 0.05) -
+        (a.player.rating + (a.player.form || 65) * 0.05);
+    });
+    return out;
+  };
+  function poolEntry(state, playerId) {
+    return MG.nationalPool(state).find(function (e) { return e.player.id === playerId; }) || null;
+  }
+  MG.nationalSquadEntries = function (state) {
+    var nat = MG.ensureNational(state);
+    return nat.squad.map(function (id) { return poolEntry(state, id); }).filter(Boolean);
+  };
+  function squadCounts(entries) {
+    var c = { GK: 0, DF: 0, MF: 0, FW: 0 };
+    entries.forEach(function (e) {
+      var g = MG.positionGroup ? MG.positionGroup(e.player.pos) : e.player.pos;
+      if (c[g] != null) c[g]++;
+    });
+    return c;
+  }
+  MG.nationalSquadValid = function (state) {
+    var entries = MG.nationalSquadEntries(state);
+    var c = squadCounts(entries);
+    var problems = [];
+    if (entries.length < SQUAD_MIN) problems.push('skuad baru ' + entries.length + '/' + SQUAD_MIN + ' pemain');
+    if (entries.length > SQUAD_MAX) problems.push('skuad melebihi ' + SQUAD_MAX + ' pemain');
+    if (c.GK < 2) problems.push('butuh minimal 2 kiper');
+    if (c.DF < 6) problems.push('butuh minimal 6 bek');
+    if (c.MF < 6) problems.push('butuh minimal 6 gelandang');
+    if (c.FW < 3) problems.push('butuh minimal 3 penyerang');
+    var injured = entries.filter(function (e) { return e.player.injury > 0; });
+    if (injured.length) problems.push(injured.length + ' pemain cedera tidak bisa dipanggil');
+    return { ok: !problems.length, problems: problems, counts: c, size: entries.length };
+  };
+  MG.autoPickNationalSquad = function (state) {
+    var nat = MG.ensureNational(state);
+    var pool = MG.nationalPool(state).filter(function (e) { return e.player.injury <= 0; });
+    var want = { GK: 3, DF: 8, MF: 8, FW: 5 };
+    var picked = [], used = {};
+    Object.keys(want).forEach(function (g) {
+      pool.filter(function (e) {
+        return (MG.positionGroup ? MG.positionGroup(e.player.pos) : e.player.pos) === g;
+      }).slice(0, want[g]).forEach(function (e) {
+        if (!used[e.player.id]) { used[e.player.id] = 1; picked.push(e.player.id); }
+      });
+    });
+    // Isi sampai 24 bila ada grup yang kurang.
+    pool.forEach(function (e) {
+      if (picked.length < 24 && !used[e.player.id]) { used[e.player.id] = 1; picked.push(e.player.id); }
+    });
+    nat.squad = picked.slice(0, SQUAD_MAX);
+    var next = MG.nextNationalFixture(state);
+    nat.squadFor = next ? next.id : null;
+    return nat.squad;
+  };
+  MG.toggleNationalCallup = function (state, playerId) {
+    var nat = MG.ensureNational(state);
+    var idx = nat.squad.indexOf(playerId);
+    if (idx >= 0) {
+      nat.squad.splice(idx, 1);
+      var entry = poolEntry(state, playerId);
+      if (entry && entry.clubId === state.userClubId)
+        news(state, entry.player.name + ' dicoret dari skuad Garuda',
+          'Pemain klub Anda tidak masuk daftar panggilan berikutnya.', 'info');
+      return { ok: true, msg: 'Pemain dicoret dari skuad timnas.' };
+    }
+    var e = poolEntry(state, playerId);
+    if (!e) return { ok: false, msg: 'Pemain tidak ada di pool Indonesia.' };
+    if (e.player.injury > 0) return { ok: false, msg: e.player.name + ' sedang cedera dan tidak bisa dipanggil.' };
+    if (nat.squad.length >= SQUAD_MAX) return { ok: false, msg: 'Skuad sudah penuh (' + SQUAD_MAX + '). Coret pemain lain dulu.' };
+    nat.squad.push(playerId);
+    e.player.morale = clamp((e.player.morale || 65) + 4, 5, 99);
+    if (e.clubId === state.userClubId)
+      news(state, e.player.name + ' dipanggil Timnas Indonesia',
+        'Pemain klub Anda masuk skuad Garuda. Moral naik; risiko lelah/cedera ' +
+        'saat kembali dari FIFA matchday tetap ada.', 'good');
+    return { ok: true, msg: e.player.name + ' dipanggil ke skuad Garuda.' };
+  };
+  MG.nextNationalFixture = function (state) {
+    var nat = MG.ensureNational(state);
+    return nat.fixtures.filter(function (f) { return !f.played && f.season === state.season; })
+      .sort(function (a, b) { return a.slot - b.slot; })[0] || null;
+  };
+
+  // ---------- Skuad lawan (generated berlabel) ----------
+  var NAME_POOLS = {
+    JP: [['Haru', 'Sora', 'Ren', 'Kaito', 'Yuto', 'Daiki', 'Sho', 'Taiga', 'Riku', 'Koki'],
+         ['Tanaka', 'Sato', 'Suzuki', 'Takahashi', 'Watanabe', 'Yamamoto', 'Nakamura', 'Kobayashi', 'Ito', 'Kato']],
+    KR: [['Min-jun', 'Seo-jun', 'Ji-ho', 'Hyun-woo', 'Tae-yang', 'Jun-seo', 'Dong-hyun', 'Sang-chul'],
+         ['Kim', 'Lee', 'Park', 'Choi', 'Jung', 'Kang', 'Cho', 'Yoon']],
+    ARAB: [['Omar', 'Yusuf', 'Karim', 'Tariq', 'Bilal', 'Hamza', 'Rami', 'Fadi', 'Nabil', 'Sami'],
+           ['Haddad', 'Aziz', 'Rahman', 'Saleh', 'Nasser', 'Khalil', 'Mansour', 'Habib', 'Farouk', 'Sharif']],
+    ASEAN: [['Arif', 'Danial', 'Krit', 'Anon', 'Minh', 'Tuan', 'Carlo', 'Marco', 'Aung', 'Sok'],
+            ['Rahman', 'Pratama', 'Srisai', 'Chaiyo', 'Nguyen', 'Tran', 'Santos', 'Reyes', 'Win', 'Chan']],
+    DEFAULT: [['Alex', 'Marco', 'Ivan', 'David', 'Samuel', 'Daniel', 'Victor', 'Andre', 'Pavel', 'Emil'],
+              ['Novak', 'Petrov', 'Silva', 'Costa', 'Haddad', 'Kim', 'Tanaka', 'Rahman', 'Santos', 'Ali']]
+  };
+  function opponentSquad(state, rng, team) {
+    var pool = team.id === 'JPN' ? NAME_POOLS.JP : team.id === 'KOR' || team.id === 'PRK'
+      ? NAME_POOLS.KR : team.region === 'ASEAN' ? NAME_POOLS.ASEAN
+      : team.region === 'Asia Barat' ? NAME_POOLS.ARAB : NAME_POOLS.DEFAULT;
+    var plan = ['GK', 'GK', 'DF', 'DF', 'DF', 'DF', 'DF', 'DF', 'MF', 'MF', 'MF',
+      'MF', 'MF', 'MF', 'FW', 'FW', 'FW', 'FW', 'DF', 'MF', 'FW', 'GK', 'DF', 'MF'];
+    var used = {};
+    return plan.map(function (pos, i) {
+      var name = rng.pick(pool[0]) + ' ' + rng.pick(pool[1]);
+      if (used[name]) name += ' ' + (i + 1);
+      used[name] = 1;
+      var role = i < 11 ? 'starter' : 'squad';
+      var p = MG.makePlayer(rng, { id: 'natopp-' + team.id + '-' + state.season + '-' + i,
+        name: name, pos: pos, role: role, strength: team.strength });
+      p.nat = team.id;
+      p.generated = true;
+      p.real = false;
+      return p;
+    });
+  }
+  function pseudoClub(team) {
+    return { id: 'nat-' + team.id, name: team.name, short: team.short,
+      stadium: team.id === 'IDN' ? 'Stadion Utama Gelora Bung Karno' : 'Stadion ' + team.name,
+      island: team.region, strength: team.strength, fan: 8, cap: 60000, rival: '' };
+  }
+
+  // ---------- Ranking & poin ----------
+  function updateRanking(state, opponent, gf, ga, comp) {
+    var nat = state.national;
+    var expected = 1 / (1 + Math.pow(10, (opponent.points - nat.points) / 400));
+    var actual = gf > ga ? 1 : gf === ga ? 0.5 : 0;
+    var weight = comp === 'friendly' ? 10 : comp === 'aff' ? 18 : 25;
+    var delta = weight * (actual - expected) + (gf - ga) * 0.6;
+    nat.points = clamp(Math.round((nat.points + delta) * 10) / 10, 700, 1900);
+    // Ranking diturunkan dari poin terhadap tabel tim Asia + sisa dunia
+    // yang dimodelkan kasar: 1150 poin ~ peringkat 118.
+    nat.ranking = clamp(Math.round(118 - (nat.points - 1150) / 9), 8, 205);
+    return delta;
+  }
+
+  // ---------- Simulasi laga timnas ----------
+  function simGroupOthers(state, rng, compKey, round) {
+    var comp = state.national.comps[compKey];
+    if (!comp) return;
+    comp.groupFixtures.filter(function (g) {
+      return g.round === round && !g.played && g.homeId !== 'IDN' && g.awayId !== 'IDN';
+    }).forEach(function (g) {
+      var h = MG.nationalTeam(g.homeId), a = MG.nationalTeam(g.awayId);
+      var lh = clamp(1.3 * Math.exp((h.strength - a.strength + 2) / 14), 0.2, 3.4);
+      var la = clamp(1.1 * Math.exp((a.strength - h.strength) / 14), 0.15, 3.2);
+      g.homeGoals = poisson(rng, lh);
+      g.awayGoals = poisson(rng, la);
+      g.played = true;
+    });
+  }
+  function poisson(rng, lambda) {
+    var L = Math.exp(-lambda), k = 0, p = 1;
+    do { k++; p *= rng.next(); } while (p > L && k < 9);
+    return k - 1;
+  }
+  MG.nationalGroupTable = function (state, compKey) {
+    var comp = MG.ensureNational(state).comps[compKey];
+    if (!comp) return [];
+    var results = comp.groupFixtures.filter(function (g) { return g.played; })
+      .map(function (g) {
+        return { homeId: g.homeId, awayId: g.awayId,
+          homeGoals: g.homeGoals, awayGoals: g.awayGoals };
+      });
+    return MG.computeTable(comp.group, results);
+  };
+
+  function applyNationalConsequences(state, rng, fixture, res, entries) {
+    var nat = state.national;
+    var isHome = fixture.homeId === 'IDN';
+    var gf = isHome ? res.homeGoals : res.awayGoals;
+    var ga = isHome ? res.awayGoals : res.homeGoals;
+    var won = gf > ga || (res.penaltyWinner === 'nat-IDN');
+    var drew = gf === ga && !res.penaltyWinner;
+    // Caps/gol permanen + efek kembali ke klub (lelah/cedera transparan).
+    var playedIds = (isHome ? res.playedXi.H : res.playedXi.A);
+    var startIds = (isHome ? res.startXi.H : res.startXi.A);
+    entries.forEach(function (e) {
+      var p = e.player;
+      var played = playedIds.indexOf(p.id) >= 0;
+      if (played) {
+        var cap = nat.caps[p.id] || { name: p.name, caps: 0, goals: 0, assists: 0 };
+        cap.name = p.name;
+        cap.caps++;
+        cap.lastSeason = state.season;
+        nat.caps[p.id] = cap;
+        p.natCaps = cap.caps;
+        p.fitness = clamp((p.fitness || 90) - rng.range(7, 14), 5, 100);
+        p.morale = clamp((p.morale || 65) + (won ? 5 : drew ? 1 : -3), 5, 99);
+        p.form = clamp((p.form || 65) + (won ? 3 : drew ? 0 : -2), 5, 99);
+      } else {
+        p.fitness = clamp((p.fitness || 90) - rng.range(2, 5), 5, 100);
+        p.morale = clamp((p.morale || 65) + 2, 5, 99);
+      }
+    });
+    res.scorers.filter(function (s) { return s.clubId === 'nat-IDN'; }).forEach(function (s) {
+      if (nat.caps[s.playerId]) { nat.caps[s.playerId].goals++; }
+      var e = entries.find(function (x) { return x.player.id === s.playerId; });
+      if (e) e.player.natGoals = (e.player.natGoals || 0) + 1;
+    });
+    (res.assists || []).filter(function (a) { return a.clubId === 'nat-IDN'; }).forEach(function (a) {
+      if (nat.caps[a.playerId]) nat.caps[a.playerId].assists++;
+    });
+    res.injuries.filter(function (i) { return i.clubId === 'nat-IDN'; }).forEach(function (i) {
+      var e = entries.find(function (x) { return x.player.id === i.playerId; });
+      if (e) {
+        e.player.injury = Math.max(e.player.injury || 0, i.weeks);
+        news(state, e.player.name + ' cedera saat membela Garuda',
+          'Ia kembali ke ' + e.clubName + ' dengan cedera ±' + i.weeks +
+          ' pekan. Risiko FIFA matchday yang harus diterima klub.', 'warn');
+      }
+    });
+    // Pemain klub user berkewarganegaraan asing: dipanggil timnasnya
+    // masing-masing, kembali sedikit lelah (diberitakan ringkas).
+    var foreign = (state.clubs[state.userClubId] || { squad: [] }).squad
+      .filter(function (p) { return !isIndonesian(p) && p.injury <= 0 && p.rating >= 72; });
+    if (foreign.length) {
+      var names = foreign.slice(0, 4).map(function (p) {
+        p.fitness = clamp((p.fitness || 90) - rng.range(4, 9), 5, 100);
+        return p.name + ' (' + (p.nat || '-') + ')';
+      });
+      news(state, 'Pemain asing klub Anda kembali dari timnas',
+        names.join(', ') + ' membela negara masing-masing di FIFA matchday dan ' +
+        'kembali dengan kebugaran sedikit menurun.', 'info');
+    }
+    return { gf: gf, ga: ga, won: won, drew: drew, startIds: startIds };
+  }
+
+  function progressCompetition(state, rng, fixture, outcome) {
+    var nat = state.national;
+    var comp = nat.comps[fixture.comp];
+    var usedSlots = nat.fixtures.filter(function (f) {
+      return f.season === state.season;
+    }).map(function (f) { return f.slot; });
+    function addFixture(slot, compKey, stage, opponentId, home, opts) {
+      if (slot > 7 || usedSlots.indexOf(slot) >= 0) return null;
+      var f = makeFixture(state, slot, compKey, stage, opponentId, home, opts);
+      nat.fixtures.push(f);
+      usedSlots.push(slot);
+      return f;
+    }
+    function fillFriendlies(fromSlot) {
+      var used = nat.fixtures.filter(function (f) { return f.season === state.season; })
+        .map(function (f) { return f.opponentId; });
+      for (var s = fromSlot; s < 8; s++) {
+        if (usedSlots.indexOf(s) < 0) {
+          var f = friendlyFixture(state, rng, s, used);
+          nat.fixtures.push(f);
+          usedSlots.push(s);
+        }
+      }
+    }
+    function finishComp(compKey, summary, qualified, champion) {
+      var c = nat.comps[compKey];
+      if (c) { c.finished = true; c.qualified = qualified; c.champion = champion || null; c.stage = 'Selesai'; }
+      nat.history.unshift({ season: state.season, comp: compKey, summary: summary });
+      nat.history = nat.history.slice(0, 30);
+    }
+
+    if (fixture.groupRound != null && comp) {
+      // Grup selesai bila semua laga grup Indonesia sudah dimainkan
+      // (grup 5 tim punya ronde bye, jadi bukan soal nomor ronde).
+      // Kecuali wcq3 yang berlanjut musim depan.
+      if (fixture.comp === 'wcq3' && cycleIndex(state.season) === 2) return;
+      var remaining = nat.fixtures.some(function (f) {
+        return f.comp === fixture.comp && f.groupRound != null && !f.played;
+      });
+      if (remaining) return;
+      // Simulasikan sisa laga antar lawan agar klasemen final lengkap.
+      var totalRounds = Math.max.apply(null, comp.groupFixtures.map(function (g) { return g.round; })) + 1;
+      for (var gr = 0; gr < totalRounds; gr++) simGroupOthers(state, rng, fixture.comp, gr);
+      var table = MG.nationalGroupTable(state, fixture.comp);
+      var pos = table.findIndex(function (t) { return t.id === 'IDN'; }) + 1;
+      if (fixture.comp === 'wcq2') {
+        var qualified = pos <= 2;
+        nat.wcqStage3 = qualified;
+        finishComp('wcq2', 'Finis peringkat ' + pos + ' grup Putaran 2' +
+          (qualified ? ' — lolos ke Putaran 3.' : ' — gagal lolos.'), qualified);
+        nat.federationConfidence = clamp(nat.federationConfidence + (qualified ? 18 : -22), 0, 100);
+        news(state, qualified ? 'Garuda lolos ke Putaran 3 Kualifikasi Piala Dunia!'
+          : 'Garuda tersingkir di Putaran 2 Kualifikasi Piala Dunia',
+          'Indonesia finis peringkat ' + pos + ' grup. ' + (qualified
+            ? 'Putaran 3 dimainkan bersama Piala AFF dua musim lagi; target federasi tercapai.'
+            : 'Target federasi gagal; tekanan ke pelatih timnas meningkat.'),
+          qualified ? 'good' : 'bad', 'penting');
+        if (!qualified) nat.pressure += 2;
+      } else if (fixture.comp === 'acq') {
+        var acqOk = pos === 1;
+        finishComp('acq', 'Finis peringkat ' + pos + ' grup Kualifikasi Piala Asia.', acqOk);
+        nat.federationConfidence = clamp(nat.federationConfidence + (acqOk ? 12 : -18), 0, 100);
+        news(state, acqOk ? 'Garuda lolos Piala Asia berikutnya' : 'Garuda gagal lolos Piala Asia',
+          'Indonesia finis peringkat ' + pos + ' grup kualifikasi.', acqOk ? 'good' : 'bad', 'penting');
+        if (!acqOk) nat.pressure += 2;
+      } else if (fixture.comp === 'asian') {
+        var asianOk = pos <= 2 || (pos === 3 && table[2].pts >= 3);
+        comp.stage = asianOk ? 'Perempat Final' : 'Gugur di grup';
+        if (asianOk) {
+          var qfOpp = pickOpponents(rng, teamsByStrength(72, 84), 1,
+            comp.group)[0] || 'KOR';
+          addFixture(4, 'asian', 'Perempat Final', qfOpp, false,
+            { neutral: true, knockout: true });
+          news(state, 'Garuda lolos grup Piala Asia!',
+            'Finis peringkat ' + pos + ' grup; perempat final melawan ' +
+            MG.nationalTeam(qfOpp).name + '.', 'good', 'penting');
+          nat.federationConfidence = clamp(nat.federationConfidence + 12, 0, 100);
+        } else {
+          finishComp('asian', 'Gugur di grup Piala Asia (peringkat ' + pos + ').', false);
+          fillFriendlies(4);
+          nat.federationConfidence = clamp(nat.federationConfidence - 16, 0, 100);
+          nat.pressure += 2;
+          news(state, 'Garuda gugur di grup Piala Asia',
+            'Finis peringkat ' + pos + ' grup; target federasi gagal.', 'bad', 'penting');
+        }
+      } else if (fixture.comp === 'aff') {
+        var affOk = pos <= 2;
+        comp.stage = affOk ? 'Semifinal' : 'Gugur di grup';
+        if (affOk) {
+          var sfOpp = pickOpponents(rng, aseanIds(), 1, comp.group)[0] || 'THA';
+          addFixture(4, 'aff', 'Semifinal', sfOpp, true, { knockout: true });
+          news(state, 'Garuda ke semifinal Piala AFF!',
+            'Finis peringkat ' + pos + ' grup; semifinal melawan ' +
+            MG.nationalTeam(sfOpp).name + '.', 'good', 'penting');
+        } else {
+          finishComp('aff', 'Gugur di grup Piala AFF (peringkat ' + pos + ').', false);
+          fillFriendlies(4);
+          nat.federationConfidence = clamp(nat.federationConfidence - 18, 0, 100);
+          nat.pressure += 2;
+          news(state, 'Garuda gugur di grup Piala AFF',
+            'Hasil memalukan di Asia Tenggara; federasi menekan pelatih.', 'bad', 'penting');
+        }
+      } else if (fixture.comp === 'wcq3') {
+        if (pos <= 2) {
+          nat.worldCupQualified = true;
+          finishComp('wcq3', 'Finis peringkat ' + pos + ' grup Putaran 3 — LOLOS PIALA DUNIA!', true);
+          nat.federationConfidence = 100;
+          if (MG.adjustManagerRating) MG.adjustManagerRating(state, 6, 'Membawa Indonesia lolos Piala Dunia');
+          news(state, 'INDONESIA LOLOS PIALA DUNIA!',
+            'Garuda finis peringkat ' + pos + ' grup Putaran 3. Sejarah tercipta; ' +
+            'seluruh negeri berpesta dan nama ' + state.manager + ' abadi.', 'good', 'penting');
+          fillFriendlies(3);
+        } else if (pos <= 4) {
+          var poOpp = pickOpponents(rng, teamsByStrength(72, 82), 1, comp.group)[0] || 'IRQ';
+          addFixture(3, 'wcq3', 'Playoff antarkonfederasi', poOpp, false,
+            { neutral: true, knockout: true });
+          news(state, 'Garuda ke playoff Piala Dunia',
+            'Finis peringkat ' + pos + ' grup Putaran 3; satu laga playoff melawan ' +
+            MG.nationalTeam(poOpp).name + ' menentukan tiket Piala Dunia.', 'warn', 'penting');
+        } else {
+          finishComp('wcq3', 'Finis peringkat ' + pos + ' grup Putaran 3 — gagal lolos Piala Dunia.', false);
+          nat.federationConfidence = clamp(nat.federationConfidence - 20, 0, 100);
+          nat.pressure += 2;
+          news(state, 'Mimpi Piala Dunia pupus di Putaran 3',
+            'Indonesia finis peringkat ' + pos + ' grup; federasi mengevaluasi pelatih.', 'bad', 'penting');
+          fillFriendlies(3);
+        }
+      }
+      return;
+    }
+
+    if (fixture.knockout) {
+      var won = outcome.won;
+      if (fixture.comp === 'asian') {
+        if (fixture.stage === 'Perempat Final' && won) {
+          var sf = pickOpponents(rng, teamsByStrength(76, 84), 1, [])[0] || 'JPN';
+          addFixture(5, 'asian', 'Semifinal', sf, false, { neutral: true, knockout: true });
+          news(state, 'Garuda ke semifinal Piala Asia!', 'Lawan berikutnya: ' +
+            MG.nationalTeam(sf).name + '.', 'good', 'penting');
+        } else if (fixture.stage === 'Semifinal' && won) {
+          var fin = pickOpponents(rng, teamsByStrength(78, 84), 1, [])[0] || 'KOR';
+          addFixture(6, 'asian', 'Final', fin, false, { neutral: true, knockout: true });
+          news(state, 'GARUDA KE FINAL PIALA ASIA!', 'Final melawan ' +
+            MG.nationalTeam(fin).name + '.', 'good', 'penting');
+        } else if (fixture.stage === 'Final') {
+          finishComp('asian', won ? 'JUARA PIALA ASIA!' : 'Runner-up Piala Asia.', true, won ? 'IDN' : fixture.opponentId);
+          nat.federationConfidence = clamp(nat.federationConfidence + (won ? 35 : 20), 0, 100);
+          if (MG.adjustManagerRating) MG.adjustManagerRating(state, won ? 6 : 3,
+            won ? 'Juara Piala Asia bersama Indonesia' : 'Final Piala Asia bersama Indonesia');
+          news(state, won ? 'INDONESIA JUARA PIALA ASIA!' : 'Garuda runner-up Piala Asia',
+            won ? 'Sejarah! Garuda mengangkat trofi Asia.' : 'Kalah di final, tetap pencapaian besar.',
+            won ? 'good' : 'warn', 'penting');
+        } else {
+          finishComp('asian', 'Gugur di ' + fixture.stage + ' Piala Asia.', true);
+          fillFriendlies(fixture.slot + 1);
+          news(state, 'Langkah Garuda terhenti di ' + fixture.stage + ' Piala Asia',
+            'Target lolos grup tercapai; federasi tetap puas.', 'info', 'penting');
+        }
+      } else if (fixture.comp === 'aff') {
+        if (fixture.stage === 'Semifinal' && won) {
+          var affFin = pickOpponents(rng, aseanIds(), 1, [fixture.opponentId])[0] || 'VIE';
+          addFixture(5, 'aff', 'Final', affFin, true, { knockout: true });
+          news(state, 'Garuda ke final Piala AFF!', 'Final melawan ' +
+            MG.nationalTeam(affFin).name + '.', 'good', 'penting');
+        } else if (fixture.stage === 'Final') {
+          finishComp('aff', won ? 'JUARA PIALA AFF!' : 'Runner-up Piala AFF.', true, won ? 'IDN' : fixture.opponentId);
+          nat.federationConfidence = clamp(nat.federationConfidence + (won ? 25 : -8), 0, 100);
+          if (MG.adjustManagerRating) MG.adjustManagerRating(state, won ? 4 : 0.5,
+            won ? 'Juara Piala AFF bersama Indonesia' : 'Final Piala AFF bersama Indonesia');
+          if (!won) nat.pressure += 1;
+          news(state, won ? 'INDONESIA JUARA PIALA AFF!' : 'Garuda kalah di final Piala AFF',
+            won ? 'Trofi Asia Tenggara pulang ke Jakarta.' : 'Target juara gagal di langkah terakhir.',
+            won ? 'good' : 'bad', 'penting');
+        } else {
+          finishComp('aff', 'Gugur di semifinal Piala AFF.', false);
+          fillFriendlies(5);
+          nat.federationConfidence = clamp(nat.federationConfidence - 14, 0, 100);
+          nat.pressure += 2;
+          news(state, 'Garuda gugur di semifinal Piala AFF',
+            'Target juara gagal; tekanan federasi naik.', 'bad', 'penting');
+        }
+      } else if (fixture.comp === 'wcq3' && fixture.stage.indexOf('Playoff') >= 0) {
+        nat.worldCupQualified = won;
+        finishComp('wcq3', won ? 'Menang playoff — LOLOS PIALA DUNIA!' : 'Kalah playoff Piala Dunia.', won);
+        nat.federationConfidence = clamp(nat.federationConfidence + (won ? 40 : -18), 0, 100);
+        if (MG.adjustManagerRating) MG.adjustManagerRating(state, won ? 6 : -1,
+          won ? 'Membawa Indonesia lolos Piala Dunia via playoff' : 'Kalah playoff Piala Dunia');
+        if (!won) nat.pressure += 2;
+        news(state, won ? 'INDONESIA LOLOS PIALA DUNIA LEWAT PLAYOFF!' : 'Garuda kalah di playoff Piala Dunia',
+          won ? 'Sejarah tercipta di laga penentuan.' : 'Satu langkah lagi menuju Piala Dunia gagal diraih.',
+          won ? 'good' : 'bad', 'penting');
+        fillFriendlies(4);
+      }
+    }
+  }
+
+  // Mainkan satu fixture timnas. Mengembalikan laporan {match,res,label}
+  // yang kompatibel dengan live match UI, atau null bila tidak ada.
+  MG.playNationalFixture = function (state, fixtureId) {
+    var nat = MG.ensureNational(state);
+    var fixture = fixtureId
+      ? nat.fixtures.find(function (f) { return f.id === fixtureId && !f.played; })
+      : MG.nextNationalFixture(state);
+    if (!fixture) return null;
+    var rng = MG.rng(state);
+
+    // Skuad: pakai pilihan user bila valid; bila belum dipilih, pelatih
+    // (user bila menjabat, AI federasi bila tidak) memakai auto-pick.
+    var valid = MG.nationalSquadValid(state);
+    if (!valid.ok) {
+      MG.autoPickNationalSquad(state);
+      if (nat.coach) news(state, 'Skuad Garuda dipilih otomatis',
+        'Daftar panggilan belum valid (' + valid.problems.join(', ') +
+        '), jadi staf memilih skuad terbaik yang tersedia untuk laga ini. ' +
+        'Atur sendiri di menu Timnas sebelum jendela berikutnya.', 'warn');
+    }
+    // Penolakan panggilan yang wajar: moral sangat rendah / baru cedera.
+    var entries = MG.nationalSquadEntries(state);
+    var declinedNow = [];
+    entries = entries.filter(function (e) {
+      var refuse = e.player.injury > 0 ||
+        ((e.player.morale || 65) < 30 && rng.chance(0.6));
+      if (refuse) declinedNow.push(e);
+      return !refuse;
+    });
+    declinedNow.forEach(function (e) {
+      nat.declined.unshift({ playerId: e.player.id, name: e.player.name,
+        season: state.season,
+        reason: e.player.injury > 0 ? 'cedera' : 'moral rendah / alasan pribadi' });
+      news(state, e.player.name + ' menolak panggilan Garuda',
+        'Alasan: ' + (e.player.injury > 0 ? 'sedang cedera.' : 'moral rendah dan meminta istirahat.') +
+        ' Ia dicoret dari skuad laga ini.', 'warn');
+    });
+    nat.declined = nat.declined.slice(0, 20);
+    if (entries.length < 16) { // darurat: tambal dari pool
+      var extra = MG.nationalPool(state).filter(function (e) {
+        return e.player.injury <= 0 &&
+          !entries.some(function (x) { return x.player.id === e.player.id; });
+      });
+      while (entries.length < 23 && extra.length) entries.push(extra.shift());
+    }
+    nat.squad = entries.map(function (e) { return e.player.id; });
+    nat.squadFor = fixture.id;
+    // Moral naik karena dipanggil.
+    entries.forEach(function (e) {
+      e.player.morale = clamp((e.player.morale || 65) + 2, 5, 99);
+    });
+
+    var oppTeam = MG.nationalTeam(fixture.opponentId);
+    var idnTeam = MG.nationalTeam('IDN');
+    var idnSquad = entries.map(function (e) { return e.player; });
+    var oppSquad = opponentSquad(state, rng, oppTeam);
+    var tactics = nat.coach ? nat.tactics
+      : { formation: '4-2-3-1', pressing: 'sedang', tempo: 'sedang', line: 'sedang',
+          width: 'sedang', mentality: 'seimbang' };
+    if (!MG.FORMATIONS[tactics.formation]) tactics.formation = '4-3-3';
+    var idnPicked = MG.pickXI(idnSquad, tactics.formation);
+    var oppPicked = MG.pickXI(oppSquad, rng.pick(['4-3-3', '4-2-3-1', '3-5-2', '4-4-2']));
+    var managerBonus = nat.coach ? clamp((managerRating(state) - 60) * 0.03, -0.6, 1.2) : 0;
+    var idnSide = { club: pseudoClub(idnTeam), squad: idnSquad, tactics: tactics,
+      xi: idnPicked.xi, bench: idnPicked.bench, bonusAtt: managerBonus,
+      bonusDef: managerBonus * 0.8, injuryRisk: 1, travelFatigue: 0, setPiece: null };
+    var oppSide = { club: pseudoClub(oppTeam), squad: oppSquad,
+      tactics: { formation: '4-3-3', pressing: 'sedang', tempo: 'sedang', line: 'sedang',
+        width: 'sedang', mentality: 'seimbang' },
+      xi: oppPicked.xi, bench: oppPicked.bench, bonusAtt: 0, bonusDef: 0,
+      injuryRisk: 1, travelFatigue: fixture.neutral ? 0.02 : 0, setPiece: null };
+    var home = fixture.homeId === 'IDN' ? idnSide : oppSide;
+    var away = fixture.homeId === 'IDN' ? oppSide : idnSide;
+    var res = MG.simMatch(rng, home, away, { detail: true, neutral: fixture.neutral });
+    if (fixture.knockout && res.homeGoals === res.awayGoals) {
+      var idnWin = rng.chance(0.5 + (idnTeam.strength - oppTeam.strength) / 120);
+      var homeWin = fixture.homeId === 'IDN' ? idnWin : !idnWin;
+      res.penalties = homeWin ? '5-4' : '4-5';
+      res.penaltyWinner = homeWin ? res.homeId : res.awayId;
+      res.events.push({ minute: 90, type: 'pens', side: homeWin ? 'H' : 'A',
+        text: 'Skor imbang, adu penalti dimenangkan ' +
+          (homeWin ? home.club.name : away.club.name) + ' ' + res.penalties + '.' });
+    }
+    fixture.played = true;
+    fixture.result = { homeGoals: res.homeGoals, awayGoals: res.awayGoals,
+      penalties: res.penalties || null };
+    // Catat ke klasemen grup.
+    if (fixture.groupRound != null && nat.comps[fixture.comp]) {
+      var gf = nat.comps[fixture.comp].groupFixtures.find(function (g) {
+        return g.round === fixture.groupRound &&
+          ((g.homeId === fixture.homeId && g.awayId === fixture.awayId));
+      });
+      if (gf) {
+        gf.played = true;
+        gf.homeGoals = res.homeGoals;
+        gf.awayGoals = res.awayGoals;
+      }
+      simGroupOthers(state, rng, fixture.comp, fixture.groupRound);
+    }
+    var outcome = applyNationalConsequences(state, rng, fixture, res, entries);
+    var pointsDelta = updateRanking(state, oppTeam, outcome.gf, outcome.ga, fixture.comp);
+    var summary = {
+      id: fixture.id, season: state.season, comp: fixture.comp, stage: fixture.stage,
+      label: fixture.label, homeId: fixture.homeId, awayId: fixture.awayId,
+      opponentId: fixture.opponentId, opponentName: fixture.opponentName,
+      homeGoals: res.homeGoals, awayGoals: res.awayGoals,
+      penalties: res.penalties || null,
+      scorers: res.scorers.filter(function (s) { return s.clubId === 'nat-IDN'; })
+        .map(function (s) { return s.name + ' ' + s.minute + "'"; }),
+      rankingAfter: nat.ranking, pointsDelta: Math.round(pointsDelta * 10) / 10
+    };
+    nat.results.unshift(summary);
+    nat.results = nat.results.slice(0, 60);
+
+    // Kepercayaan federasi + rating manajer (hanya bila user pelatih).
+    if (nat.coach) {
+      var expectedWin = idnTeam.strength >= oppTeam.strength - 2;
+      var confDelta = outcome.won ? (expectedWin ? 3 : 7)
+        : outcome.drew ? (expectedWin ? -2 : 2) : (expectedWin ? -7 : -3);
+      if (fixture.comp !== 'friendly') confDelta *= 1.5;
+      nat.federationConfidence = clamp(nat.federationConfidence + confDelta, 0, 100);
+      if (MG.adjustManagerRating) {
+        var expected = 1 / (1 + Math.pow(10, (oppTeam.strength - idnTeam.strength) / 12));
+        var actual = outcome.won ? 1 : outcome.drew ? 0.5 : 0;
+        MG.adjustManagerRating(state,
+          (actual - expected) * (fixture.comp === 'friendly' ? 0.5 : 0.9),
+          (outcome.won ? 'Menang' : outcome.drew ? 'Imbang' : 'Kalah') + ' ' +
+          outcome.gf + '-' + outcome.ga + ' bersama Timnas Indonesia vs ' + oppTeam.name);
+      }
+      if (!outcome.won && !outcome.drew && expectedWin) nat.pressure += 1;
+      else if (outcome.won) nat.pressure = Math.max(0, nat.pressure - 1);
+    }
+    var big = fixture.comp !== 'friendly' || outcome.won && oppTeam.strength >= 76 ||
+      (!outcome.won && !outcome.drew && oppTeam.strength <= 68);
+    news(state,
+      'Garuda ' + outcome.gf + '-' + outcome.ga + ' ' + oppTeam.name +
+        (res.penalties ? ' (penalti ' + res.penalties + ')' : ''),
+      fixture.label + '. ' + (summary.scorers.length
+        ? 'Gol Indonesia: ' + summary.scorers.join(', ') + '. ' : '') +
+      'Ranking FIFA kini ' + nat.ranking + ' (' + Math.round(nat.points) + ' poin, ' +
+      (pointsDelta >= 0 ? '+' : '') + summary.pointsDelta + ').' +
+      (nat.coach ? ' Kepercayaan federasi ' + Math.round(nat.federationConfidence) + '%.' : ''),
+      outcome.won ? 'good' : outcome.drew ? 'info' : 'warn',
+      big ? 'penting' : 'rutin');
+
+    progressCompetition(state, rng, fixture, outcome);
+
+    // Pemecatan federasi: tekanan berkelanjutan, bukan satu hasil buruk.
+    if (nat.coach && state.gameMode !== 'sandbox' &&
+        ((nat.federationConfidence <= 12 && nat.pressure >= 3) || nat.pressure >= 6)) {
+      sackNational(state, 'Target federasi berulang kali gagal dan kepercayaan federasi ' +
+        'tinggal ' + Math.round(nat.federationConfidence) + '%.');
+    } else if (nat.coach && nat.federationConfidence < 30 && !nat.warned) {
+      nat.warned = true;
+      news(state, 'Federasi memberi peringatan ke pelatih Garuda',
+        'Kepercayaan federasi ' + Math.round(nat.federationConfidence) +
+        '%. Hasil berikutnya menentukan masa depan Anda di timnas.', 'warn', 'penting');
+    }
+    if (nat.federationConfidence >= 45) nat.warned = false;
+
+    nat.squadFor = null;
+    if (MG.saveRng) MG.saveRng(state, rng);
+    return {
+      match: { homeId: res.homeId, awayId: res.awayId, knockout: fixture.knockout },
+      res: res, label: fixture.label, date: null, national: true,
+      homeName: home.club.name, awayName: away.club.name,
+      homeShort: home.club.short, awayShort: away.club.short,
+      homeSquad: home.squad, awaySquad: away.squad,
+      fixture: fixture, summary: summary
+    };
+  };
+
+  // Tick mingguan dari weeklyProcess: mainkan fixture yang jatuh tempo,
+  // tawarkan kursi timnas bila layak, ingatkan jendela berikutnya.
+  MG.nationalWeeklyTick = function (state, rng) {
+    var nat = MG.ensureNational(state);
+    if (state.seasonOver) return;
+    var due = nat.fixtures.filter(function (f) {
+      return !f.played && f.season === state.season && state.matchdayIndex >= f.dueMd;
+    }).sort(function (a, b) { return a.slot - b.slot; });
+    due.forEach(function (f) { MG.playNationalFixture(state, f.id); });
+    // Tawaran federasi: sekali per musim dievaluasi (paruh awal musim),
+    // atau langsung bila rating melonjak melewati ambang.
+    if (!nat.coach && !nat.offer && nat.declinedSeason !== state.season &&
+        nat.offerCheckedSeason !== state.season &&
+        (state.matchdayIndex >= 10 || managerRating(state) >= 68)) {
+      nat.offerCheckedSeason = state.season;
+      MG.offerNationalJob(state, false);
+    }
+    var next = MG.nextNationalFixture(state);
+    if (nat.coach && next && next.dueMd - state.matchdayIndex === 2 &&
+        nat.lastWindowNews !== next.id) {
+      nat.lastWindowNews = next.id;
+      news(state, 'FIFA matchday dekat: Garuda vs ' + next.opponentName,
+        next.label + ' dimainkan setelah matchday klub ' + next.dueMd +
+        '. Pastikan skuad panggilan 23-26 pemain sudah dipilih di menu Timnas.',
+        'info', 'penting');
+    }
+  };
+  MG.nationalNextSeason = function (state) {
+    var nat = MG.ensureNational(state);
+    // planSeason dipanggil ensureNational karena seasonPlanned berubah;
+    // di sini cukup reset penanda musiman.
+    nat.offerCheckedSeason = null;
+    nat.warned = false;
+    if (cycleIndex(state.season) === 0) {
+      nat.wcqStage3 = false;
+      nat.worldCupQualified = false;
+    }
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = MG;
+})(typeof window !== 'undefined' ? window : globalThis);

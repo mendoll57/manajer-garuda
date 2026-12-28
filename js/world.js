@@ -463,6 +463,14 @@
     // V2.5.0: akademi U19/U23 disemai dari pemain muda existing +
     // intake awal; tidak ada pemain yang hilang (lihat academy.js).
     if (MG.ensureAcademy) MG.ensureAcademy(data);
+    // V2.5.3: timnas Indonesia — save lama mendapat struktur + jadwal
+    // siklus musim berjalan; tawaran federasi bisa muncul di karier
+    // berjalan bila rating manajer memenuhi syarat.
+    if (MG.ensureNational) {
+      var hadNational = !!data.national;
+      MG.ensureNational(data);
+      if (!hadNational && MG.offerNationalJob) MG.offerNationalJob(data, false);
+    }
     if (MG.crud && MG.crud.applyClubOverrides) MG.crud.applyClubOverrides(data);
     return data;
   };

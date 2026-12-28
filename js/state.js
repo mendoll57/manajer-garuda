@@ -248,7 +248,7 @@
       facilityQueue: [], sponsor: null, sponsorOffers: [], apparel: null, board: null,
       financeLog: [], transferLog: [], seasonOver: false, sacked: false, jobOffer: null,
       youthMinutes: 0, lastReport: null, transferWindowNote: '',
-      matchMode: 'key', liveSpeed: 1, setPieceTakers: null, economyV242: true, commercial: null, academy: null,
+      matchMode: 'key', liveSpeed: 1, setPieceTakers: null, economyV242: true, commercial: null, academy: null, national: null,
       worldLeagues: [], scouting: [], aiManagers: {}, clubOverrides: {}
     };
     var nextId = nextIdFactory(state);
@@ -329,6 +329,13 @@
     if (MG.ensureCommercial) MG.ensureCommercial(state);
     if (MG.ensureAcademy) MG.ensureAcademy(state);
     if (MG.ensureTransferState) MG.ensureTransferState(state);
+    // Timnas Indonesia (V2.5.3): struktur + jadwal siklus selalu ada;
+    // kursi pelatih hanya bila dipilih saat karier baru (opts.nationalTeam)
+    // atau lewat tawaran federasi berbasis rating di dalam game.
+    if (MG.ensureNational) {
+      MG.ensureNational(state);
+      if (opts.nationalTeam && MG.acceptNationalJob) MG.acceptNationalJob(state);
+    }
     state.sponsorOffers = MG.createSponsorOffers ? MG.createSponsorOffers(state, rng) : [];
     MG.addNews(state, 'Selamat datang di ' + club.name + ', ' + state.manager + '! Target dewan musim ini: finis peringkat ' + state.board.targetPos + ' atau lebih baik, jaga gaji di bawah ' + MG.fmtRp(state.board.wageBudget) + '/bulan, dan beri ' + state.board.youthTarget + ' menit untuk pemain U-21.');
     MG.addNews(state, 'Belum ada sponsor utama. Direktur Komersial akan mencari penawaran; manajer dapat menegosiasikan kontrak melalui menu Komersial. Hak siar liga cair bertahap.');
@@ -346,7 +353,7 @@
 
   // ---- Berita v2 (V2.4): kategori, headline+body, logo klub, unread ----
   MG.NEWS_CATS = { hasil:'Hasil', transfer:'Transfer', dewan:'Dewan', media:'Media',
-    dunia:'Dunia', story:'Story', klub:'Klub', scout:'Scout', akademi:'Akademi' };
+    dunia:'Dunia', story:'Story', klub:'Klub', scout:'Scout', akademi:'Akademi', timnas:'Timnas' };
   function newsCatGuess(text, kind) {
     var t = String(text || '').toLowerCase();
     if (kind === 'offer' || /tawaran kerja|pindah dari|resmi menjadi manajer/.test(t)) return 'transfer';
@@ -356,6 +363,7 @@
     if (/transfer|deal!|dipinjam|dijual|menawar|rumor|kontrak .* habis dan ia pergi/.test(t)) return 'transfer';
     if (/juara|derby|musim .* selesai|promosi|degradasi|penghargaan|kontinental/.test(t)) return 'hasil';
     if (/kabar |koefisien|pemimpin|dunia|pemilik baru|kesulitan finansial|berpisah dengan|pelatih baru/.test(t)) return 'dunia';
+    if (/timnas|garuda|federasi|fifa matchday|piala asia|piala aff|kualifikasi piala dunia/.test(t)) return 'timnas';
     if (/akademi|intake|mentor|u19|u23|prospek|latihan fokus/.test(t)) return 'akademi';
     if (/sponsor|fasilitas|cedera|kartu kuning|pensiun|pinjaman .* selesai|staff/.test(t)) return 'klub';
     return 'media';
@@ -827,6 +835,9 @@
         MG.addNews(state, 'Dewan memecat Anda setelah tekanan berkelanjutan. Karier di klub ini berakhir.', 'bad');
       }
     }
+    // Timnas Indonesia (V2.5.3): FIFA matchday yang jatuh tempo,
+    // tawaran federasi, pengingat jendela internasional.
+    if (MG.nationalWeeklyTick) MG.nationalWeeklyTick(state, rng);
     // Dunia latar: transfer AI, scouting fog-of-war, dinamika liga dunia.
     if (MG.worldTick) MG.worldTick(state, rng);
   };
@@ -1313,6 +1324,9 @@
     };
     state.youthMinutes = 0; state.warnings = 0; state.seasonSummary = null; state.pendingOffer = null;
     MG.buildSeason(state, rng);
+    // Timnas: jadwal siklus musim baru + reset penanda musiman.
+    if (MG.ensureNational) MG.ensureNational(state);
+    if (MG.nationalNextSeason) MG.nationalNextSeason(state);
     MG.addNews(state, 'Musim ' + state.season + ' dimulai di ' + MG.leagueNameOf(state) + '. Target dewan: peringkat ' + state.board.targetPos + (isID && state.division > 1 ? ' (zona promosi)' : '') + '.', 'info');
     MG.saveRng(state, rng);
   };
@@ -1383,6 +1397,8 @@
     if (MG.ensureCommercial) MG.ensureCommercial(state);
     if (MG.ensureAcademy) MG.ensureAcademy(state);
     if (MG.ensureTransferState) MG.ensureTransferState(state);
+    // Pindah klub tidak melepas kursi timnas (peran berdampingan).
+    if (MG.ensureNational) MG.ensureNational(state);
     state.sponsorOffers = MG.createSponsorOffers ? MG.createSponsorOffers(state, rng) : [];
     MG.addNews(state, 'Anda pindah dari ' + fromName + ' ke ' + club.name + ' (' + MG.leagueNameOf(state) + '). Gaji manajer ' +
       MG.fmtRp(offer.salary || 0) + '/bulan, dana klub ' + MG.fmtRp(state.balance) + ', target peringkat ' + state.board.targetPos + '.', 'good');

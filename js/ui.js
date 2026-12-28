@@ -11,7 +11,7 @@
     ? Number(localStorage.getItem('manajer-garuda-active-slot')) : 1; } catch (e) { activeSlot = 1; }
   var state = null;
   var screen = 'beranda';
-  var draft = { step: 1, manager: '', difficulty: 'normal', gameMode: 'normal', countryId: 'ID', leagueId: 'id-super', clubId: 'persija', clubQ: '', slot: activeSlot, seed: '' };
+  var draft = { step: 1, manager: '', difficulty: 'normal', gameMode: 'normal', countryId: 'ID', leagueId: 'id-super', clubId: 'persija', clubQ: '', slot: activeSlot, seed: '', nationalTeam: false };
   var editorColl = 'players';
   var editorId = null;
   var editorQ = '';
@@ -23,12 +23,22 @@
   var newsFilter = 'semua';
   var scoutScope = 'club';
   var academyTab = 'u19';
+  var nationalTab = 'ringkasan';
+  var nationalPos = '';
+  var nationalQ = '';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function club(id) { return MG.clubData(id); }
   function ic(name, size) { return MG.icon ? MG.icon(name, size || 20) : ''; }
   function badge(id, size) {
     var c = club(id); var s = size || 38;
+    if (!c && String(id || '').indexOf('nat-') === 0) {
+      var code = String(id).slice(4);
+      if (code === 'IDN') return '<span class="club-badge" style="width:' + s + 'px;height:' + s + 'px" title="Indonesia">' + MG.flagImg('ID', s) + '</span>';
+      var nt = MG.nationalTeam ? MG.nationalTeam(code) : null;
+      return '<span class="club-badge procedural" style="width:' + s + 'px;height:' + s + 'px" title="' +
+        esc(nt ? nt.name : code) + '">' + ic('shield', Math.max(18, s - 14)) + '</span>';
+    }
     if (!c) return '<span class="club-badge" style="width:' + s + 'px;height:' + s + 'px">?</span>';
     // V2.3: logo asli Wikipedia untuk semua klub katalog, lazy-load.
     // Badge SVG prosedural hanya fallback onerror (fair-use: CREDITS-DATA).
@@ -297,6 +307,12 @@
           ['Slot Save', 'Slot ' + draft.slot, draft.seed ? 'Seed ' + draft.seed : 'Seed acak']
         ]) + '</div>' +
         '<p class="small muted mt">Mitra komersial tidak dipilih sekarang — negosiasinya hanya di dalam game setelah karier dimulai.</p>' +
+        '<button class="clubpick leaguepick mt' + (draft.nationalTeam ? ' selected' : '') + '" data-act="toggle-draft-national" aria-pressed="' + !!draft.nationalTeam + '">' +
+        '<div class="flex">' + MG.flagImg('ID', 44) + '<div class="grow"><div style="font-weight:800">' +
+        (draft.nationalTeam ? '✓ ' : '') + 'Juga latih Timnas Indonesia</div>' +
+        '<div class="small muted">Rangkap jabatan sejak awal: pemanggilan skuad, FIFA matchday, ' +
+        'Kualifikasi Piala Dunia, Piala Asia, dan Piala AFF di sela karier klub. ' +
+        'Kalau tidak dipilih, federasi bisa menawari nanti saat rating manajer cukup.</div></div></div></button>' +
         '<div class="flex mt"><button class="btn secondary" data-act="draft-back">Kembali: Klub</button>' +
         '<button class="btn" data-act="start-career">Mulai Karier di ' + esc(sc ? sc.name : 'Klub Terpilih') + '</button></div>';
     }
@@ -312,14 +328,14 @@
     ['beranda', 'home', 'Beranda'], ['skuat', 'users', 'Skuat'], ['akademi', 'sprout', 'Akademi'], ['taktik', 'tactics', 'Taktik'],
     ['staff', 'briefcase', 'Staff'], ['transfer', 'transfer', 'Transfer'], ['keuangan', 'wallet', 'Keuangan'],
     ['kompetisi', 'trophy', 'Kompetisi'], ['penghargaan', 'award', 'Penghargaan'], ['jadwal', 'calendar', 'Jadwal'], ['fasilitas', 'building', 'Fasilitas'],
-    ['berita', 'news', 'Berita'], ['karier', 'award', 'Karier'], ['editor', 'settings', 'Editor']
+    ['berita', 'news', 'Berita'], ['timnas', 'flag', 'Timnas'], ['karier', 'award', 'Karier'], ['editor', 'settings', 'Editor']
   ];
   var NAV_PRIMARY = ['beranda', 'skuat', 'taktik', 'kompetisi', 'berita'];
   var NAV_GROUPS = [
     ['Tim', ['beranda', 'skuat', 'akademi', 'taktik', 'staff']],
     ['Klub', ['transfer', 'keuangan', 'fasilitas']],
     ['Kompetisi', ['kompetisi', 'jadwal', 'penghargaan']],
-    ['Karier', ['berita', 'karier', 'editor']]
+    ['Karier', ['berita', 'timnas', 'karier', 'editor']]
   ];
   function navButton(n) {
     var unread = n[0] === 'berita' && MG.newsUnreadCount ? MG.newsUnreadCount(state) : 0;
@@ -405,6 +421,17 @@
       if (readyAtt.length) items.push(['sprout', readyAtt.length + ' pemain akademi siap promosi (' + readyAtt[0].name + ')', 'akademi']);
       var acExp = MG.academyExpiring ? MG.academyExpiring(state) : [];
       if (acExp.length) items.push(['scroll', acExp.length + ' kontrak akademi akan habis', 'akademi']);
+    }
+    if (MG.ensureNational) {
+      var natAtt = MG.ensureNational(state);
+      if (natAtt.offer) items.push(['flag', 'Tawaran federasi: kursi pelatih Timnas Indonesia menunggu', 'timnas']);
+      var nextNat = MG.nextNationalFixture ? MG.nextNationalFixture(state) : null;
+      if (natAtt.coach && nextNat && nextNat.dueMd - state.matchdayIndex <= 3) {
+        var natValid = MG.nationalSquadValid(state);
+        items.push(['flag', natValid.ok
+          ? 'FIFA matchday dekat: Garuda vs ' + nextNat.opponentName + ' (' + nextNat.label + ')'
+          : 'Skuad Garuda belum valid untuk vs ' + nextNat.opponentName + ' — ' + natValid.problems[0], 'timnas']);
+      }
     }
     if (state.balance < 0) items.push(['alert', 'Saldo minus ' + MG.fmtRp(state.balance) + ' — cek proyeksi & pinjaman dewan', 'keuangan']);
     if (state.confidence < 35) items.push(['alert', 'Kepercayaan dewan rendah (' + Math.round(state.confidence) + '%)', 'karier']);
@@ -590,7 +617,7 @@
   }
   var NEWS_FILTERS = [['semua','Semua'],['penting','Penting'],['belum','Belum Dibaca'],
     ['hasil','Hasil'],['transfer','Transfer'],['dewan','Dewan'],['media','Media'],
-    ['dunia','Dunia'],['story','Story'],['klub','Klub'],['scout','Scout'],['akademi','Akademi']];
+    ['dunia','Dunia'],['story','Story'],['klub','Klub'],['scout','Scout'],['akademi','Akademi'],['timnas','Timnas']];
   function newsMeta(n) {
     return 'Musim ' + n.season + ' • MD ' + (n.md == null ? '-' : n.md) + ' • ' +
       (MG.NEWS_CATS[n.cat] || n.cat);
@@ -598,7 +625,7 @@
   function newsHtml(n, compact) {
     n = MG.normalizeNewsItem(state, n, 0);
     var iconName = { hasil:'trophy', transfer:'transfer', dewan:'briefcase', media:'news',
-      dunia:'globe', story:'award', klub:'shield', scout:'search', akademi:'sprout' }[n.cat] || 'info';
+      dunia:'globe', story:'award', klub:'shield', scout:'search', akademi:'sprout', timnas:'flag' }[n.cat] || 'info';
     var left = n.clubId && club(n.clubId) ? badge(n.clubId, 36)
       : '<span class="news-icon">' + ic(iconName, 20) + '</span>';
     return '<button class="newsitem-v2' + (n.read ? '' : ' unread') +
@@ -635,6 +662,200 @@
         ? '<h3>Tawaran Kerja Musim Depan</h3>' + offersHtml() +
           '<button class="btn secondary mt" data-act="next-season">Tetap di Sini — Mulai Musim ' + (state.season + 1) + '</button>'
         : '<button class="btn mt" data-act="next-season">Mulai Musim ' + (state.season + 1) + '</button>') + '</div>';
+  }
+
+  // ---------- Timnas Indonesia (V2.5.3) ----------
+  function nationalFixtureRow(f) {
+    var homeName = f.homeId === 'IDN' ? 'Indonesia' : f.opponentName;
+    var awayName = f.awayId === 'IDN' ? 'Indonesia' : f.opponentName;
+    return '<div class="listrow"><div class="grow"><b>' + esc(homeName) + ' vs ' + esc(awayName) + '</b>' +
+      '<div class="small muted">' + esc(f.label) + ' • musim ' + f.season +
+      (f.played ? '' : ' • FIFA matchday setelah matchday klub ' + f.dueMd) + '</div></div>' +
+      (f.played && f.result
+        ? '<span class="badge">' + f.result.homeGoals + '-' + f.result.awayGoals +
+          (f.result.penalties ? ' (pen. ' + f.result.penalties + ')' : '') + '</span>'
+        : '<span class="badge gold">belum main</span>') + '</div>';
+  }
+  function viewTimnas() {
+    var nat = MG.ensureNational(state);
+    var next = MG.nextNationalFixture(state);
+    var valid = MG.nationalSquadValid(state);
+    var html = '<div class="card"><div class="flex">' + MG.flagImg('ID', 64) +
+      '<div class="grow"><h2 style="margin:0">Timnas Indonesia</h2>' +
+      '<div class="small muted">' + (nat.coach
+        ? 'Pelatih: <b>' + esc(state.manager) + '</b> (sejak musim ' + nat.sinceSeason + ', rangkap jabatan dengan klub)'
+        : 'Anda belum melatih Garuda') +
+      ' • Siklus musim ini: ' + esc(MG.nationalCycleLabel(state.season)) + '</div></div></div>' +
+      '<div class="mt">' + kpi([
+        ['Ranking FIFA', nat.ranking, Math.round(nat.points) + ' poin'],
+        ['Federasi', Math.round(nat.federationConfidence) + '%', nat.pressure ? 'Tekanan: ' + nat.pressure : 'Aman'],
+        ['Target', nat.target, ''],
+        ['Skuad', valid.size + ' pemain', valid.ok ? 'Valid 23-26' : valid.problems[0] || '']
+      ]) + '</div>' +
+      '<div class="meter"><i class="' + (nat.federationConfidence < 30 ? 'low' : nat.federationConfidence < 55 ? 'mid' : '') +
+      '" style="width:' + Math.round(nat.federationConfidence) + '%"></i></div></div>';
+
+    if (nat.offer) {
+      html += '<div class="card attention"><h2>' + ic('flag', 20) + ' Tawaran Federasi</h2>' +
+        '<p class="small">PSSI menawarkan kursi pelatih Timnas Indonesia (' + esc(nat.offer.reason) +
+        '). Peran berjalan bersamaan dengan karier klub; target: <b>' + esc(nat.offer.target) + '</b>.</p>' +
+        '<div class="flex mt"><button class="btn gold" data-act="national-accept">Terima — Latih Garuda</button>' +
+        '<button class="btn secondary" data-act="national-decline">Tolak</button></div></div>';
+    } else if (!nat.coach) {
+      var elig = MG.nationalOfferEligible(state);
+      html += '<div class="card"><h2>' + ic('flag', 20) + ' Kursi Pelatih Garuda</h2>' +
+        '<p class="small muted">Federasi menilai dari rating manajer dan rekam jejak klub. Status Anda: ' +
+        esc(elig.reason) + (elig.ok
+          ? '. Tawaran akan datang pada evaluasi federasi musim ini.'
+          : '. Naikkan rating lewat hasil klub untuk membuka tawaran.') +
+        ' Jadwal dan hasil Garuda tetap berjalan di bawah pelatih federasi.</p></div>';
+    }
+
+    var tabs = [['ringkasan', 'Ringkasan'], ['skuad', 'Skuad Panggilan'],
+      ['jadwal', 'Jadwal & Hasil'], ['turnamen', 'Turnamen'], ['caps', 'Caps & Gol']];
+    html += '<div class="card"><div class="flex">' + tabs.map(function (t) {
+      return '<button class="btn small' + (nationalTab === t[0] ? '' : ' secondary') +
+        '" data-act="national-tab" data-id="' + t[0] + '">' + t[1] + '</button>';
+    }).join('') + '</div>';
+
+    if (nationalTab === 'ringkasan') {
+      html += '<h3>Laga Berikutnya</h3>' + (next ? nationalFixtureRow(next) +
+        '<p class="small muted mt">Kekuatan lawan ' + (MG.nationalTeam(next.opponentId) || {}).strength +
+        ' (ranking ' + (MG.nationalTeam(next.opponentId) || {}).rank + '). Skuad lawan adalah pemain generated berlabel; ' +
+        'skuad Garuda diambil dari database game.</p>' +
+        (nat.coach
+          ? '<button class="btn mt" data-act="national-play">' + ic('play', 18) +
+            ' Main Laga Timnas Sekarang</button>' +
+            '<p class="small muted mt">Boleh dimainkan sekarang, atau biarkan berjalan otomatis saat FIFA matchday tiba ' +
+            '(setelah matchday klub ' + next.dueMd + '). Pemain kembali ke klub dengan risiko lelah/cedera yang transparan.</p>'
+          : '<p class="small muted mt">Laga dimainkan otomatis oleh pelatih federasi pada FIFA matchday.</p>')
+        : '<p class="muted small">Tidak ada laga timnas tersisa musim ini.</p>');
+      if (nat.coach) {
+        html += '<h3>Taktik Garuda</h3><div class="grid grid2">' +
+          '<div><label>Formasi</label><select id="nat-formation">' +
+          Object.keys(MG.FORMATIONS).map(function (f) {
+            return '<option value="' + f + '"' + (nat.tactics.formation === f ? ' selected' : '') + '>' + f + '</option>';
+          }).join('') + '</select></div>' +
+          '<div><label>Mentalitas</label><select id="nat-mentality">' +
+          [['bertahan', 'Bertahan'], ['seimbang', 'Seimbang'], ['menyerang', 'Menyerang']].map(function (o) {
+            return '<option value="' + o[0] + '"' + (nat.tactics.mentality === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+          }).join('') + '</select></div></div>' +
+          '<div class="flex mt"><button class="btn secondary" data-act="national-tactics">Simpan Taktik Timnas</button>' +
+          '<button class="btn secondary" data-act="national-resign">Mundur dari Timnas</button></div>';
+      }
+      html += '<h3>Hasil Terakhir</h3>' + (nat.results.length
+        ? nat.results.slice(0, 5).map(function (r) {
+            return '<div class="listrow"><div class="grow"><b>Indonesia ' +
+              (r.homeId === 'IDN' ? r.homeGoals + '-' + r.awayGoals : r.awayGoals + '-' + r.homeGoals) +
+              ' ' + esc(r.opponentName) + '</b><div class="small muted">' + esc(r.label) +
+              (r.scorers && r.scorers.length ? ' • Gol: ' + esc(r.scorers.join(', ')) : '') +
+              ' • ranking ' + r.rankingAfter + '</div></div></div>';
+          }).join('')
+        : '<p class="muted small">Belum ada hasil timnas.</p>');
+      if (nat.history.length) {
+        html += '<h3>Riwayat Turnamen</h3>' + nat.history.slice(0, 6).map(function (h) {
+          return '<p class="small">• Musim ' + h.season + ' — ' + esc(h.summary) + '</p>';
+        }).join('');
+      }
+    } else if (nationalTab === 'skuad') {
+      var entries = MG.nationalSquadEntries(state);
+      html += '<h3>Skuad Panggilan (' + entries.length + '/23-26)</h3>' +
+        '<p class="small ' + (valid.ok ? 'good' : 'warn') + '">' + (valid.ok
+          ? 'Skuad valid: GK ' + valid.counts.GK + ', DF ' + valid.counts.DF + ', MF ' + valid.counts.MF + ', FW ' + valid.counts.FW + '.'
+          : 'Belum valid: ' + esc(valid.problems.join('; ')) + '.') + '</p>' +
+        (nat.coach ? '<button class="btn secondary small mt" data-act="national-autopick">Auto-Pick Skuad Terbaik</button>' : '') +
+        (entries.length ? '<div class="tablewrap mt"><table><tr><th>Pemain</th><th>Pos</th><th>Rating</th><th>Klub</th><th>Caps</th>' +
+          (nat.coach ? '<th></th>' : '') + '</tr>' +
+          entries.slice().sort(function (a, b) {
+            return (MG.POS_ORDER[a.player.pos] || 9) - (MG.POS_ORDER[b.player.pos] || 9) || b.player.rating - a.player.rating;
+          }).map(function (e) {
+            var cap = nat.caps[e.player.id];
+            return '<tr><td><b>' + esc(e.player.name) + '</b><br><span class="small muted">' +
+              e.player.age + ' th • ' + esc(e.label) + (e.player.injury > 0 ? ' • cedera' : '') + '</span></td>' +
+              '<td>' + e.player.pos + '</td><td>' + ratingBadge(e.player.rating) + '</td>' +
+              '<td>' + esc(e.clubName) + '</td><td>' + (cap ? cap.caps + ' / ' + cap.goals + ' gol' : '0') + '</td>' +
+              (nat.coach ? '<td><button class="btn secondary small" data-act="national-toggle" data-id="' +
+                esc(e.player.id) + '">Coret</button></td>' : '') + '</tr>';
+          }).join('') + '</table></div>'
+          : '<p class="muted small mt">Belum ada pemain dipanggil. Pakai Auto-Pick atau panggil manual dari pool di bawah.</p>');
+      if (nat.coach) {
+        var pool = MG.nationalPool(state, { pos: nationalPos || null, q: nationalQ || null })
+          .filter(function (e) { return nat.squad.indexOf(e.player.id) < 0; }).slice(0, 60);
+        html += '<h3>Pool Pemain Indonesia</h3>' +
+          '<p class="small muted">Dari liga Indonesia dan pemain Indonesia di klub luar negeri yang ada di database. ' +
+          'Pemain cedera tidak bisa dipanggil; moral sangat rendah bisa menolak panggilan.</p>' +
+          '<div class="flex mt"><select id="nat-pos" class="grow">' +
+          [['', 'Semua posisi'], ['GK', 'Kiper'], ['DF', 'Bek'], ['MF', 'Gelandang'], ['FW', 'Penyerang']].map(function (o) {
+            return '<option value="' + o[0] + '"' + (nationalPos === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+          }).join('') + '</select>' +
+          '<input id="nat-q" class="grow" placeholder="Cari pemain / klub..." value="' + esc(nationalQ) + '">' +
+          '<button class="btn secondary" style="width:auto" data-act="national-filter">Filter</button></div>' +
+          '<div class="tablewrap mt"><table><tr><th>Pemain</th><th>Pos</th><th>Rating</th><th>Form</th><th>Klub</th><th></th></tr>' +
+          pool.map(function (e) {
+            return '<tr><td><b>' + esc(e.player.name) + '</b><br><span class="small muted">' + e.player.age +
+              ' th • potensial ' + e.player.potential + ' • ' + esc(e.label) + '</span></td>' +
+              '<td>' + e.player.pos + '</td><td>' + ratingBadge(e.player.rating) + '</td>' +
+              '<td>' + Math.round(e.player.form || 65) + '</td><td>' + esc(e.clubName) + '</td>' +
+              '<td><button class="btn small" data-act="national-toggle" data-id="' + esc(e.player.id) + '"' +
+              (e.player.injury > 0 ? ' disabled' : '') + '>' +
+              (e.player.injury > 0 ? 'Cedera' : 'Panggil') + '</button></td></tr>';
+          }).join('') + '</table></div>' +
+          (pool.length >= 60 ? '<p class="small muted mt">Menampilkan 60 teratas; pakai filter untuk mempersempit.</p>' : '');
+      }
+      if (nat.declined.length) {
+        html += '<h3>Menolak Panggilan</h3>' + nat.declined.slice(0, 5).map(function (d) {
+          return '<p class="small">• ' + esc(d.name) + ' (musim ' + d.season + ') — ' + esc(d.reason) + '</p>';
+        }).join('');
+      }
+    } else if (nationalTab === 'jadwal') {
+      var seasonFixtures = nat.fixtures.filter(function (f) { return f.season === state.season; })
+        .sort(function (a, b) { return a.slot - b.slot; });
+      html += '<h3>Jadwal Musim ' + state.season + '</h3>' +
+        '<p class="small muted">8 jendela FIFA matchday di sela kalender klub; jadwal klub tidak digeser.</p>' +
+        seasonFixtures.map(nationalFixtureRow).join('') +
+        '<h3>Hasil</h3>' + (nat.results.length ? nat.results.slice(0, 15).map(function (r) {
+          return '<div class="listrow"><div class="grow"><b>Indonesia ' +
+            (r.homeId === 'IDN' ? r.homeGoals + '-' + r.awayGoals : r.awayGoals + '-' + r.homeGoals) +
+            ' ' + esc(r.opponentName) + '</b><div class="small muted">' + esc(r.label) + ' • musim ' + r.season +
+            (r.scorers && r.scorers.length ? ' • Gol: ' + esc(r.scorers.join(', ')) : '') + '</div></div>' +
+            '<span class="badge">ranking ' + r.rankingAfter + '</span></div>';
+        }).join('') : '<p class="muted small">Belum ada hasil.</p>');
+    } else if (nationalTab === 'turnamen') {
+      var compKeys = Object.keys(nat.comps).filter(function (k) { return nat.comps[k].group; });
+      html += compKeys.length ? compKeys.map(function (k) {
+        var comp = nat.comps[k];
+        var table = MG.nationalGroupTable(state, k);
+        return '<h3>' + esc(MG.NATIONAL_COMP_LABEL[k] || k) + ' — ' + esc(comp.stage) +
+          (comp.finished ? ' (selesai)' : '') + '</h3>' +
+          '<div class="tablewrap"><table><tr><th>#</th><th>Timnas</th><th>Main</th><th>M</th><th>S</th><th>K</th><th>Gol</th><th>Poin</th></tr>' +
+          table.map(function (t, i) {
+            var team = MG.nationalTeam(t.id);
+            return '<tr' + (t.id === 'IDN' ? ' class="me"' : '') + '><td>' + (i + 1) + '</td>' +
+              '<td><b>' + esc(team ? team.name : t.id) + '</b></td><td>' + t.p + '</td><td>' + t.w +
+              '</td><td>' + t.d + '</td><td>' + t.l + '</td><td>' + t.gf + '-' + t.ga +
+              '</td><td><b>' + t.pts + '</b></td></tr>';
+          }).join('') + '</table></div>';
+      }).join('') : '<p class="muted small">Belum ada grup turnamen aktif.</p>';
+      html += '<p class="small muted mt">Siklus 4 musim: Kualifikasi Piala Dunia Putaran 2, Piala Asia, ' +
+        'Piala AFF + Putaran 3, lalu penentuan/playoff Piala Dunia. Undian grup mengikuti ' +
+        'kekuatan dan ranking; target federasi berubah per turnamen.</p>' +
+        (nat.worldCupQualified ? '<p class="good"><b>Indonesia lolos Piala Dunia siklus ini.</b></p>' : '') +
+        (nat.history.length ? '<h3>Riwayat</h3>' + nat.history.map(function (h) {
+          return '<p class="small">• Musim ' + h.season + ' — ' + esc(h.summary) + '</p>';
+        }).join('') : '');
+    } else {
+      var caps = Object.keys(nat.caps).map(function (id) { return nat.caps[id]; })
+        .sort(function (a, b) { return b.caps - a.caps || b.goals - a.goals; });
+      html += '<h3>Caps & Gol Timnas</h3>' + (caps.length
+        ? '<div class="tablewrap"><table><tr><th>Pemain</th><th>Caps</th><th>Gol</th><th>Assist</th><th>Terakhir</th></tr>' +
+          caps.slice(0, 40).map(function (c) {
+            return '<tr><td><b>' + esc(c.name) + '</b></td><td>' + c.caps + '</td><td>' + c.goals +
+              '</td><td>' + c.assists + '</td><td>' + (c.lastSeason || '-') + '</td></tr>';
+          }).join('') + '</table></div>'
+        : '<p class="muted small">Belum ada pemain yang mencatat caps di karier ini.</p>');
+    }
+    html += '</div>';
+    return html;
   }
 
   // ---------- Skuat ----------
@@ -1736,10 +1957,31 @@
       '<p class="small muted mt">' + esc(heat.summary) + ' Baris atas = kotak penalti lawan, baris bawah = area pertahanan sendiri.</p></div>';
   }
 
-  function ratingsHtml(res, minuteCutoff) {
+  function reportTeamName(report, id) {
+    if (report && report.national) return id === report.match.homeId ? report.homeName : report.awayName;
+    var c = club(id);
+    if (c) return c.name;
+    var nt = MG.nationalTeam && String(id || '').indexOf('nat-') === 0 ? MG.nationalTeam(String(id).slice(4)) : null;
+    return nt ? nt.name : id;
+  }
+  function reportTeamShort(report, id) {
+    if (report && report.national) return id === report.match.homeId ? report.homeShort : report.awayShort;
+    var c = club(id);
+    return c ? c.short : String(id || '').replace('nat-', '');
+  }
+  function reportUserSide(report) {
+    var m = report.match;
+    if (report.national) return m.homeId === 'nat-IDN' ? 'H' : 'A';
+    return m.homeId === state.userClubId ? 'H' : 'A';
+  }
+  function reportUserSquad(report) {
+    if (report.national) return reportUserSide(report) === 'H' ? report.homeSquad : report.awaySquad;
+    return state.clubs[state.userClubId].squad;
+  }
+  function ratingsHtml(res, minuteCutoff, report) {
     if (!MG.matchRatings) return '';
-    var homeSquad = state.clubs[res.homeId] ? state.clubs[res.homeId].squad : [];
-    var awaySquad = state.clubs[res.awayId] ? state.clubs[res.awayId].squad : [];
+    var homeSquad = (report && report.homeSquad) || (state.clubs[res.homeId] ? state.clubs[res.homeId].squad : []);
+    var awaySquad = (report && report.awaySquad) || (state.clubs[res.awayId] ? state.clubs[res.awayId].squad : []);
     var ratings = MG.matchRatings(res, homeSquad, awaySquad, minuteCutoff);
     function sideTable(side, clubId) {
       var rows = ratings.filter(function (r) { return r.side === side; })
@@ -1751,7 +1993,7 @@
             '<td>' + (r.goals ? r.goals + ' gol' : '') + (r.assists ? (r.goals ? '<br>' : '') + r.assists + ' assist' : '') + '</td>' +
             '<td><span class="badge ' + (r.rating >= 7.5 ? 'green' : r.rating < 6 ? 'red' : 'gold') + '">' + r.rating.toFixed(1) + '</span></td></tr>';
         }).join('');
-      return '<div class="tablewrap"><table><tr><th>' + esc(club(clubId).name) + '</th><th></th><th>Rating</th></tr>' + rows + '</table></div>';
+      return '<div class="tablewrap"><table><tr><th>' + esc(reportTeamName(report, clubId)) + '</th><th></th><th>Rating</th></tr>' + rows + '</table></div>';
     }
     return '<h3>Rating Pemain' + (minuteCutoff != null && minuteCutoff < 90 ? ' (sementara, menit ' + minuteCutoff + ')' : '') + '</h3>' +
       '<div class="grid grid2">' + sideTable('H', res.homeId) + sideTable('A', res.awayId) + '</div>';
@@ -1796,17 +2038,17 @@
     var bucket = Math.min(17, Math.floor(Math.max(minute - 1, 0) / 5));
     var momentum = minute === 0 ? 0 : series[bucket];
     var shown = live.timeline.filter(function (e) { return e.minute <= minute; }).slice().reverse();
-    var userSide = m.homeId === state.userClubId ? 'H' : 'A';
+    var userSide = reportUserSide(report);
     var heat = live.finished && MG.teamHeatmap
-      ? MG.teamHeatmap(res, userSide, state.clubs[state.userClubId].squad) : null;
+      ? MG.teamHeatmap(res, userSide, reportUserSquad(report)) : null;
     function statRow(label, h, a) {
       return '<tr><td><b>' + h + '</b></td><td class="muted" style="text-align:center">' + label + '</td><td style="text-align:right"><b>' + a + '</b></td></tr>';
     }
     return '<p class="small muted" style="text-align:center">' + esc(report.label) + ' • ' +
-      esc(MG.MATCH_MODES[live.mode].label) + ' • ' + fmtDate(report.date) + '</p>' +
+      esc(MG.MATCH_MODES[live.mode].label) + ' • ' + (report.national ? 'FIFA Matchday' : fmtDate(report.date)) + '</p>' +
       '<div class="flex mt">' + badge(m.homeId, 48) + '<div class="grow"><div class="scorebig">' +
       stats.homeGoals + ' - ' + stats.awayGoals + '</div>' +
-      '<p style="text-align:center"><b>' + esc(club(m.homeId).name) + '</b> vs <b>' + esc(club(m.awayId).name) + '</b><br>' +
+      '<p style="text-align:center"><b>' + esc(reportTeamName(report, m.homeId)) + '</b> vs <b>' + esc(reportTeamName(report, m.awayId)) + '</b><br>' +
       '<span class="liveclock" aria-live="polite">' + (live.finished ? 'Selesai' : 'Menit ' + minute + '’') + '</span>' +
       (live.finished && res.penalties ? '<br><span class="small muted">Adu penalti ' + res.penalties + '</span>' : '') +
       '</p></div>' + badge(m.awayId, 48) + '</div>' +
@@ -1825,9 +2067,9 @@
         ? '<p class="small muted mt">Mode gerak dikurangi aktif: tayangan dimulai dalam keadaan pause. Tekan Play untuk menjalankan.</p>' : '') +
       '<h3>Momentum</h3><div class="momentum-live" role="img" aria-label="Momentum ' + momentum + ' (positif tuan rumah, negatif tim tamu)">' +
       '<span class="momentum-center"></span><i class="' + (momentum >= 0 ? 'home' : 'away') + '" style="width:' + Math.abs(momentum) / 2 + '%"></i></div>' +
-      '<div class="flex small muted"><span>' + esc(club(m.homeId).short) + '</span><span class="grow" style="text-align:center">' +
+      '<div class="flex small muted"><span>' + esc(reportTeamShort(report, m.homeId)) + '</span><span class="grow" style="text-align:center">' +
       (momentum > 18 ? 'Tuan rumah menekan' : momentum < -18 ? 'Tim tamu menekan' : 'Seimbang') +
-      '</span><span>' + esc(club(m.awayId).short) + '</span></div>' +
+      '</span><span>' + esc(reportTeamShort(report, m.awayId)) + '</span></div>' +
       '<div class="tablewrap mt"><table>' +
       statRow('Penguasaan bola', stats.possH + '%', (100 - stats.possH) + '%') +
       statRow('Tembakan', stats.shotsH, stats.shotsA) +
@@ -1849,7 +2091,7 @@
       (shown.length ? shown.map(function (e) {
         return '<div class="event ' + e.type + '"><span class="min">' + e.minute + '’</span><span>' + esc(e.text) + '</span></div>';
       }).join('') : '<p class="muted small">Menunggu kick-off…</p>') + '</div>' +
-      (minute >= 15 || live.finished ? ratingsHtml(res, minute) : '') +
+      (minute >= 15 || live.finished ? ratingsHtml(res, minute, report) : '') +
       (heat ? heatmapHtml(heat, 'Heatmap Tim Anda') : '');
   }
   function viewLive() {
@@ -1862,15 +2104,15 @@
     if (!report) { toast('Matchday selesai. Tim Anda tidak bermain di babak ini.'); return; }
     var res = report.res, m = report.match;
     var events = res.events.slice().sort(function (a, b) { return a.minute - b.minute; });
-    var html = '<p class="small muted" style="text-align:center">' + esc(report.label) + ' • ' + fmtDate(report.date) + '</p>' +
+    var html = '<p class="small muted" style="text-align:center">' + esc(report.label) + ' • ' + (report.national ? 'FIFA Matchday' : fmtDate(report.date)) + '</p>' +
       '<div class="flex mt">' + badge(m.homeId, 48) + '<div class="grow"><div class="scorebig">' + res.homeGoals + ' - ' + res.awayGoals + '</div>' +
-      '<p style="text-align:center"><b>' + esc(club(m.homeId).name) + '</b> vs <b>' + esc(club(m.awayId).name) + '</b>' +
+      '<p style="text-align:center"><b>' + esc(reportTeamName(report, m.homeId)) + '</b> vs <b>' + esc(reportTeamName(report, m.awayId)) + '</b>' +
       (res.penalties ? '<br><span class="small muted">Adu penalti ' + res.penalties + '</span>' : '') + '</p></div>' + badge(m.awayId, 48) + '</div>' +
       '<div class="mt">' + kpi([
         ['xG', res.stats.xgH.toFixed(1) + ' - ' + res.stats.xgA.toFixed(1)],
         ['Tembakan', res.stats.shotsH + ' - ' + res.stats.shotsA, 'Tepat sasaran ' + res.stats.onH + ' - ' + res.stats.onA],
         ['Penguasaan Bola', res.stats.possH + '% - ' + (100 - res.stats.possH) + '%'],
-        ['Pergantian', res.subs.filter(function (s) { return s.clubId === state.userClubId; }).length + ' pemain', 'Maks 5 dalam 3 jendela'],
+        ['Pergantian', res.subs.filter(function (s) { return s.clubId === (report.national ? 'nat-IDN' : state.userClubId); }).length + ' pemain', 'Maks 5 dalam 3 jendela'],
         ['Pelanggaran', (res.stats.foulsH || 0) + ' - ' + (res.stats.foulsA || 0)],
         ['Kartu', res.cards.filter(function (cd) { return !cd.red; }).length + ' kuning', res.cards.filter(function (cd) { return cd.red; }).length + ' merah']
       ]) + '</div>' +
@@ -1893,13 +2135,16 @@
     html += '<h3>Momen Penting</h3>' + (events.length ? events.map(function (e) {
       return '<div class="event ' + e.type + '"><span class="min">' + e.minute + '’</span><span>' + esc(e.text) + '</span></div>';
     }).join('') : '<p class="muted small">Laga berjalan tanpa momen besar.</p>');
-    html += ratingsHtml(res);
+    html += ratingsHtml(res, null, report);
     if (MG.teamHeatmap) {
-      var userSide = m.homeId === state.userClubId ? 'H' : 'A';
-      html += heatmapHtml(MG.teamHeatmap(res, userSide, state.clubs[state.userClubId].squad), 'Heatmap Tim Anda');
-      var motm = MG.matchRatings(res, state.clubs[res.homeId].squad, state.clubs[res.awayId].squad)[0];
+      var userSide = reportUserSide(report);
+      html += heatmapHtml(MG.teamHeatmap(res, userSide, reportUserSquad(report)), 'Heatmap Tim Anda');
+      var motmHomeSquad = report.homeSquad || state.clubs[res.homeId].squad;
+      var motmAwaySquad = report.awaySquad || state.clubs[res.awayId].squad;
+      var motm = MG.matchRatings(res, motmHomeSquad, motmAwaySquad)[0];
       if (motm) {
-        var motmPlayer = state.clubs[motm.clubId].squad.find(function (pl) { return pl.id === motm.playerId; });
+        var motmSquad = motm.clubId === res.homeId ? motmHomeSquad : motmAwaySquad;
+        var motmPlayer = motmSquad.find(function (pl) { return pl.id === motm.playerId; });
         if (motmPlayer) html += heatmapHtml(MG.playerHeatmap(motmPlayer, motm.slot, res, motm.side),
           'Heatmap MOTM: ' + motm.name + ' (' + motm.rating.toFixed(1) + ')');
       }
@@ -1914,7 +2159,7 @@
     var views = {
       beranda: viewBeranda, skuat: viewSkuat, akademi: viewAkademi, taktik: viewTaktik, staff: viewStaff,
       transfer: viewTransfer, keuangan: viewKeuangan, kompetisi: viewKompetisi, penghargaan: viewPenghargaan,
-      jadwal: viewJadwal, fasilitas: viewFasilitas, berita: viewBerita, karier: viewKarier, editor: viewEditor, live: viewLive
+      jadwal: viewJadwal, fasilitas: viewFasilitas, berita: viewBerita, timnas: viewTimnas, karier: viewKarier, editor: viewEditor, live: viewLive
     };
     renderShell((views[screen] || viewBeranda)());
     var tf = document.getElementById('transfer-filter');
@@ -1926,7 +2171,7 @@
       ? String(draft.seed).split('').reduce(function (h, ch) { return (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0; }, 2166136261)
       : undefined;
     state = MG.newCareer({ manager: String(draft.manager).trim(), difficulty: draft.difficulty,
-      gameMode: draft.gameMode, clubId: draft.clubId, seed: seedNum });
+      gameMode: draft.gameMode, clubId: draft.clubId, seed: seedNum, nationalTeam: !!draft.nationalTeam });
     screen = 'beranda'; save(); render();
     toast('Karier ' + MG.GAME_MODES[draft.gameMode].label + ' dimulai di ' + club(state.userClubId).name + '. Semangat, bos!');
   }
@@ -1970,6 +2215,7 @@
       render();
     }
     else if (act === 'pick-club') { draft.clubId = id; render(); }
+    else if (act === 'toggle-draft-national') { draft.nationalTeam = !draft.nationalTeam; render(); }
     else if (act === 'start-career') {
       if (!String(draft.manager || '').trim()) { draft.step = 1; render(); toast('Isi nama manajer dulu, bos.', true); return; }
       if (!club(draft.clubId)) { toast('Pilih klub dulu, bos.', true); return; }
@@ -2166,6 +2412,45 @@
         if (wasModal && ext.player) playerModal(ext.player); else modal = null;
         render(); toast(ext.msg);
       } else toast(ext.msg, true);
+    } else if (act === 'national-tab') {
+      nationalTab = id; render();
+    } else if (act === 'national-accept') {
+      var na = MG.acceptNationalJob(state);
+      if (na.ok) save();
+      render(); toast(na.msg, !na.ok);
+    } else if (act === 'national-decline') {
+      var nd = MG.declineNationalJob(state);
+      save(); render(); toast(nd.msg, !nd.ok);
+    } else if (act === 'national-resign') {
+      if (confirm('Mundur dari kursi pelatih Timnas Indonesia? Pekerjaan klub tetap aman.')) {
+        var nr = MG.resignNational(state);
+        if (nr.ok) save();
+        render(); toast(nr.msg, !nr.ok);
+      }
+    } else if (act === 'national-autopick') {
+      MG.autoPickNationalSquad(state);
+      save(); render(); toast('Skuad Garuda terbaik dipilih otomatis, bos. Silakan utak-atik.');
+    } else if (act === 'national-toggle') {
+      var nt2 = MG.toggleNationalCallup(state, id);
+      if (nt2.ok) save();
+      render(); toast(nt2.msg, !nt2.ok);
+    } else if (act === 'national-filter') {
+      nationalPos = (document.getElementById('nat-pos') || {}).value || '';
+      nationalQ = (document.getElementById('nat-q') || {}).value || '';
+      render();
+    } else if (act === 'national-tactics') {
+      var natT = MG.ensureNational(state);
+      natT.tactics.formation = (document.getElementById('nat-formation') || {}).value || natT.tactics.formation;
+      natT.tactics.mentality = (document.getElementById('nat-mentality') || {}).value || natT.tactics.mentality;
+      save(); render(); toast('Taktik Garuda disimpan: ' + natT.tactics.formation + ', ' + natT.tactics.mentality + '.');
+    } else if (act === 'national-play') {
+      if (screen === 'live') return;
+      var natReport = MG.playNationalFixture(state);
+      if (!natReport) { toast('Tidak ada laga timnas tersisa musim ini.', true); return; }
+      save();
+      var natMode = state.matchMode || 'key';
+      if (natMode !== 'instant') startLive(natReport, natMode);
+      else { render(); showReport(natReport); render(); }
     } else if (act === 'academy-tab') {
       academyTab = id; render();
     } else if (act === 'academy-promote') {
