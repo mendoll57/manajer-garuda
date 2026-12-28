@@ -655,11 +655,14 @@
       MG.addNews(state, 'Degradasi: ' + MG.clubData(state.userClubId).name + ' turun ke ' + MG.divisionName(state.division) + '.', 'bad');
     }
 
-    state.divisionPools = state.divisionPools || {
-      1: MG.CLUBS_L1.map(function (club) { return club.id; }),
-      2: MG.CLUBS_L2.map(function (club) { return club.id; }),
-      3: (MG.CLUBS_L3 || []).map(function (club) { return club.id; })
-    };
+    if (!state.divisionPools) {
+      state.divisionPools = {
+        1: MG.CLUBS_L1.map(function (club) { return club.id; }),
+        2: MG.CLUBS_L2.map(function (club) { return club.id; }),
+        3: (MG.CLUBS_L3 || []).map(function (club) { return club.id; })
+      };
+      state.divisionPools[oldDivision] = state.leagueIds.slice();
+    }
     function rankedIds(pool, descending) {
       return pool.slice().sort(function (a, b) {
         var ca = MG.clubData(a), cb = MG.clubData(b);
