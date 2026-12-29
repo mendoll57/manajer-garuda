@@ -1196,3 +1196,78 @@ textarea{font-size:16px;border-radius:var(--ctl-radius)}
 .tbd-row{opacity:.75;border-style:dashed}
 .comp-stat-club{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .group-mini-row .grow>b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+
+/* ---- V2.9.9 tutorial, pencarian global, autosave, sim cepat ---- */
+.topbar-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.autosave-pill{display:inline-flex;align-items:center;gap:5px;min-height:32px;
+  padding:4px 10px;border:1px solid var(--line);border-radius:999px;
+  background:var(--surface2);color:var(--muted);font-size:12px;font-weight:700;
+  white-space:nowrap;max-width:100%}
+.autosave-pill.saved{color:var(--good,#22c55e);border-color:rgba(34,197,94,.45)}
+.autosave-pill.saving{color:var(--warn);border-color:rgba(232,163,61,.5)}
+.autosave-pill.error{color:var(--danger);border-color:var(--danger)}
+.topbar-search{width:auto;flex:none}
+.fast-sim-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.fast-sim-actions .btn{width:100%}
+.save-help-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.save-help-row .btn{flex:1 1 150px;width:auto}
+.sheet-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.sheet-tools .btn{width:100%}
+.tutorial-card{text-align:left;min-width:0}
+.tutorial-ico{width:64px;height:64px;border-radius:18px;display:flex;
+  align-items:center;justify-content:center;background:var(--accent-dim);
+  color:var(--accent);border:1px solid var(--line);margin-bottom:12px}
+.tutorial-card h2{margin:0 0 8px;line-height:1.3;overflow-wrap:break-word}
+.tutorial-dots{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 8px}
+.tutorial-dot{width:48px;height:48px;min-height:48px;border-radius:999px;
+  border:1px solid var(--line);background:var(--surface2);color:var(--text);
+  font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation}
+.tutorial-dot.active{background:var(--accent);color:var(--accent-ink);
+  border-color:var(--accent)}
+.tutorial-actions{display:flex;flex-wrap:wrap;gap:8px}
+.tutorial-actions .btn{flex:1 1 120px;width:auto}
+.global-search-row{display:flex;gap:8px;align-items:stretch;margin:12px 0}
+.global-search-row input{flex:1 1 auto;min-width:0}
+.global-search-row .btn{width:auto;flex:none}
+.global-examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.global-examples .btn{flex:1 1 130px}
+.global-group{margin:18px 0 6px}
+.global-row{display:flex;align-items:center;gap:10px;width:100%;min-width:0;
+  padding:10px 0;border-bottom:1px solid var(--line);text-align:left}
+.global-row:last-child{border-bottom:none}
+.global-row .grow{flex:1 1 auto;min-width:0;overflow-wrap:break-word}
+.global-row-btn{background:none;border-top:0;border-left:0;border-right:0;
+  color:var(--text);font:inherit;cursor:pointer;touch-action:manipulation;
+  min-height:48px}
+.global-sub{display:block;margin-top:2px}
+.global-row-actions{display:flex;flex-wrap:wrap;gap:6px;flex:none;
+  justify-content:flex-end}
+@media(max-width:560px){
+  .global-search-row{flex-direction:column}
+  .global-search-row .btn{width:100%}
+  .global-row{align-items:flex-start;flex-wrap:wrap}
+  .global-row-actions{flex:1 1 100%;justify-content:flex-start}
+  .global-row-actions .btn{flex:1 1 120px}
+  .sheet-tools{grid-template-columns:1fr}
+  .fast-sim-actions{grid-template-columns:1fr 1fr}
+}
+@media(orientation:landscape) and (max-height:520px){
+  .tutorial-ico{width:48px;height:48px;margin-bottom:8px}
+  .tutorial-dots{margin:10px 0 6px}
+}
+
+@media(max-width:560px){
+  .autosave-pill{font-size:11px;padding:4px 8px;gap:4px}
+  .topbar .grow{flex:1 1 150px}
+}
+
+.topbar-tools{margin-top:0}
+@media(max-width:700px){
+  .topbar-tools{flex:1 1 100%;order:3}
+  .topbar-tools .autosave-pill{flex:1 1 auto;justify-content:center}
+  .topbar-tools .topbar-search{flex:1 1 auto}
+}
+@media(max-width:700px){
+  .topbar-in{flex-wrap:wrap}
+  .autosave-pill{white-space:normal}
+}
