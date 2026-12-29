@@ -1199,6 +1199,57 @@ auto zoom".
 - Cache-bust `20261229-34`, cache SW `manajer-garuda-v3-31`, test
   baru `tests/v294.js`.
 
+## Manajer Garuda V2.9.5 (Sistem dinamis)
+
+- **Nilai pasar & gaji dinamis**: faktor performa dari menit bermain,
+  gol/assist per 90, clean sheet (GK/DF), rating rata-rata per laga,
+  umur/potensi (wonderkid yang benar-benar main naik ekstra, veteran
+  kehilangan menit turun ekstra). Nilai semua klub terinstansiasi
+  diperbarui tiap 4 matchday menuju target dinamis maks ±14% sekali
+  update, panah tren di Skuat, berita bila bintang klub user berubah
+  ≥10%. Tuntutan gaji perpanjangan/negosiasi mengikuti faktor yang
+  sama: inti produktif minta naik, pemain jarang main lebih mau
+  menerima gaji lebih kecil/pindah. Performa musim lalu terbawa
+  sebagian ke nilai/gaji awal musim baru.
+- **Target dewan dinamis per kompetisi**: liga, piala domestik, dan
+  tiap kompetisi kontinental yang diikuti punya target babak/posisi
+  sendiri, dihitung dari capaian musim lalu + kekuatan/dana klub +
+  kompetisi yang diikuti (finis 1 dari target 7 → target juara lagi
+  + UCL perempat/semifinal; anjlok/kas minus → target realistis
+  turun). Ditampilkan di menu Karier, diumumkan berita awal musim,
+  kepercayaan dewan menilai hasil + babak yang dicapai terhadapnya.
+- **Skema Tim A/B/C per kompetisi**: tiap skema susunan XI sendiri
+  dari dropdown posisi (aturan V2.9.2 tetap), pemetaan kompetisi →
+  skema bisa diatur (default Liga/Kontinental Tim A, Piala Tim B;
+  kompetisi kontinental spesifik bisa dipetakan sendiri), otomatis
+  dipakai saat laga kompetisi itu. AI juga merotasi di piala.
+  Rotasi menjaga stamina/moral dan menyebar menit bermain.
+- **Kondisi pemain dinamis**: menit aktual dari menit pergantian,
+  workload menumpuk, kebugaran/moral/form bergerak dari beban main,
+  hasil, peran (bintang dicadangkan moral turun lebih dalam), dan
+  kontribusi; istirahat memulihkan. Ikon status di Skuat/bangku
+  cadangan (Prima/Form bagus/Lelah/Moral rendah/Kelelahan/Cedera).
+  Pemain kelelahan rating efektifnya turun tajam dan risiko cedera
+  naik (korban cedera berbobot kondisi).
+- **Substitusi dinamis**: engine memilih pergantian dari skor, menit,
+  kondisi, kartu kuning, dan kebutuhan taktik (kalah tambah
+  penyerang, unggul akhir laga tambah gelandang bertahan/lindungi
+  bintang & eksekutor bola mati, unggul besar beri menit pemain
+  muda), lengkap dengan alasan di komentar; AI lawan logika sama.
+  Saat live match ada kartu Rekomendasi Asisten dengan button
+  Terima/Abaikan — jujur soal arsitektur seed: Terima berarti
+  pemain itu diistirahatkan di laga berikutnya (efek nyata ke XI).
+- **Fix gap Jadwal V2.9.4**: fixture grup kontinental klub user kini
+  tampil di Jadwal & Hasil sebelum ronde dimainkan (pratinjau
+  deterministik dari grup; sebelumnya semua ronde tampil "Pasangan
+  belum diundi" sampai dimainkan). Knockout yang belum diundi tetap
+  dilabeli jujur. Timeout workflow Validate dinaikkan 5 → 10 menit
+  karena suite membesar (final V2.9.4 timeout di 5 menit).
+- Migrasi save lama idempoten: lineup lama jadi Tim A, target liga
+  musim berjalan tidak diubah diam-diam, field kondisi/statistik
+  dilengkapi. Cache-bust `20261229-35`, cache SW
+  `manajer-garuda-v3-32`, test baru `tests/v295.js`.
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -1265,7 +1316,7 @@ pekerjaan bertahap:
 | V2.9.3 | Database dunia (MLS/Messi, pencarian Ronaldo/Messi seluruh katalog) + fix negosiasi bertumpuk + harga bintang realistis + label bintang/wonderkid + nama agen sesuai liga | selesai |
 | V2.9.3.1 | Hotfix Messi save lama: deploy menyalin data/ ke production (us-mls.js 404), loader data retry + cache-bust, label skuad parsial jujur | selesai |
 | V2.9.4 | Kompetisi kontinental penuh dimainkan (UCL/UEL/UECL/ACL Elite/Two/ACC/Libertadores/Sudamericana/Concacaf/CWC: jadwal, grup/bracket, klasemen, top skor/assist/kartu/clean sheet, halaman sendiri + dropdown kompetisi lain) + audit promosi-degradasi semua wilayah + koefisien liga dinamis memengaruhi slot | selesai |
-| V2.9.5 | Sistem dinamis: nilai pasar & gaji dari menit bermain/statistik, target dewan dinamis mengikuti kondisi klub, skema Tim A/B/C per kompetisi (moral/stamina/menit), kondisi pemain & substitusi dinamis | berikutnya |
+| V2.9.5 | Sistem dinamis: nilai pasar & gaji dari menit bermain/statistik, target dewan dinamis per kompetisi mengikuti capaian/kekuatan/dana klub, skema Tim A/B/C per kompetisi (moral/stamina/menit), kondisi pemain berikon status & substitusi dinamis + rekomendasi live, fix pratinjau jadwal kontinental | selesai |
 | V2.9.6 | Nama staff sesuai negara klub (rekrut lintas negara tetap bisa) + undangan melatih timnas banyak negara sesuai rating manajer & peringkat FIFA | berikutnya |
 | V2.9.7 | Sponsor redesign: slot komersial berkartu berbatas jelas + sponsor lebih banyak | berikutnya |
 | V2.9.8 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | berikutnya |
