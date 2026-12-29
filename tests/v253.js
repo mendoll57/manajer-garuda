@@ -143,7 +143,7 @@ test('laga timnas: caps/gol tercatat, ranking berubah, pemain kembali lelah', ()
   const tired = MG.nationalSquadEntries(s)
     .filter((e) => e.player.fitness < fitnessBefore[e.player.id]);
   assert.ok(tired.length >= 11, 'pemain kembali ke klub dengan kebugaran menurun');
-  assert.ok(s.news.some((n) => n.cat === 'timnas' && /Garuda/.test(n.title)), 'berita hasil timnas');
+  assert.ok(s.news.some((n) => n.cat === 'timnas' && /Indonesia/.test(n.title)), 'berita hasil timnas'); // V2.9.6 judul memakai nama tim
 });
 
 test('semusim klub penuh: FIFA matchday jalan, grup Kualifikasi PD selesai', () => {
@@ -240,8 +240,8 @@ test('guard file fase E: script, cache-bust 23, SW v3-20, UI timnas', () => {
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   const validate = fs.readFileSync(path.join(root, '.github/workflows/validate.yml'), 'utf8');
-  assert.match(index, /js\/national\.js\?v=20261229-35/, 'national.js dimuat cache-bust 23');
-  assert.match(sw, /manajer-garuda-v3-32/, 'SW v3-20');
+  assert.match(index, /js\/national\.js\?v=20261229-36/, 'national.js dimuat cache-bust 23');
+  assert.match(sw, /manajer-garuda-v3-33/, 'SW v3-20');
   assert.match(sw, /js\/national\.js/, 'national.js di precache SW');
   assert.match(ui, /\['timnas', 'flag', 'Timnas'\]/, 'menu Timnas di nav');
   assert.match(ui, /function viewTimnas/, 'layar Timnas ada');

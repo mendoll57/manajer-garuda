@@ -141,9 +141,9 @@ test('tidak ada drag-and-drop / tap-swap di kartu posisi', () => {
    'dragState', 'tapSelection', 'suppressClickUntil'].forEach((bad) => {
     assert.ok(!ui.includes(bad), bad + ' masih ada di ui.js');
   });
-  assert.match(ui, /class="pitch-card"/, 'kartu pitch statis');
+  assert.match(ui, /pitch-card-btn/, 'kartu pitch bisa diklik (V2.9.6)');
   assert.match(ui, /data-slot-pos/, 'dropdown posisi slot ada');
-  assert.match(ui, /data-lineup/, 'dropdown pemain ada');
+  assert.match(ui, /data-act="pitch-slot"/, 'panel slot klik card pitch ada (V2.9.6)');
 });
 
 test('posisi slot bisa diubah: RW->SS, DMF->CMF, GK terkunci, tersimpan', () => {
@@ -193,14 +193,14 @@ test('pilih pemain dropdown: cocok diterima, tak cocok ditolak', () => {
   assert.equal(MG.setLineupPlayer(s, stIdx, keeper.id).ok, false);
 });
 
-test('nol form angka + versi rilis v31 / SW v3-31 / cache-bust 20261229-35', () => {
+test('nol form angka + versi rilis v31 / SW v3-31 / cache-bust 20261229-36', () => {
   const jsFiles = fs.readdirSync(path.join(root, 'js')).filter((f) => f.endsWith('.js'));
   jsFiles.forEach((f) => {
     assert.ok(!/type\s*=\s*["']number["']/.test(read('js/' + f)), f + ' punya input number');
   });
   const index = read('index.html');
-  assert.ok((index.match(/20261229-35/g) || []).length >= 20);
-  assert.match(read('sw.js'), /manajer-garuda-v3-32/);
+  assert.ok((index.match(/20261229-36/g) || []).length >= 20);
+  assert.match(read('sw.js'), /manajer-garuda-v3-33/);
   assert.match(read('.github/workflows/validate.yml'), /node tests\/v292\.js/);
 });
 

@@ -71,8 +71,8 @@ test('pitch ringkas: chip kecil berkoordinat, dropdown di bawah pitch', () => {
   const ui = read('js/ui.js'), css = read('css/style.css');
   assert.match(ui, /formationLayout\(t\.formation\)/, 'UI memakai layout formasi');
   assert.match(ui, /style="left:' \+ xy\[0\] \+ '%;top:' \+ xy\[1\] \+ '%"/, 'chip diposisikan koordinat');
-  assert.match(ui, /lineup-grid/, 'dropdown per posisi di grid bawah pitch');
-  assert.match(ui, /data-lineup/, 'dropdown tetap berfungsi');
+  assert.doesNotMatch(ui, /Pilih Pemain per Posisi/, 'dropdown bawah pitch dihapus V2.9.6');
+  assert.match(ui, /data-act="pitch-slot"/, 'klik card pitch berfungsi (V2.9.6)');
   assert.ok(!/pitch-line/.test(ui), 'baris flex lama yang memecah formasi sudah hilang');
   assert.match(css, /\.pitch-editor\{[^}]*aspect-ratio:4\/4\.6/, 'rasio pitch wajar, tidak memanjang');
   assert.match(css, /\.pitch-editor\{[^}]*max-height:560px/, 'tinggi pitch dibatasi');
@@ -117,8 +117,14 @@ test('tawaran timnas hanya tengah karier berbasis rating', () => {
   assert.ok(offer && /rating/.test(offer.reason), 'tawaran datang dengan alasan rating');
   // Rating kurang: tetap tidak ditawari walau sudah lama bermain.
   const s2 = career(2823);
-  s2.managerProfile.rating = 55; s2.matchdayIndex = 30;
-  assert.equal(MG.offerNationalJob(s2, false), null, 'rating 55 belum cukup');
+  s2.managerProfile.rating = 50; s2.matchdayIndex = 30;
+  assert.equal(MG.offerNationalJob(s2, false), null, 'rating 50 belum cukup negara mana pun');
+  // V2.9.6 rating 55 diundang negara kecil, bukan Indonesia.
+  s2.managerProfile.rating = 55;
+  const smallOffer = MG.offerNationalJob(s2, false);
+  assert.ok(smallOffer && smallOffer.teamId !== 'IDN',
+    'rating 55 hanya negara kecil: ' + (smallOffer && smallOffer.teamId));
+  s2.national.offers = []; s2.national.offer = null;
   // Jalur 58 + trofi.
   s2.managerProfile.rating = 58; s2.managerProfile.trophies = 1;
   assert.equal(MG.nationalOfferEligible(s2).ok, true, '58 + trofi layak');
@@ -154,8 +160,8 @@ test('spacing Berita & global konsisten, anti-zoom utuh, guard file', () => {
   assert.match(css, /\.listrow\{padding:var\(--pad-row\) 0/, 'baris daftar standar');
   assert.match(css, /input,select,textarea\{font-size:16px\}/, 'form tetap 16px anti-zoom');
   assert.match(read('index.html'), /maximum-scale=1/, 'viewport terkunci');
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-35/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-32/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-36/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-33/);
   assert.match(read('.github/workflows/validate.yml'), /node tests\/v282\.js/);
 });
 
