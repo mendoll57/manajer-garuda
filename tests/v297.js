@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 ['utils', 'data-clubs', 'data-expansion', 'data-indonesia-tiers', 'data-real',
- 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4',
+ 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4', 'data-fifa','data-league-rules',
  'generate', 'engine', 'state', 'live', 'manager', 'crud', 'world',
  'commercial', 'academy', 'transfer', 'national', 'media', 'continental',
  'storage', 'feedback'].forEach((m) => require('../js/' + m + '.js'));
@@ -86,6 +86,7 @@ test('penawaran berkala: slot kosong segar, aktif sisa 1 musim dibuka perpanjang
 test('perpanjang aman + nego naik deterministik', () => {
   const s = career('persib', 2976);
   MG.signAllCommercialSlots(s);
+  Object.values(s.commercial.slots).forEach((c) => { if (c) c.years = 1; });
   const before = { ...s.commercial.slots.main };
   const res = MG.renewCommercialContract(s, 'main', 0);
   assert.ok(res.ok && res.outcome === 'extended', res.msg);
@@ -100,7 +101,7 @@ test('perpanjang aman + nego naik deterministik', () => {
       'kontrak tetap aktif apa pun hasil nego ' + key);
   });
   const bad = MG.renewCommercialContract(s, 'main', 0);
-  assert.ok(bad.ok, 'perpanjang berulang tetap sah');
+  assert.ok(!bad.ok, 'V2.9.11.1 perpanjang berulang ditolak anti-eksploitasi');
 });
 
 test('ganti sponsor aktif: kompensasi putus kontrak, saldo cukup dijaga', () => {
@@ -219,12 +220,12 @@ test('ekonomi sim: semusim sponsor penuh saldo sehat, penawaran berkala jalan', 
     'penawaran berkala benar-benar jalan di weeklyProcess');
 });
 
-test('guard versi v41 / SW v3-38 / validate', () => {
-  assert.ok(read('index.html').includes('?v=20261229-41'));
+test('guard versi v42 / SW v3-39 / validate', () => {
+  assert.ok(read('index.html').includes('?v=20261229-42'));
   assert.ok(!read('index.html').includes('20261229-36'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-38'));
-  assert.equal(MG.DATA_VERSION, '20261229-41');
-  assert.ok(read('.github/workflows/validate.yml').includes('tests/v297.js'));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-39'));
+  assert.equal(MG.DATA_VERSION, '20261229-42');
+  assert.ok(read('.github/workflows/validate.yml').includes('tests/ci-run.js'));
 });
 
 console.log('\nV2.9.7: ' + passed + ' tes lolos.');

@@ -966,6 +966,16 @@
     if (!contract || contract.status !== 'active') {
       return { ok: false, msg: 'Tidak ada kontrak aktif di slot ' + def.label + '.' };
     }
+    // V2.9.11.1 anti-eksploitasi: perpanjang/nego hanya saat sisa
+    // kontrak <=1 musim dan sekali per musim. Klik Perpanjang
+    // berulang tidak lagi menaikkan nilai/durasi majemuk.
+    if ((contract.years || 1) > 1) {
+      return { ok: false, msg: 'Kontrak ' + contract.name + ' masih ' +
+        contract.years + ' musim. Perpanjang dibuka saat sisa 1 musim.' };
+    }
+    if (contract.renewedSeason === state.season) {
+      return { ok: false, msg: contract.name + ' sudah diperpanjang musim ini.' };
+    }
     var rep = MG.commercialReputation(state);
     pct = Number(pct) || 0;
     if (pct <= 0) {
@@ -974,6 +984,7 @@
         Math.round(contract.perSeason * (1 + adj) / 1e6) * 1e6);
       contract.years = (contract.years || 1) + 2;
       contract.renewalOfferedSeason = null;
+      contract.renewedSeason = state.season;
       syncLegacy(state);
       var msg0 = contract.name + ' memperpanjang ' + def.label + ' 2 musim, ' +
         'nilai ' + MG.fmtRp(contract.perSeason) + '/musim (reputasi ' + rep + ').';
@@ -995,6 +1006,7 @@
       contract.perSeason = asking;
       contract.years = (contract.years || 1) + 2;
       contract.renewalOfferedSeason = null;
+      contract.renewedSeason = state.season;
       syncLegacy(state);
       var msg1 = contract.name + ' menerima nego perpanjang +' + pct + '%: ' +
         MG.fmtRp(asking) + '/musim, kontrak +2 musim.';
@@ -1006,6 +1018,7 @@
       contract.perSeason = counter;
       contract.years = (contract.years || 1) + 1;
       contract.renewalOfferedSeason = null;
+      contract.renewedSeason = state.season;
       syncLegacy(state);
       var msg2 = contract.name + ' counter perpanjang di ' + MG.fmtRp(counter) +
         '/musim, kontrak +1 musim.';

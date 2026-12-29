@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 ['utils', 'data-clubs', 'data-expansion', 'data-indonesia-tiers', 'data-real',
- 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4',
+ 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4', 'data-fifa','data-league-rules',
  'generate', 'engine', 'state', 'live', 'manager', 'crud', 'world',
  'commercial', 'academy', 'transfer', 'national', 'media', 'continental',
  'storage', 'feedback'].forEach((m) => require('../js/' + m + '.js'));
@@ -235,13 +235,13 @@ test('UI: Jelajahi Negara, Marketplace halaman sendiri (V2.9.1), breadcrumb, aks
 });
 
 test('guard: cache-bust 28, SW v3-25, anti-zoom & form 16px utuh', () => {
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-41/);
-  assert.match(read('index.html'), /js\/world\.js\?v=20261229-41/);
-  assert.match(read('index.html'), /css\/style\.css\?v=20261229-41/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-42/);
+  assert.match(read('index.html'), /js\/world\.js\?v=20261229-42/);
+  assert.match(read('index.html'), /css\/style\.css\?v=20261229-42/);
   assert.ok(!/maximum-scale|user-scalable=no/.test(read('index.html')), 'pinch-zoom dibuka (panduan UI v2)');
-  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-39/);
   assert.match(read('css/style.css'), /touch-action:manipulation/);
-  assert.match(read('.github/workflows/validate.yml'), /tests\/v284\.js/);
+  assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
 });
 
 console.log('\nv284: ' + passed + '/' + passed + ' lulus');

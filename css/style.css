@@ -1527,3 +1527,81 @@ select{height:48px}
 .ranking-row .grow span,.ranking-row .small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
 .fact-chip{flex-wrap:wrap}
 .fact-value{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%}
+
+/* V2.9.11.1: statistik pemain satu kontainer, tiap info baris sendiri
+   label kiri nilai kanan, garis bawah tiap baris kecuali terakhir.
+   Berlaku semua kartu pemain (playerFactsHtml/factChip sentral). */
+.player-facts{display:block;border:1px solid var(--line);border-radius:12px;
+  background:var(--surface2);padding:4px 12px;margin-top:8px;min-width:0}
+.player-facts.compact{padding:2px 10px;margin-top:6px}
+.fact-chip{display:flex;align-items:center;gap:8px;width:100%;
+  box-sizing:border-box;padding:6px 0;border:0;border-radius:0;
+  background:transparent;border-bottom:1px solid var(--line);
+  font-size:13px;line-height:1.35}
+.fact-chip:last-child{border-bottom:0}
+.fact-chip .fact-label{flex:none}
+.fact-chip .fact-value{margin-left:auto;text-align:right;justify-content:flex-end}
+.player-facts.compact .fact-chip{padding:5px 0;font-size:12.5px}
+/* V2.9.11.1: header mobile tidak overlap — nama klub satu baris
+   ellipsis di ruang tersisa, logo/tombol tidak menekan teks. */
+.topbar-in{flex-wrap:nowrap}
+.topbar-in>*{flex:none}
+.topbar .clubname{flex:1 1 auto;min-width:0;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+@media(max-width:480px){
+  .topbar-in{gap:6px;padding:8px 10px}
+  .topbar .clubname{font-size:15px}
+  .playbtn{padding:10px 8px;font-size:13px;white-space:nowrap}
+  .playbtn .mg-icon{display:none}
+}
+
+/* V2.9.11.1 redesign Fasilitas + bendera ranking FIFA */
+.fasilitas-grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.fasilitas-grid{grid-template-columns:1fr 1fr}}
+.fasilitas-card{display:flex;flex-direction:column;gap:12px;margin-bottom:0}
+.fasilitas-top{display:flex;align-items:flex-start;gap:12px}
+.fasilitas-top h3{margin:0}
+.fasilitas-top p{margin:2px 0 0}
+.fasilitas-ico{display:inline-flex;align-items:center;justify-content:center;
+  width:48px;height:48px;flex:none;border:1px solid var(--line);
+  border-radius:12px;background:var(--surface2);color:var(--accent)}
+.level-pips{display:flex;gap:6px}
+.level-pip{flex:1;height:8px;border-radius:99px;background:var(--surface2);
+  border:1px solid var(--line)}
+.level-pip.on{background:var(--accent);border-color:var(--accent)}
+.fasilitas-card .btn,.fasilitas-pitch .btn{width:100%}
+.fasilitas-pitch{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.ranking-flag{font-size:22px;line-height:1;flex:none;width:34px;text-align:center}
+.global-search-row input{font-size:16px;min-height:48px}
+
+/* V2.9.11.1 Skuat grup posisi seperti klasemen */
+.skuat-group-head{display:flex;align-items:center;gap:12px;margin:16px 0 0;
+  padding:10px 12px;border-radius:12px 12px 0 0;color:#fff;
+  border:1px solid var(--line);border-bottom:0}
+.skuat-group-head b{font-size:18px;letter-spacing:1px}
+.skuat-group-head span{font-size:13px;opacity:.92}
+.skuat-table{border:1px solid var(--line);border-radius:0 0 12px 12px;overflow:hidden}
+.skuat-row{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;
+  background:var(--surface);color:var(--text);border:0;
+  border-bottom:1px solid var(--line);padding:10px 12px;cursor:pointer}
+.skuat-row:last-child{border-bottom:0}
+.skuat-no{flex:none;width:34px;height:34px;display:inline-flex;align-items:center;
+  justify-content:center;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface2);font-weight:800}
+.skuat-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+
+/* V2.9.11.1 Berita gaya koran + transisi halus */
+.news-paper{align-items:flex-start;text-align:left;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.news-paper:hover{transform:translateY(-1px)}
+.news-paper:active{transform:scale(.995)}
+.news-kicker{display:block;font-size:11px;font-weight:800;letter-spacing:1.2px;
+  text-transform:uppercase;color:var(--accent);margin-bottom:2px}
+.news-paper.important .news-title{font-size:19px;line-height:1.25;font-weight:900}
+.news-paper .news-body{line-height:1.45}
+.news-detail-title{font-size:22px;line-height:1.25}
+@keyframes mg-fade-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.modal-card{animation:mg-fade-up .22s ease}
+@media (prefers-reduced-motion: reduce){
+  .news-paper,.modal-card{transition:none;animation:none}
+  .news-paper:hover,.news-paper:active{transform:none}
+}

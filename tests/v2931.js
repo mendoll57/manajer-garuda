@@ -10,7 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execSync } = require('node:child_process');
 ['utils', 'data-clubs', 'data-expansion', 'data-indonesia-tiers', 'data-real',
- 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4',
+ 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4', 'data-fifa','data-league-rules',
  'generate', 'engine', 'state', 'live', 'manager', 'crud', 'world',
  'commercial', 'academy', 'transfer', 'national', 'media', 'continental',
  'storage', 'feedback'].forEach((m) => require('../js/' + m + '.js'));
@@ -96,7 +96,7 @@ test('save lama pra-V2.9.3: Messi & Ronaldo ketemu, browse AS 30 klub', () => {
 
 test('loader data: gagal muat bisa retry, src ber-cache-bust versi', () => {
   const gen = read('js/generate.js');
-  assert.match(gen, /MG\.DATA_VERSION = '20261229-41'/);
+  assert.match(gen, /MG\.DATA_VERSION = '20261229-42'/);
   assert.match(gen, /data\/players\/' \+ id \+ '\.js\?v=' \+ MG\.DATA_VERSION/);
   assert.match(gen, /script\.onerror[\s\S]*?delete squadDataLoaded\[id\]/,
     'onerror menghapus tanda loaded supaya pencarian berikut retry');
@@ -106,10 +106,10 @@ test('loader data: gagal muat bisa retry, src ber-cache-bust versi', () => {
 });
 
 test('versi V2.9.3.1: entry v33, SW v3-31, workflow test+deploy data', () => {
-  assert.match(read('index.html'), /20261229-41/);
+  assert.match(read('index.html'), /20261229-42/);
   assert.ok(!read('index.html').includes('20261229-32'));
-  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
-  assert.match(read('.github/workflows/validate.yml'), /node tests\/v2931\.js/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-39/);
+  assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
   assert.match(read('.github/workflows/deploy.yml'), /cp -R css js assets data _site\//);
   assert.match(read('.github/workflows/deploy.yml'),
     /test -f _site\/data\/players\/us-mls\.js/);

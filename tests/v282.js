@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 ['utils', 'data-clubs', 'data-expansion', 'data-indonesia-tiers', 'data-real',
- 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4',
+ 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4', 'data-fifa','data-league-rules',
  'generate', 'engine', 'state', 'live', 'manager', 'crud', 'world',
  'commercial', 'academy', 'transfer', 'national', 'media', 'continental',
  'storage', 'feedback'].forEach((m) => require('../js/' + m + '.js'));
@@ -161,9 +161,9 @@ test('spacing Berita & global konsisten, anti-zoom utuh, guard file', () => {
   assert.match(css, /\.listrow\{padding:var\(--pad-row\) 0/, 'baris daftar standar');
   assert.match(css, /input,select,textarea\{font-size:16px\}/, 'form tetap 16px anti-zoom');
   assert.ok(!/maximum-scale|user-scalable=no/.test(read('index.html')), 'pinch-zoom dibuka (panduan UI v2)');
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-41/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
-  assert.match(read('.github/workflows/validate.yml'), /node tests\/v282\.js/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-42/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-39/);
+  assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
 });
 
 console.log('\nV2.8.2: ' + passed + '/8 lulus');

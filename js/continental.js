@@ -76,10 +76,10 @@
       stages: stages(['Perempat Final', 'Semifinal', 'Final']),
       singleLegStages: ['Perempat Final', 'Semifinal', 'Final'],
       coefWeight: 1, prizeFactor: 1.8,
-      format: 'adaptasi katalog 16 klub, 4 grup isi 4, 2 besar ke perempat final; QF/SF/final 1 leg tempat netral (real: 24 klub fase liga 2 wilayah, top8 ke 16 besar)' },
+      format: 'zona Barat + Timur: adaptasi katalog 16 klub, 4 grup isi 4 (2 grup Barat, 2 grup Timur), 2 besar ke perempat final; QF/SF/final 1 leg tempat netral (real: 24 klub fase liga 2 wilayah Barat/Timur, top8 tiap zona ke 16 besar)' },
     'acl-two': { name: 'ACL Two', short: 'ACL Two', region: 'asia', color: '#c084fc',
       size: 16, groups: 4, qualify: 'top2', stages: stages(KO_QF), coefWeight: 0.7,
-      prizeFactor: 0.9, format: 'adaptasi katalog 16 klub, 4 grup isi 4, 2 besar ke perempat final 2 leg, final 1 leg (real: 32 klub 8 grup, top2 ke 16 besar)' },
+      prizeFactor: 0.9, format: 'zona Barat + Timur: adaptasi katalog 16 klub, 4 grup isi 4 (2 grup Barat, 2 grup Timur), 2 besar ke perempat final 2 leg, final 1 leg (real: 32 klub 8 grup Barat/Timur, top2 ke 16 besar)' },
     'acc': { name: 'ASEAN Club Championship', short: 'ACC', region: 'asia', color: '#22c55e',
       size: 12, groups: 2, qualify: 'top2', singleRoundRobin: true,
       stages: stagesFrom(5, ['Semifinal', 'Semifinal', 'Final', 'Final']),
@@ -386,13 +386,24 @@
     var list = alloc.qualifiers[compKey];
     var size = MG.CONTINENTAL_DEFS[compKey].size;
     if (list.length >= size) {
+      // V2.9.11.1: klub terlindungi (juara liga/juara kontinental)
+      // tidak pernah tergeser oleh sisipan kualifikasi lain.
+      var prot = alloc.protected || {};
       var dropIdx = -1;
       for (var i = list.length - 1; i >= 0; i--) {
+        if (prot[list[i]]) continue;
         if (club && MG.clubData(list[i]).country === club.country) { dropIdx = i; break; }
+      }
+      if (dropIdx < 0) {
+        for (var j = list.length - 1; j >= 0; j--) {
+          if (!prot[list[j]]) { dropIdx = j; break; }
+        }
       }
       if (dropIdx < 0) dropIdx = list.length - 1;
       list.splice(dropIdx, 1);
     }
+    alloc.protected = alloc.protected || {};
+    alloc.protected[clubId] = true;
     list.push(clubId);
     vacated.forEach(function (k) {
       if (k === compKey || k === 'cwc') return;
@@ -1384,9 +1395,25 @@
           (comp.key !== 'cwc' ? ' Juara bertahan lolos lagi musim depan dan masuk Piala Dunia Antarklub.' : '')
       });
     } else if (MG.addNews) {
-      MG.addNews(state, MG.clubData(winnerId).name + ' menjuarai ' + comp.name +
-        ' musim ' + state.season +
-        (userInFinal ? ' setelah mengalahkan tim Anda di final.' : '.'), 'info');
+      // V2.9.11.1 berita besar dunia: final kontinental siapa lawan
+      // siapa + hasil, langsung (bukan ringkasan mingguan).
+      var finalTie = comp.ties.filter(function (t) {
+        return t.stage === 'Final';
+      })[0];
+      var runnerId = finalTie
+        ? (finalTie.winner === finalTie.teamA ? finalTie.teamB : finalTie.teamA)
+        : null;
+      MG.addNews(state, {
+        cat: 'dunia', kind: 'info', importance: 'penting', clubId: winnerId,
+        title: MG.clubData(winnerId).name + ' juara ' + comp.name + '!',
+        body: 'Final ' + comp.name + ' musim ' + state.season + ': ' +
+          MG.clubData(winnerId).name +
+          (runnerId ? ' mengalahkan ' + MG.clubData(runnerId).name : '') +
+          (finalTie && finalTie.aggA != null
+            ? ' dengan agregat ' + finalTie.aggA + '-' + finalTie.aggB : '') +
+          (userInFinal ? ' (tim Anda kalah di final).' : '.') +
+          ' Gelar ini dari simulasi kompetisi musim berjalan.'
+      });
     }
   }
 
@@ -1748,16 +1775,33 @@
       });
     });
     var alloc = MG.continentalAllocate(state, ranked);
-    // 3) Juara bertahan tiap kompetisi lolos lagi; juara tier bawah
-    //    Amerika Selatan/Eropa/Asia naik ke tier atas wilayahnya.
-    var holderUp = { suda: 'lib', uel: 'ucl', uecl: 'uel', 'acl-two': 'acl-elite', acc: 'acl-two' };
-    MG.CONTINENTAL_KEYS.forEach(function (key) {
-      if (key === 'cwc') return;
-      var comp = cont.comps[key];
-      if (comp && comp.winner) {
-        insertQualifier(alloc, holderUp[key] || key, comp.winner);
-      }
+    // V2.9.11.1 prioritas slot: juara liga tiap negara terlindungi,
+    // juara liga 5 besar Eropa + juara liga wilayah lain wajib tier
+    // atas musim depan; juara kontinental tier bawah naik tier atas
+    // (juara UEL -> UCL walau posisi liga di luar zona, dst).
+    alloc.protected = {};
+    Object.keys(ranked).forEach(function (country) {
+      if (ranked[country] && ranked[country][0])
+        alloc.protected[ranked[country][0]] = true;
     });
+    var leagueChampComp = { europe: 'ucl', asia: 'acl-elite',
+      southamerica: 'lib', northamerica: 'concacaf' };
+    var top5Europe = ['EN', 'ES', 'IT', 'DE', 'FR'];
+    Object.keys(MG.CONTINENTAL_REGIONS).forEach(function (region) {
+      MG.CONTINENTAL_REGIONS[region].countries.forEach(function (country) {
+        if (region === 'europe' && top5Europe.indexOf(country) < 0) return;
+        var champ = ranked[country] && ranked[country][0];
+        if (champ) insertQualifier(alloc, leagueChampComp[region], champ);
+      });
+    });
+    var holderUp = { suda: 'lib', uel: 'ucl', uecl: 'uel', 'acl-two': 'acl-elite', acc: 'acl-two' };
+    ['uecl', 'uel', 'ucl', 'acc', 'acl-two', 'acl-elite', 'suda', 'lib', 'concacaf']
+      .forEach(function (key) {
+        var comp = cont.comps[key];
+        if (comp && comp.winner) {
+          insertQualifier(alloc, holderUp[key] || key, comp.winner);
+        }
+      });
     // 4) Juara piala domestik SEMUA negara (V2.9.8: cup negara lain
     //    dimainkan latar): tiket tier kontinental terendah wilayahnya
     //    bila belum lolos (pola nyata cup winner).

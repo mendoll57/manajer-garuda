@@ -282,9 +282,13 @@
         note: MG.clubData(sellerId).name + ' → ' + MG.clubData(buyerId).name,
         fee: fee, season: state.season
       });
-      MG.addNews(state, { cat: 'transfer', clubId: buyerId,
-        title: p.name + ' pindah ke ' + MG.clubData(buyerId).name,
-        body: 'Transfer AI: ' + p.name + ' pindah dari ' + MG.clubData(sellerId).name +
+      var bigDeal = fee >= 2e11 || (p.rating || 0) >= 85;
+      MG.addNews(state, { cat: bigDeal ? 'dunia' : 'transfer', clubId: buyerId,
+        importance: bigDeal ? 'penting' : undefined,
+        title: (bigDeal ? 'Transfer besar: ' : '') + p.name + ' pindah ke ' +
+          MG.clubData(buyerId).name,
+        body: 'Transfer AI: ' + p.name + ' (rating ' + (p.rating || '-') +
+          ') pindah dari ' + MG.clubData(sellerId).name +
           ' ke ' + MG.clubData(buyerId).name + ' senilai ' + MG.fmtRp(fee) + '.' });
     }
   }
@@ -299,6 +303,32 @@
       MG.addNews(state, { cat: 'dunia', title: 'Kabar ' + league.name,
         body: league.leader + ' masih memimpin (koefisien liga ' + league.coefficient +
           '). Kompetisi lain tetap berjalan di latar belakang.' });
+    }
+    // Rumor transfer besar dunia (dinamis dari pemain bintang save).
+    if (state.matchdayIndex > 0 && state.matchdayIndex % 8 === 0 && rng.chance(0.7)) {
+      var stars = [];
+      Object.keys(state.clubs || {}).forEach(function (cid) {
+        if (cid === state.userClubId) return;
+        (state.clubs[cid].squad || []).forEach(function (pl) {
+          if ((pl.rating || 0) >= 84 && (pl.value || 0) >= 1e11)
+            stars.push({ p: pl, clubId: cid });
+        });
+      });
+      if (stars.length) {
+        var pickStar = rng.pick(stars);
+        var suitors = state.leagueIds.filter(function (id) {
+          return id !== pickStar.clubId && id !== state.userClubId;
+        });
+        if (suitors.length) MG.addNews(state, {
+          cat: 'dunia', clubId: pickStar.clubId,
+          title: 'Rumor: ' + pickStar.p.name + ' diincar ' +
+            MG.clubData(rng.pick(suitors)).name,
+          body: 'Media dunia melaporkan ' + pickStar.p.name + ' (rating ' +
+            pickStar.p.rating + ', nilai ' + MG.fmtRp(pickStar.p.value) +
+            ') dari ' + MG.clubData(pickStar.clubId).name +
+            ' masuk radar transfer. Belum ada tawaran resmi; ini rumor, bukan transfer selesai.'
+        });
+      }
     }
     // Pergantian pelatih AI.
     if (rng.chance(0.1)) {

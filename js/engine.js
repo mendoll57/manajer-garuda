@@ -631,7 +631,7 @@
   };
 
   // Tabel liga dari daftar hasil.
-  MG.computeTable = function (clubIds, results) {
+  MG.computeTable = function (clubIds, results, leagueId) {
     var table = {};
     clubIds.forEach(function (id) { table[id] = { id: id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] }; });
     results.forEach(function (r) {
@@ -642,8 +642,35 @@
       else if (r.homeGoals < r.awayGoals) { a.w++; h.l++; a.pts += 3; a.form.push('M'); h.form.push('K'); }
       else { h.d++; a.d++; h.pts++; a.pts++; h.form.push('S'); a.form.push('S'); }
     });
+    // V2.9.11.1 tiebreaker per liga real life: La Liga/Serie A/Portugal/
+    // Saudi/Indonesia head-to-head dulu, Brasil kemenangan dulu,
+    // Premier League/Bundesliga/Ligue 1 dll selisih gol dulu.
+    var rule = leagueId && MG.leagueRule ? MG.leagueRule(leagueId) : null;
+    var tb = rule ? rule.tiebreak : 'gd';
+    function h2h(x, y) {
+      var xp = 0, yp = 0, xg = 0, yg = 0;
+      results.forEach(function (r) {
+        if ((r.homeId === x.id && r.awayId === y.id) ||
+            (r.homeId === y.id && r.awayId === x.id)) {
+          var xGoals = r.homeId === x.id ? r.homeGoals : r.awayGoals;
+          var yGoals = r.homeId === x.id ? r.awayGoals : r.homeGoals;
+          xg += xGoals; yg += yGoals;
+          if (xGoals > yGoals) xp += 3; else if (yGoals > xGoals) yp += 3;
+          else { xp++; yp++; }
+        }
+      });
+      return (yp - xp) || (yg - xg);
+    }
     return Object.values(table).sort(function (x, y) {
-      return y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.id.localeCompare(y.id);
+      var base = y.pts - x.pts;
+      if (base) return base;
+      if (tb === 'h2h') {
+        var h = h2h(x, y);
+        if (h) return h;
+      }
+      if (tb === 'wins' && y.w !== x.w) return y.w - x.w;
+      return (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf ||
+        y.w - x.w || x.id.localeCompare(y.id);
     });
   };
 

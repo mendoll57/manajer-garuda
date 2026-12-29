@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 ['utils', 'data-clubs', 'data-expansion', 'data-indonesia-tiers', 'data-real',
- 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4',
+ 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4', 'data-fifa','data-league-rules',
  'generate', 'engine', 'state', 'live', 'manager', 'crud', 'world',
  'commercial', 'academy', 'transfer', 'national', 'media', 'continental',
  'storage', 'feedback'].forEach((m) => require('../js/' + m + '.js'));
@@ -232,11 +232,11 @@ test('UI taktik: klik card + swipe, dropdown bawah dihapus, header aman', () => 
 });
 
 test('guard versi v36 / SW v3-33 / data version', () => {
-  assert.ok(read('index.html').includes('?v=20261229-41'));
+  assert.ok(read('index.html').includes('?v=20261229-42'));
   assert.ok(!read('index.html').includes('20261229-35'));
-  assert.ok(read('sw.js').includes("manajer-garuda-v3-38"));
-  assert.equal(MG.DATA_VERSION, '20261229-41');
-  assert.ok(read('.github/workflows/validate.yml').includes('tests/v296.js'));
+  assert.ok(read('sw.js').includes("manajer-garuda-v3-39"));
+  assert.equal(MG.DATA_VERSION, '20261229-42');
+  assert.ok(read('.github/workflows/validate.yml').includes('tests/ci-run.js'));
 });
 
 console.log('\nV2.9.6: ' + passed + ' tes lolos.');

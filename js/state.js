@@ -1486,7 +1486,7 @@
   MG.matchdayFinance = function (state, rng, match, res) {
     var club = MG.clubData(state.userClubId);
     var fx = MG.staffEffects(state);
-    var table = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }));
+    var table = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }), state.leagueId);
     var pos = table.findIndex(function (t) { return t.id === state.userClubId; }) + 1 || 10;
     var formBoost = 0;
     var recent = state.results.filter(function (r) { return r.homeId === state.userClubId || r.awayId === state.userClubId; }).slice(-5);
@@ -1727,7 +1727,7 @@
       MG.refreshCommercialOffers(state);
     // Evaluasi posisi vs target BERKALA (tiap 4 pekan), bukan hukuman
     // dobel tiap pekan. Tren 5 laga terakhir ikut dinilai.
-    var table2 = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }));
+    var table2 = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }), state.leagueId);
     var pos2 = table2.findIndex(function (t) { return t.id === state.userClubId; }) + 1;
     if (pos2 > 0 && table2[0] && table2[0].p >= 6 && md % 4 === 0) {
       var recentPts = state.results.filter(function (r) {
@@ -2054,7 +2054,7 @@
     // pool promosi/degradasi latar disimpan untuk musim depan dan
     // kualifikasi kontinental membaca tabel latar ini.
     if (MG.finishWorldComp) MG.finishWorldComp(state, rng);
-    var table = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }));
+    var table = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }), state.leagueId);
     var pos = table.findIndex(function (t) { return t.id === state.userClubId; }) + 1;
     var champion = MG.splitSeasonActive && MG.splitSeasonActive(state) && state.splitSeason.champion
       ? state.splitSeason.champion : table[0] ? table[0].id : null;
@@ -2274,7 +2274,7 @@
     var nextId = nextIdFactory(state);
     var summary = state.seasonSummary;
     var oldDivision = state.division;
-    var table = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }));
+    var table = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }), state.leagueId);
     var isID = MG.isIndonesia(state);
     var foreignPyramid = !isID && MG.hasPyramid(state.countryId);
     var promoted = isID && oldDivision > 1 ? table.slice(0, oldDivision === 4 ? 1 : 3).map(function (x) { return x.id; })

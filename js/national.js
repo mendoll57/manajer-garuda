@@ -103,14 +103,31 @@
     ['NZL', 'Selandia Baru', 72, 85, 1280, 'OFC']
   ];
   MG.NATIONAL_TEAMS = {};
-  TEAMS.forEach(function (t) {
-    MG.NATIONAL_TEAMS[t[0]] = { id: t[0], name: t[1], short: t[0], strength: t[2],
-      rank: t[3], points: t[4], region: t[5], confed: 'AFC' };
-  });
-  WORLD_TEAMS.forEach(function (t) {
-    MG.NATIONAL_TEAMS[t[0]] = { id: t[0], name: t[1], short: t[0], strength: t[2],
-      rank: t[3], points: t[4], region: t[5], confed: t[5] };
-  });
+  // V2.9.11.1: semua 211 anggota FIFA dari ranking resmi
+  // 25 November 2026 (js/data-fifa.js). Kekuatan diturunkan dari
+  // poin resmi; pool pemain non-katalog tetap terbatas berlabel.
+  var ASEAN_CODES = { IDN:1, MAS:1, THA:1, VIE:1, SIN:1, PHI:1, MYA:1,
+    CAM:1, LAO:1, BRN:1, TLS:1 };
+  if (MG.FIFA_TEAMS_RAW && MG.FIFA_TEAMS_RAW.length) {
+    MG.FIFA_TEAMS_RAW.forEach(function (row, i) {
+      var p = row.split('|');
+      var pts = Number(p[2]);
+      MG.NATIONAL_TEAMS[p[0]] = { id: p[0], name: p[1], short: p[0],
+        strength: clamp(Math.round(55 + (pts - 700) / 30), 48, 90),
+        rank: i + 1, points: pts,
+        region: ASEAN_CODES[p[0]] ? 'ASEAN' : p[3],
+        confed: p[3], flagIso: p[4] };
+    });
+  } else {
+    TEAMS.forEach(function (t) {
+      MG.NATIONAL_TEAMS[t[0]] = { id: t[0], name: t[1], short: t[0], strength: t[2],
+        rank: t[3], points: t[4], region: t[5], confed: 'AFC' };
+    });
+    WORLD_TEAMS.forEach(function (t) {
+      MG.NATIONAL_TEAMS[t[0]] = { id: t[0], name: t[1], short: t[0], strength: t[2],
+        rank: t[3], points: t[4], region: t[5], confed: t[5] };
+    });
+  }
   MG.WORLD_CUP_SLOTS = { UEFA: 13, CONMEBOL: 6, CAF: 5, AFC: 5, CONCACAF: 3 };
   MG.nationalTeam = function (id) { return MG.NATIONAL_TEAMS[id] || null; };
   MG.NATIONAL_COMP_LABEL = {
@@ -181,6 +198,15 @@
     var fr = state.fifaRanking;
     fr.points = fr.points || {};
     fr.prevRanks = fr.prevRanks || {};
+    // V2.9.11.1 migrasi: poin di-reset sekali ke ranking resmi
+    // 25 November 2026 (211 tim), sesudahnya bergerak rumus SUM.
+    if (!fr.officialV29111 && MG.FIFA_TEAMS_RAW) {
+      fr.points = {};
+      fr.prevRanks = {};
+      fr.officialV29111 = true;
+      if (state.national && MG.NATIONAL_TEAMS[myId(state)])
+        state.national.points = MG.NATIONAL_TEAMS[myId(state)].points;
+    }
     Object.keys(MG.NATIONAL_TEAMS).forEach(function (id) {
       if (fr.points[id] == null) fr.points[id] = MG.NATIONAL_TEAMS[id].points;
     });
@@ -206,7 +232,7 @@
           state.national.points != null) pts = state.national.points;
       return { teamId: id, name: t.name, confed: t.confed,
         region: t.region, strength: t.strength,
-        countryId: TEAM_COUNTRY[id] || null,
+        countryId: TEAM_COUNTRY[id] || null, flagIso: t.flagIso || null,
         points: Math.round(pts * 10) / 10,
         isUserTeam: !!state && id === myId(state),
         isCatalogCountry: !!TEAM_COUNTRY[id] };
@@ -222,10 +248,34 @@
     });
     return rows;
   };
-  function fifaEloDelta(pointsA, pointsB, gf, ga, weight) {
-    var expected = 1 / (1 + Math.pow(10, (pointsB - pointsA) / 400));
-    var actual = gf > ga ? 1 : gf === ga ? 0.5 : 0;
-    return weight * (actual - expected) + (gf - ga) * 0.6;
+  // V2.9.11.1 rumus SUM resmi FIFA: P = Pbefore + I*(W-We),
+  // We = 1/(10^(-dr/600)+1), dr = poin A - poin B sebelum laga.
+  // W: menang 1, seri 0,5, kalah 0; menang adu penalti 0,75 dan
+  // kalah adu penalti 0,5. Kalah knockout turnamen final tidak
+  // mengurangi poin (proteksi resmi FIFA).
+  MG.fifaSumDelta = function (pointsA, pointsB, w, importance, knockoutLoss) {
+    var we = 1 / (Math.pow(10, -(pointsA - pointsB) / 600) + 1);
+    var delta = importance * (w - we);
+    if (knockoutLoss && delta < 0) return 0;
+    return delta;
+  };
+  MG.FIFA_IMPORTANCE = { friendlyOut: 5, friendly: 10, nationsGroup: 15,
+    nationsFinal: 25, qualifier: 25, continental: 35, continentalQF: 40,
+    worldcup: 50, worldcupQF: 60 };
+  function fifaImportance(comp, stage) {
+    var I = MG.FIFA_IMPORTANCE;
+    if (comp === 'friendly') return I.friendly;
+    if (comp === 'worldcup')
+      return /quarter|semifinal|final|perempat/i.test(stage || '') &&
+        !/round|grup|group|16/i.test(stage || '') ? I.worldcupQF : I.worldcup;
+    if (comp === 'asian' || comp === 'aff' || comp === 'continental')
+      return /quarter|semifinal|final|perempat/i.test(stage || '') &&
+        !/grup|group/i.test(stage || '') ? I.continentalQF : I.continental;
+    return I.qualifier;
+  }
+  function fifaEloDelta(pointsA, pointsB, gf, ga, importance) {
+    var w = gf > ga ? 1 : gf === ga ? 0.5 : 0;
+    return MG.fifaSumDelta(pointsA, pointsB, w, importance || 10, false);
   }
   // Laga latar: pasangan acak deterministik dari rng, tim user tidak
   // ikut (poinnya hanya bergerak dari hasil nyatanya sendiri).
@@ -248,10 +298,10 @@
       var lh = clamp(1.35 * Math.exp((home.strength - away.strength + 2) / 14), 0.2, 3.4);
       var la = clamp(1.1 * Math.exp((away.strength - home.strength) / 14), 0.15, 3.2);
       var hg = poisson(rng, lh), ag = poisson(rng, la);
-      var dHome = fifaEloDelta(fr.points[homeId], fr.points[awayId], hg, ag, 18);
-      var dAway = fifaEloDelta(fr.points[awayId], fr.points[homeId], ag, hg, 18);
-      fr.points[homeId] = clamp(Math.round((fr.points[homeId] + dHome) * 10) / 10, 700, 1950);
-      fr.points[awayId] = clamp(Math.round((fr.points[awayId] + dAway) * 10) / 10, 700, 1950);
+      var dHome = fifaEloDelta(fr.points[homeId], fr.points[awayId], hg, ag, 10);
+      var dAway = fifaEloDelta(fr.points[awayId], fr.points[homeId], ag, hg, 10);
+      fr.points[homeId] = clamp(Math.round((fr.points[homeId] + dHome) * 10) / 10, 650, 2150);
+      fr.points[awayId] = clamp(Math.round((fr.points[awayId] + dAway) * 10) / 10, 650, 2150);
       played++;
     }
     fr.bgMatches = (fr.bgMatches || 0) + played;
@@ -1363,20 +1413,26 @@
   }
 
   // ---------- Ranking & poin ----------
-  function updateRanking(state, opponent, gf, ga, comp) {
+  function updateRanking(state, opponent, gf, ga, comp, stage, pens) {
     var nat = state.national;
-    var expected = 1 / (1 + Math.pow(10, (opponent.points - nat.points) / 400));
-    var actual = gf > ga ? 1 : gf === ga ? 0.5 : 0;
-    var weight = comp === 'friendly' ? 10 : comp === 'aff' ? 18 : comp === 'worldcup' ? 35 : comp === 'continental' ? 30 : 25;
-    var delta = weight * (actual - expected) + (gf - ga) * 0.6;
-    nat.points = clamp(Math.round((nat.points + delta) * 10) / 10, 700, 1900);
-    // V2.9.11: poin lawan ikut bergerak berlawanan dan ranking user
-    // dibaca dari tabel FIFA dunia yang sama dengan halaman Ranking.
     var fr = MG.ensureFifaRanking(state);
+    var oppPoints = fr && opponent && fr.points[opponent.id] != null
+      ? fr.points[opponent.id] : opponent.points;
+    var importance = fifaImportance(comp, stage);
+    var knockout = /quarter|semifinal|final|perempat|16 besar|round of/i
+      .test(stage || '');
+    var w = pens ? (pens.won ? 0.75 : 0.5)
+      : gf > ga ? 1 : gf === ga ? 0.5 : 0;
+    var wOpp = pens ? (pens.won ? 0.5 : 0.75)
+      : ga > gf ? 1 : ga === gf ? 0.5 : 0;
+    var delta = MG.fifaSumDelta(nat.points, oppPoints, w, importance,
+      knockout && gf < ga);
+    var oppDelta = MG.fifaSumDelta(oppPoints, nat.points, wOpp, importance,
+      knockout && ga < gf);
+    nat.points = clamp(Math.round((nat.points + delta) * 100) / 100, 650, 2150);
     if (fr && opponent && opponent.id && opponent.id !== myId(state)) {
-      var oppDelta = fifaEloDelta(fr.points[opponent.id], nat.points, ga, gf, weight);
       fr.points[opponent.id] = clamp(
-        Math.round((fr.points[opponent.id] + oppDelta) * 10) / 10, 700, 1950);
+        Math.round((oppPoints + oppDelta) * 100) / 100, 650, 2150);
     }
     if (fr) fr.points[myId(state)] = nat.points;
     var mine = MG.fifaWorldRanking(state)

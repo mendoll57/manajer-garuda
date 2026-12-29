@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 ['utils', 'data-clubs', 'data-expansion', 'data-indonesia-tiers', 'data-real',
- 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4',
+ 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4', 'data-fifa','data-league-rules',
  'generate', 'engine', 'state', 'live', 'manager', 'crud', 'world',
  'commercial', 'academy', 'transfer', 'national', 'media', 'continental',
  'storage', 'feedback'].forEach((m) => require('../js/' + m + '.js'));
@@ -193,15 +193,15 @@ test('pilih pemain dropdown: cocok diterima, tak cocok ditolak', () => {
   assert.equal(MG.setLineupPlayer(s, stIdx, keeper.id).ok, false);
 });
 
-test('nol form angka + versi rilis v31 / SW v3-31 / cache-bust 20261229-41', () => {
+test('nol form angka + versi rilis v31 / SW v3-31 / cache-bust 20261229-42', () => {
   const jsFiles = fs.readdirSync(path.join(root, 'js')).filter((f) => f.endsWith('.js'));
   jsFiles.forEach((f) => {
     assert.ok(!/type\s*=\s*["']number["']/.test(read('js/' + f)), f + ' punya input number');
   });
   const index = read('index.html');
-  assert.ok((index.match(/20261229-41/g) || []).length >= 20);
-  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
-  assert.match(read('.github/workflows/validate.yml'), /node tests\/v292\.js/);
+  assert.ok((index.match(/20261229-42/g) || []).length >= 20);
+  assert.match(read('sw.js'), /manajer-garuda-v3-39/);
+  assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
 });
 
 console.log('\nv292: ' + passed + ' tes lulus');

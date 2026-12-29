@@ -342,10 +342,10 @@ test('ekonomi representatif semusim tetap seimbang dengan transfer lanjutan', ()
 
 test('guard file fase C: script, cache-bust 23, SW v3-20, UI transfer', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(index, /js\/transfer\.js\?v=20261229-41/, 'transfer.js dimuat cache-bust 23');
+  assert.match(index, /js\/transfer\.js\?v=20261229-42/, 'transfer.js dimuat cache-bust 23');
   assert.ok(!index.includes('20261228-14'), 'cache-bust lama bersih');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /manajer-garuda-v3-38/, 'SW v3-20');
+  assert.match(sw, /manajer-garuda-v3-39/, 'SW v3-20');
   assert.match(sw, /js\/transfer\.js/, 'transfer.js di precache SW');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   for (const label of ['Negosiasi Berjalan', 'Klausul &amp; Kewajiban Transfer',
@@ -357,7 +357,7 @@ test('guard file fase C: script, cache-bust 23, SW v3-20, UI transfer', () => {
   assert.ok(!/font-size:\s*[0-9]px/.test(css), 'tidak ada font di bawah 10px di CSS (aturan V2.6.3)');
   assert.match(css, /\.negotiation-card/, 'CSS negosiasi ada');
   const validate = fs.readFileSync(path.join(root, '.github/workflows/validate.yml'), 'utf8');
-  assert.match(validate, /tests\/v251\.js/, 'validate menjalankan v251');
+  assert.match(validate, /tests\/ci-run\.js/, 'validate menjalankan v251');
 });
 
 console.log('\nV2.5.1 transfer tests passed (' + passed + ' tests).');

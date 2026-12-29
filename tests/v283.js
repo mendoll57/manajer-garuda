@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 ['utils', 'data-clubs', 'data-expansion', 'data-indonesia-tiers', 'data-real',
- 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4',
+ 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4', 'data-fifa','data-league-rules',
  'generate', 'engine', 'state', 'live', 'manager', 'crud', 'world',
  'commercial', 'academy', 'transfer', 'national', 'media', 'continental',
  'storage', 'feedback'].forEach((m) => require('../js/' + m + '.js'));
@@ -198,10 +198,10 @@ test('sim representatif: musim Persija selesai, ekonomi tidak meledak oleh staff
 });
 
 test('guard: cache-bust 28, SW v3-25, anti-zoom & form 16px utuh', () => {
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-41/);
-  assert.match(read('index.html'), /css\/style\.css\?v=20261229-41/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-42/);
+  assert.match(read('index.html'), /css\/style\.css\?v=20261229-42/);
   assert.ok(!/maximum-scale|user-scalable=no/.test(read('index.html')), 'pinch-zoom dibuka (panduan UI v2)');
-  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-39/);
   const css = read('css/style.css');
   assert.match(css, /\.staff-grid/);
   assert.match(css, /touch-action:manipulation/);

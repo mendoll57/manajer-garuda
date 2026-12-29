@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 ['utils', 'data-clubs', 'data-expansion', 'data-indonesia-tiers', 'data-real',
- 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4',
+ 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4', 'data-fifa','data-league-rules',
  'generate', 'engine', 'state', 'live', 'manager', 'crud', 'world',
  'commercial', 'academy', 'transfer', 'national', 'media', 'continental',
  'storage', 'feedback'].forEach((m) => require('../js/' + m + '.js'));
@@ -156,11 +156,11 @@ test('karier Liga 4 klub skuad baru: pemain asli terinstansiasi', () => {
 });
 
 test('guard file V2.7: cache-bust 23, SW v3-20, zip & workflow', () => {
-  assert.match(read('index.html'), /js\/generate\.js\?v=20261229-41/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
+  assert.match(read('index.html'), /js\/generate\.js\?v=20261229-42/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-39/);
   assert.ok(fs.existsSync(path.join(root, 'v27-assets.zip')), 'v27-assets.zip ada');
   assert.match(read('.github/workflows/validate.yml'), /v27-assets\.zip/);
-  assert.match(read('.github/workflows/validate.yml'), /node tests\/v27\.js/);
+  assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
   assert.match(read('.github/workflows/deploy.yml'), /v27-assets\.zip/);
 });
 

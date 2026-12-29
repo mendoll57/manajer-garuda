@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 ['utils', 'data-clubs', 'data-expansion', 'data-indonesia-tiers', 'data-real',
- 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4',
+ 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4', 'data-fifa','data-league-rules',
  'generate', 'engine', 'state', 'live', 'manager', 'crud', 'world',
  'commercial', 'academy', 'transfer', 'national', 'media', 'continental',
  'storage', 'feedback'].forEach((m) => require('../js/' + m + '.js'));
@@ -449,12 +449,12 @@ test('minta dijual tidak auto-listed; setujui baru listed, tolak tidak', () => {
 });
 
 
-test('versi v41 / SW v3-38 / cache-bust 20261229-41', () => {
-  assert.ok(read('index.html').includes('20261229-41'));
+test('versi v42 / SW v3-39 / cache-bust 20261229-42', () => {
+  assert.ok(read('index.html').includes('20261229-42'));
   assert.ok(!read('index.html').includes('20261229-40'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-38'));
-  assert.equal(MG.DATA_VERSION, '20261229-41');
-  assert.ok(read('.github/workflows/validate.yml').includes('tests/v2911.js'));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-39'));
+  assert.equal(MG.DATA_VERSION, '20261229-42');
+  assert.ok(read('.github/workflows/validate.yml').includes('tests/ci-run.js'));
 });
 
 console.log('\nV2.9.11: ' + passed + '/' + passed + ' tes lulus');

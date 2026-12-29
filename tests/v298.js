@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 ['utils', 'data-clubs', 'data-expansion', 'data-indonesia-tiers', 'data-real',
- 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4',
+ 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4', 'data-fifa','data-league-rules',
  'generate', 'engine', 'state', 'live', 'manager', 'crud', 'world',
  'commercial', 'academy', 'transfer', 'national', 'media', 'continental',
  'storage', 'feedback'].forEach((m) => require('../js/' + m + '.js'));
@@ -210,11 +210,11 @@ test('guard UI jelajah + bracket + versi v41', () => {
   assert.ok(!ui.includes('Klasemen penuh liga ini tidak disimulasikan'),
     'teks lama liga lain tidak disimulasikan sudah hilang');
   const index = read('index.html');
-  assert.ok((index.match(/20261229-41/g) || []).length >= 20,
+  assert.ok((index.match(/20261229-42/g) || []).length >= 20,
     'cache-bust 39 di semua aset');
-  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-41'/);
-  assert.match(read('.github/workflows/validate.yml'), /tests\/v298\.js/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-39/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-42'/);
+  assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
 });
 
 console.log('\nV2.9.8: ' + passed + ' tes lolos.');

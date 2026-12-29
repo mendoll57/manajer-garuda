@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 ['utils', 'data-clubs', 'data-expansion', 'data-indonesia-tiers', 'data-real',
- 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4',
+ 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4', 'data-fifa','data-league-rules',
  'generate', 'engine', 'state', 'live', 'manager', 'crud', 'world',
  'commercial', 'academy', 'transfer', 'national', 'media', 'continental',
  'storage', 'feedback'].forEach((m) => require('../js/' + m + '.js'));
@@ -292,12 +292,12 @@ test('guard file V2.6.2: cache-bust 23, SW v3-20, UI Piala Dunia & split, font',
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   const national = fs.readFileSync(path.join(root, 'js/national.js'), 'utf8');
   const validate = fs.readFileSync(path.join(root, '.github/workflows/validate.yml'), 'utf8');
-  assert.match(index, /js\/national\.js\?v=20261229-41/, 'cache-bust 23');
-  assert.match(sw, /manajer-garuda-v3-38/, 'SW v3-20');
+  assert.match(index, /js\/national\.js\?v=20261229-42/, 'cache-bust 23');
+  assert.match(sw, /manajer-garuda-v3-39/, 'SW v3-20');
   assert.match(ui, /function worldCupHtml/, 'UI Piala Dunia ada');
   assert.match(ui, /function splitSeasonHtml/, 'UI Apertura/Clausura ada');
   assert.match(national, /WORLD_CUP_SLOTS/, 'jatah konfederasi terdokumentasi di kode');
-  assert.match(validate, /tests\/v262\.js/, 'validate menjalankan v262');
+  assert.match(validate, /tests\/ci-run\.js/, 'validate menjalankan v262');
   assert.ok(!/font-size:\s*[0-9]px/.test(
     fs.readFileSync(path.join(root, 'css/style.css'), 'utf8')), 'tidak ada font <10px (aturan V2.6.3)');
 });

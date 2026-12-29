@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 ['utils', 'data-clubs', 'data-expansion', 'data-indonesia-tiers', 'data-real',
- 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4',
+ 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4', 'data-fifa','data-league-rules',
  'generate', 'engine', 'state', 'live', 'manager', 'crud', 'world',
  'commercial', 'academy', 'transfer', 'national', 'media', 'continental',
  'storage', 'feedback'].forEach((m) => require('../js/' + m + '.js'));
@@ -211,9 +211,9 @@ test('ekonomi representatif: musim pasif slot terisi tetap tidak minus dalam', (
 });
 
 test('guard file V2.8.0: cache-bust 24, SW v3-21, workflow', () => {
-  assert.match(read('index.html'), /js\/commercial\.js\?v=20261229-41/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
-  assert.match(read('.github/workflows/validate.yml'), /node tests\/v280\.js/);
+  assert.match(read('index.html'), /js\/commercial\.js\?v=20261229-42/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-39/);
+  assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
 });
 
 console.log('\nv280: ' + passed + '/' + passed + ' lulus');

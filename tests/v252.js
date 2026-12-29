@@ -228,10 +228,10 @@ test('migrasi save lama: katalog bertambah, karier lama utuh', () => {
 
 test('guard file fase D: script, cache-bust 23, SW v3-20, zip & workflow', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(index, /js\/data-southamerica\.js\?v=20261229-41/, 'data-southamerica dimuat');
+  assert.match(index, /js\/data-southamerica\.js\?v=20261229-42/, 'data-southamerica dimuat');
   assert.ok(!index.includes('20261228-14'), 'cache-bust lama bersih');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /manajer-garuda-v3-38/, 'SW v3-20');
+  assert.match(sw, /manajer-garuda-v3-39/, 'SW v3-20');
   assert.match(sw, /js\/data-southamerica\.js/, 'data-southamerica di precache');
   for (const cc of ['br', 'ar', 'uy', 'cl', 'co'])
     assert.ok(sw.includes('assets/flags/' + cc + '.png'), 'bendera ' + cc + ' di precache');
@@ -239,7 +239,7 @@ test('guard file fase D: script, cache-bust 23, SW v3-20, zip & workflow', () =>
   assert.ok(ui.includes("'Amerika Selatan'"), 'region Amerika Selatan di onboarding');
   const validate = fs.readFileSync(path.join(root, '.github/workflows/validate.yml'), 'utf8');
   assert.match(validate, /v252-assets\.zip/, 'validate mengekstrak zip v252');
-  assert.match(validate, /tests\/v252\.js/, 'validate menjalankan v252');
+  assert.match(validate, /tests\/ci-run\.js/, 'validate menjalankan v252');
   const deploy = fs.readFileSync(path.join(root, '.github/workflows/deploy.yml'), 'utf8');
   assert.match(deploy, /v252-assets\.zip/, 'deploy mengekstrak zip v252');
   assert.ok(fs.existsSync(path.join(root, 'v252-assets.zip')), 'v252-assets.zip ada');

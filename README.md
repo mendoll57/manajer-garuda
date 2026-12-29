@@ -1529,6 +1529,75 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V2.9.11.1 (Validate CI paralel, menu mobile)
+
+- **Validate tidak timeout lagi**: 38+ suite tes yang sebelumnya
+  sekuensial dalam satu job (menembus timeout 10 menit) kini dibagi
+  **4 shard paralel** oleh `tests/ci-run.js` (pembagian greedy
+  menurut ukuran file agar seimbang); semua suite tetap dijalankan,
+  timeout per shard tetap 10 menit, run lama pada ref sama
+  dibatalkan otomatis.
+- **Target Dewan di menu Lainnya mobile** paling atas, langsung
+  terlihat tanpa scroll sheet (sebelumnya di urutan bawah).
+- **Statistik pemain satu kontainer bergaris** di semua kartu pemain
+  (Skuat, Akademi, Marketplace, Scouting, Transfer, pencarian,
+  modal, negosiasi, timnas): tiap informasi baris sendiri, label
+  kiri nilai kanan, garis bawah tiap baris kecuali terakhir,
+  menggantikan chip-chip terpisah. Header mobile tidak overlap:
+  nama klub satu baris ellipsis, tombol tidak menekan teks.
+- **Eksploitasi sponsor ditutup**: Perpanjang/Nego hanya saat sisa
+  kontrak 1 musim dan sekali per musim (klik berulang tidak lagi
+  menaikkan nilai/durasi majemuk; tombol disabled selain itu).
+  Memilih sponsor lalu **Terima** mengunci pilihan: popup langsung
+  tertutup kembali ke daftar slot sponsor, ganti hanya lewat alur
+  Ganti resmi berkompensasi.
+- **Fasilitas redesign**: ringkasan level total/dana/pembangunan,
+  kartu per fasilitas dengan pip level 1-5, kontainer statistik
+  bergaris (biaya/waktu), pitch kandang berkartu.
+- **Pencarian global halus**: hasil langsung saat mengetik
+  (debounce 250ms), fokus + kursor dipertahankan, Enter mencari,
+  Escape menutup.
+- **FIFA lengkap 211 tim** (`js/data-fifa.js`): ranking resmi
+  **25 November 2026** (Spanyol 2004 poin peringkat 1, Indonesia
+  peringkat 116 dengan 1167 poin, San Marino 211), bendera semua
+  negara dari kode ISO, poin bergerak dengan **rumus SUM resmi
+  FIFA** P = Pbefore + I*(W-We) (bobot I per jenis laga: friendly
+  10, kualifikasi 25, turnamen konfederasi 35/40, Piala Dunia
+  50/60; menang adu penalti W=0,75, kalah adu penalti W=0,5;
+  kalah knockout turnamen final tidak mengurangi poin). Contoh
+  hitungan resmi FIFA (1300 menang atas 1500, I=25 -> 1317)
+  terverifikasi di test.
+- **Prioritas kualifikasi kontinental diperkeras**: juara liga
+  top Eropa, juara UEL/ACL Two/Sudamericana, dan juara bertahan
+  tidak bisa tertimpa slot liga lebih rendah (MU juara liga atau
+  juara UEL posisi 8 tetap UCL musim depan, tanpa duplikasi).
+- **Aturan per liga konkret** (`js/data-league-rules.js`, 37 liga
+  katalog): format, tiebreaker klasemen real life (La Liga/Serie
+  A/Portugal/Saudi/Indonesia head-to-head dulu; Premier League/
+  Bundesliga/Ligue 1/Eredivisie selisih gol dulu; Brasil jumlah
+  kemenangan dulu), zona kontinental, promosi/degradasi, slot
+  piala. Tiebreaker diterapkan di perhitungan tabel.
+- **Kelengkapan zona kontinental** didokumentasikan per kompetisi
+  (ACL Elite/Two zona Barat-Timur, UEFA 55 asosiasi, CONMEBOL 10
+  negara, Concacaf, AFF, CWC 6 konfederasi) dengan adaptasi
+  katalog berlabel jujur: katalog 24 negara, jadi peserta
+  kompetisi dibatasi negara katalog (UCL 24 klub bukan 36,
+  Libertadores/Sudamericana 5 dari 10 negara CONMEBOL, Concacaf
+  MLS saja, ACC 6 negara ASEAN katalog + undangan AFF).
+- **Skuat grup posisi seperti klasemen**: GK paling atas lalu
+  DF/MF/FW, header rectangle gradasi warna identitas klub,
+  baris nomor punggung + nama + rating terpisah garis, detail
+  statistik kontainer bergaris tetap di tiap baris.
+- **Berita dunia gaya koran**: headline besar berita penting,
+  label kategori (kicker), logo klub, transisi halus saat klik
+  (hormati prefers-reduced-motion). Berita besar dunia langsung
+  dari simulasi save: juara + final kontinental (siapa lawan
+  siapa dan agregatnya), transfer AI besar/bintang, rumor
+  transfer bintang bernilai besar (dilabeli rumor). Kabar rutin
+  tetap ringkasan mingguan.
+- Cache-bust `20261229-42`, cache SW `manajer-garuda-v3-39`, test
+  baru `tests/v29111.js`.
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -1602,6 +1671,7 @@ pekerjaan bertahap:
 | V2.9.9 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | selesai |
 | V2.9.10 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran konsisten semua halaman pemain, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan, hapus pilihan efek nol | selesai |
 | V2.9.11 | Sponsor popup, badge ikon saja, chip keterangan pemain, jarak berita, pill=Cari, label pendek berikon, preview klasemen klik, ranking liga dunia + FIFA, halaman Target Dewan | selesai |
+| V2.9.11.1 | Validate CI 4 shard paralel, Target Dewan menu Lainnya, statistik bergaris, tutup eksploitasi sponsor, Fasilitas redesign, pencarian halus, FIFA 211 + SUM resmi, prioritas kualifikasi, aturan liga + zona kontinental | selesai |
 | V2.9.12 | Bahasa Inggris opsional | berikutnya |
 | V3.0 | Identitas pelatih: avatar bisa dipilih & di-customise, kewarganegaraan, tier lisensi pelatih, Story Mode mulai di negara pilihan, drama story diperbanyak, cutscene penyambutan dewan/suporter sesuai rating/lisensi/pamor, cutscene tanda tangan kontrak, kartu pelatih share sosmed seperti KTP + lisensi + riwayat achievement | berikutnya |
 | V3.1+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |

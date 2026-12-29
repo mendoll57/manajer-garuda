@@ -178,12 +178,12 @@ test('guard file fase G: script, cache-bust, SW, UI dropdown taktik/suara/font',
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8');
   const validate = fs.readFileSync(path.join(root, '.github/workflows/validate.yml'), 'utf8');
-  assert.match(index, /js\/feedback\.js\?v=20261229-41/, 'feedback.js dimuat cache-bust 23');
+  assert.match(index, /js\/feedback\.js\?v=20261229-42/, 'feedback.js dimuat cache-bust 23');
   assert.ok(index.indexOf('js/feedback.js') < index.indexOf('js/ui.js'),
     'feedback.js dimuat sebelum ui.js');
-  assert.match(sw, /manajer-garuda-v3-38/, 'SW v3-20');
+  assert.match(sw, /manajer-garuda-v3-39/, 'SW v3-20');
   assert.match(sw, /js\/feedback\.js/, 'feedback.js masuk precache SW');
-  assert.match(validate, /tests\/v255\.js/, 'validate menjalankan v255');
+  assert.match(validate, /tests\/ci-run\.js/, 'validate menjalankan v255');
   assert.ok(!ui.includes('data-drag-slot'), 'V2.9.2: tidak ada drag slot di pitch');
   assert.ok(!ui.includes('data-drag-bench'), 'V2.9.2: chip cadangan tidak bisa diseret');
   assert.ok(!ui.includes('pitch-tap'), 'V2.9.2: tidak ada tap-to-swap');

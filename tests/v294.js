@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 ['utils', 'data-clubs', 'data-expansion', 'data-indonesia-tiers', 'data-real',
- 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4',
+ 'icons', 'data-world', 'data-lower', 'data-southamerica', 'data-liga4', 'data-fifa','data-league-rules',
  'generate', 'engine', 'state', 'live', 'manager', 'crud', 'world',
  'commercial', 'academy', 'transfer', 'national', 'media', 'continental',
  'storage', 'feedback'].forEach((m) => require('../js/' + m + '.js'));
@@ -241,10 +241,10 @@ test('guard UI/file V2.9.4: dropdown, koefisien, statistik, versi v34', () => {
   assert.ok(!ui.includes('dunia latar (klub Anda tidak lolos)'),
     'label latar lama hilang');
   assert.ok(css.includes('.comp-stats') && css.includes('.comp-select'), 'css kompetisi');
-  assert.match(read('index.html'), /js\/continental\.js\?v=20261229-41/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-41'/);
-  assert.match(read('.github/workflows/validate.yml'), /node tests\/v294\.js/);
+  assert.match(read('index.html'), /js\/continental\.js\?v=20261229-42/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-39/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-42'/);
+  assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
   assert.match(read('README.md'), /V2\.9\.4/);
 });
 
