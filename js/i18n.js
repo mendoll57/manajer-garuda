@@ -297,7 +297,27 @@
     ['Selengkapnya', 'Read more'], ['Baca', 'Read'],
     ['Bahasa Indonesia', 'Bahasa Indonesia'],
     ['1. Pilih mode & klub', '1. Choose mode & club'],
-    ['klub yang mau Anda latih', 'club you want to manage']
+    ['klub yang mau Anda latih', 'club you want to manage'],
+    ['Simulasi manajer klub Indonesia, ASEAN, Asia, Eropa &amp; Amerika Selatan.', 'Football club manager simulation across Indonesia, ASEAN, Asia, Europe &amp; South America.'],
+    ['mis. Bos Sarah', 'e.g. Boss Sarah'], ['mis. garuda-2026', 'e.g. garuda-2026'],
+    ['Cerah', 'Clear'], ['Berawan', 'Cloudy'], ['Hujan Deras', 'Heavy Rain'],
+    ['Hujan', 'Rain'], ['Dingin', 'Cold'], ['Berangin Kencang', 'Strong Wind'],
+    ['Kondisi ideal, tidak ada efek negatif.', 'Ideal conditions, no negative effects.'],
+    ['Cuaca bersahabat, efek netral.', 'Friendly weather, neutral effect.'],
+    ['Kondisi Laga', 'Match Conditions'], ['Kondisi laga berikutnya', 'Next match conditions'],
+    ['Kondisi: Prima', 'Condition: Prime'], ['Kondisi: Fit', 'Condition: Fit'],
+    ['Kondisi: Cedera', 'Condition: Injured'], ['Kondisi: Skorsing', 'Condition: Suspended'],
+    ['Kondisi: Lelah', 'Condition: Tired'], ['Kondisi: Moral rendah', 'Condition: Low morale'],
+    ['Kondisi: Kelelahan', 'Condition: Exhausted'], ['Kondisi: Form bagus', 'Condition: Good form'],
+    ['Kondisi:', 'Condition:'], ['bugar', 'fitness'], ['moral', 'morale'], ['form', 'form'],
+    ['Tutorial 1 menit', '1-Minute Tutorial'],
+    ['Bahasa Inggris opsional', 'Optional English language'],
+    ['Ekspor save JSON', 'Export save JSON'], ['Impor save JSON', 'Import save JSON'],
+    ['Binaan akademi', 'Academy graduate'],
+    ['Nomor Punggung', 'Shirt Number'], ['Nomor punggung', 'Shirt number'],
+    ['Ubah nomor punggung', 'Change shirt number'],
+    ['Nomor harus unik dalam skuat. Nomor yang sudah dipakai pemain lain tidak bisa dipilih.', 'Numbers must be unique within the squad. Numbers already used by another player cannot be selected.'],
+    ['Stamina', 'Stamina'], ['Cedera', 'Injury'],
   ];
   // Urutkan frasa terpanjang dulu agar frasa spesifik menang.
   var SORTED = PHRASES.slice().sort(function (a, b) { return b[0].length - a[0].length; });
@@ -305,6 +325,13 @@
 
   // Pola template dinamis (berita, label berangka, satuan).
   var PATTERNS = [
+    [/Sisa kontrak ≤1 musim/g, 'Contract remaining ≤1 season'],
+    [/\b1 pemain cedera\/skorsing\b/g, '1 player injured/suspended'],
+    [/\b1 pemain\b/g, '1 player'],
+    [/\b1 musim\b/g, '1 season'],
+    [/\b1 pekan\b/g, '1 week'],
+    [/Cedera (\d+) pkn\b/g, 'Injured $1 wks'],
+    [/(\d+) pkn\b/g, '$1 wks'],
     [/Langkah (\d+) dari (\d+)/g, 'Step $1 of $2'],
     [/Musim (\d{4})/g, 'Season $1'],
     [/Pekan (\d+)/g, 'Week $1'],

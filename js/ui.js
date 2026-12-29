@@ -1693,39 +1693,63 @@
     return ' <span class="' + (up ? 'good' : 'bad') + '">' +
       (up ? '▲' : '▼') + Math.abs(p.valueTrendPct) + '%</span>';
   }
+  function squadNumberModal(p) {
+    var squad = MG.ensureSquadNumbers ? MG.ensureSquadNumbers(state)
+      : state.clubs[state.userClubId].squad;
+    var used = {};
+    squad.forEach(function (x) { if (x.id !== p.id) used[x.number] = x.name; });
+    var options = '';
+    for (var n = 1; n <= 99; n++) {
+      options += '<option value="' + n + '"' + (p.number === n ? ' selected' : '') +
+        (used[n] ? ' disabled' : '') + '>' + n +
+        (used[n] ? ' — ' + esc(used[n]) : '') + '</option>';
+    }
+    modal = { title: 'Nomor Punggung',
+      html: '<p><b>' + esc(p.name) + '</b></p>' +
+        '<label>Nomor punggung<select id="squad-number" aria-label="Nomor punggung">' +
+        options + '</select></label>' +
+        '<p class="small muted mt">Nomor harus unik dalam skuat. Nomor yang sudah dipakai pemain lain tidak bisa dipilih.</p>',
+      footer: '<button class="btn secondary" data-act="close-modal">Batal</button>' +
+        '<button class="btn" data-act="squad-number-save" data-id="' + p.id + '">Simpan</button>' };
+  }
   function viewSkuat() {
+    if (MG.ensureSquadNumbers) MG.ensureSquadNumbers(state);
     var squad = state.clubs[state.userClubId].squad.slice().sort(function (a, b) {
       return MG.POS_ORDER[a.pos] - MG.POS_ORDER[b.pos] || b.rating - a.rating;
     });
     var expiring = MG.expiringContracts ? MG.expiringContracts(state) : [];
     var html = '';
     if (expiring.length) {
-      html += '<div class="card contract-card">' +
+      html += '<section class="skuat-plain-section">' +
         '<button class="attention-item" data-act="skuat-expiring" aria-expanded="' +
         skuatExpiringOpen + '">' + ic('scroll', 18) +
         '<span class="grow"><b>' + expiring.length + ' kontrak habis</b>' +
         '<span class="small muted contract-sub">Sisa kontrak ≤1 musim</span></span>' +
         ic('arrow', 16) + '</button>';
       if (skuatExpiringOpen) {
-        html += expiring.map(function (p) {
-          return '<div class="listrow contract-row"><div class="grow"><b>' + esc(p.name) +
-            '</b>' + saleBadges(p) +
-            playerFactsHtml(p, { rating: p.rating, clubId: state.userClubId }) + '</div>' +
-            '<div class="contract-actions"><button class="btn secondary small" data-act="extend" data-id="' + p.id +
-            '" aria-label="Perpanjang kontrak 2 musim">' + ic('scroll', 16) + ' +2 musim</button>' +
-            '<button class="btn secondary small" data-act="player" data-id="' + p.id + '">Detail</button></div></div>';
-        }).join('');
+        html += '<div class="skuat-table">' + expiring.map(function (p) {
+          return '<div class="skuat-row"><button class="skuat-no" data-act="squad-number" data-id="' + p.id +
+            '" aria-label="Ubah nomor punggung ' + esc(p.name) + '" title="Ubah nomor punggung">' + p.number + '</button>' +
+            '<button class="skuat-main skuat-detail" data-act="player" data-id="' + p.id +
+            '" aria-label="Detail ' + esc(p.name) + '"><span class="player-line1"><b>' + esc(p.name) +
+            '</b>' + saleBadges(p) + '</span><span class="skuat-attrs">' +
+            esc(p.pos) + ' · ' + esc(p.age) + ' th · Pot ' + esc(p.potential) +
+            ' · Bugar ' + esc(Math.round(p.fitness)) + '% · Kontrak ' + esc(p.contract) +
+            ' musim</span></button>' + ratingBadge(p.rating) +
+            '<button class="btn secondary small" data-act="extend" data-id="' + p.id +
+            '" aria-label="Perpanjang kontrak 2 musim">' + ic('scroll', 16) + ' +2 musim</button></div>';
+        }).join('') + '</div>';
       }
-      html += '</div>';
+      html += '</section>';
     }
-    // V2.9.11.1 Skuat seperti klasemen: grup GK/DF/MF/FW, header
-    // gradasi warna identitas klub, baris bernomor punggung + rating
-    // terpisah garis, detail statistik kontainer bergaris di baris.
+    // V2.9.12.1: tanpa card per pemain. Hanya header grup gradasi
+    // identitas klub, lalu baris polos bernomor punggung (bisa
+    // diedit), nama, atribut ringkas, dan rating, terpisah garis.
     var myClub = club(state.userClubId);
     var clubColor = (myClub && myClub.color) || '#14532d';
     var groups = [['GK', 'Penjaga Gawang'], ['DF', 'Bek'],
       ['MF', 'Gelandang'], ['FW', 'Penyerang']];
-    html += '<div class="card skuat-card"><h2>' + ic('users', 20) +
+    html += '<section class="skuat-plain-section"><h2>' + ic('users', 20) +
       ' Skuat (' + squad.length + ')</h2>';
     groups.forEach(function (g) {
       var members = squad.filter(function (p) {
@@ -1735,24 +1759,23 @@
       html += '<div class="skuat-group-head" style="background:linear-gradient(90deg,' +
         clubColor + ',transparent 130%)"><b>' + g[0] + '</b><span>' + g[1] +
         ' · ' + members.length + ' pemain</span></div>' +
-        '<div class="skuat-table">' + members.map(function (p, i) {
-          return '<button class="skuat-row" data-act="player" data-id="' + p.id +
+        '<div class="skuat-table">' + members.map(function (p) {
+          return '<div class="skuat-row">' +
+            '<button class="skuat-no" data-act="squad-number" data-id="' + p.id +
+            '" aria-label="Ubah nomor punggung ' + esc(p.name) +
+            '" title="Ubah nomor punggung">' + p.number + '</button>' +
+            '<button class="skuat-main skuat-detail" data-act="player" data-id="' + p.id +
             '" aria-label="Detail ' + esc(p.name) + '">' +
-            '<span class="skuat-no">' + (p.number || (i + 1)) + '</span>' +
-            '<span class="skuat-main"><span class="player-line1"><b>' +
-            esc(p.name) + '</b>' + saleBadges(p) +
+            '<span class="player-line1"><b>' + esc(p.name) + '</b>' + saleBadges(p) +
             (p.homegrown ? ' <span class="tier-icon" role="img" aria-label="Binaan akademi" title="Binaan akademi">' + ic('sprout', 14) + '</span>' : '') +
             (p.contract <= 1 ? ' <span class="badge red">Kontrak habis</span>' : '') +
-            '</span><span class="player-facts compact">' +
-            factChip('tactics', 'Posisi', esc(p.pos)) +
-            factChip('calendar', 'Umur', esc(p.age) + ' th') +
-            factChip('trend', 'Pot', esc(p.potential)) +
-            factChip('medical', 'Bugar', esc(Math.round(p.fitness)) + '%') +
-            factChip('scroll', 'Kontrak', esc(p.contract) + ' musim') +
-            '</span></span>' + ratingBadge(p.rating) + '</button>';
+            '</span><span class="skuat-attrs">' + esc(p.pos) + ' · ' + esc(p.age) +
+            ' th · Pot ' + esc(p.potential) + ' · Bugar ' +
+            esc(Math.round(p.fitness)) + '% · Kontrak ' + esc(p.contract) +
+            ' musim</span></button>' + ratingBadge(p.rating) + '</div>';
         }).join('') + '</div>';
     });
-    html += '</div>';
+    html += '</section>';
     return html;
   }
   function playerModal(p) {
@@ -5398,6 +5421,15 @@
       if (pm) pm();
     } else if (act === 'skuat-expiring') {
       skuatExpiringOpen = !skuatExpiringOpen; render();
+    } else if (act === 'squad-number') {
+      var numP = state.clubs[state.userClubId].squad.find(function (x) { return x.id === id; });
+      if (numP) { squadNumberModal(numP); render(); }
+    } else if (act === 'squad-number-save') {
+      var numEl = document.getElementById('squad-number');
+      var numRes = MG.setSquadNumber ? MG.setSquadNumber(state, id, numEl ? numEl.value : null)
+        : { ok: false, msg: 'Nomor punggung tidak bisa diubah.' };
+      if (numRes.ok) { save(); modal = null; }
+      render(); toast(numRes.msg, !numRes.ok);
     } else if (act === 'nav-keuangan-sponsor') {
       keuanganTab = 'sponsor'; screen = 'keuangan'; modal = null; render();
     } else if (act === 'staff-toggle') {

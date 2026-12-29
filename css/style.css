@@ -1625,3 +1625,19 @@ select{height:48px}
 .news-detail-body{font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.65}
 .news-detail-body::first-letter{font-size:34px;font-weight:900;line-height:1;color:var(--accent)}
 @media (prefers-reduced-motion: reduce){.news-paper,.news-detail-paper{animation:none}}
+
+/* V2.9.12.1 Skuat tanpa card: baris polos terpisah garis */
+.skuat-plain-section{margin:0 0 16px}
+.skuat-plain-section>h2{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.skuat-table{border:0;border-radius:0;overflow:visible;background:transparent}
+.skuat-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+  background:transparent;color:var(--text);border:0;
+  border-bottom:1px solid var(--line);border-radius:0;padding:10px 4px}
+.skuat-row:last-child{border-bottom:1px solid var(--line)}
+button.skuat-no{cursor:pointer;font:inherit;color:var(--text);min-width:48px;min-height:48px}
+button.skuat-no:hover,button.skuat-no:focus-visible{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
+.skuat-detail{appearance:none;border:0;background:transparent;color:inherit;
+  font:inherit;text-align:left;padding:4px 0;cursor:pointer;min-height:48px}
+.skuat-attrs{display:block;color:var(--muted);font-size:13px;line-height:1.45}
+@media(max-width:560px){.skuat-row{gap:8px;padding:8px 0}.skuat-attrs{font-size:12.5px}}
+.skuat-plain-section>.attention-item{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding-left:4px;padding-right:4px}

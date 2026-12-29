@@ -750,6 +750,9 @@
         action: { screen: 'pengaturan', label: 'Buka Pengaturan' }
       });
     }
+    // V2.9.12.1: nomor punggung skuad unik dan bisa diedit user.
+    if (MG.ensureSquadNumbers) MG.ensureSquadNumbers(data);
+    data.uxV29121 = true;
     if (MG.crud && MG.crud.applyClubOverrides) MG.crud.applyClubOverrides(data);
     return data;
   };

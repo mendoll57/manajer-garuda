@@ -287,6 +287,43 @@
     };
   };
 
+  // ---- Nomor punggung skuad V2.9.12.1 ------------------------------------
+  // Nomor asli katalog dipertahankan bila valid dan belum dipakai;
+  // kosong/bentrok diisi nomor bebas terkecil. Edit user divalidasi
+  // 1-99 dan unik dalam skuad klub pengguna, lalu ikut tersimpan di
+  // objek pemain pada save.
+  MG.ensureSquadNumbers = function (state, clubId) {
+    var squad = ((state.clubs || {})[clubId || state.userClubId] || {}).squad || [];
+    var used = {};
+    squad.forEach(function (p) {
+      var n = Number(p.number);
+      if (Number.isInteger(n) && n >= 1 && n <= 99 && !used[n]) {
+        p.number = n; used[n] = p.id;
+      } else p.number = null;
+    });
+    squad.forEach(function (p) {
+      if (p.number) return;
+      for (var n = 1; n <= 99; n++) {
+        if (!used[n]) { p.number = n; used[n] = p.id; break; }
+      }
+    });
+    return squad;
+  };
+  MG.setSquadNumber = function (state, playerId, number) {
+    var squad = MG.ensureSquadNumbers(state);
+    var p = squad.find(function (x) { return x.id === playerId; });
+    var n = Number(number);
+    if (!p) return { ok: false, msg: 'Pemain tidak ditemukan di skuat.' };
+    if (!Number.isInteger(n) || n < 1 || n > 99)
+      return { ok: false, player: p, msg: 'Nomor punggung harus 1-99.' };
+    var clash = squad.find(function (x) { return x.id !== p.id && x.number === n; });
+    if (clash) return { ok: false, player: p, clash: clash,
+      msg: 'Nomor ' + n + ' sudah dipakai ' + clash.name + '.' };
+    p.number = n;
+    return { ok: true, player: p,
+      msg: 'Nomor punggung ' + p.name + ' sekarang ' + n + '.' };
+  };
+
   // ---- Kontrak pemain V2.4.3 ---------------------------------------------
   // List "Kontrak Akan Habis" hanya berisi kontrak <=1 musim. Sekali
   // diperpanjang (+2 musim) pemain langsung keluar dari list dan baru

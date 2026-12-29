@@ -1529,6 +1529,27 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V2.9.12.1 (Skuat tanpa card, nomor editable)
+
+- Halaman **Skuat tanpa card per pemain**: header grup GK/DF/MF/FW
+  gradasi warna identitas klub tetap, di bawahnya baris polos
+  terpisah garis berisi nomor punggung, nama, atribut ringkas
+  (posisi, umur, potensi, bugar, kontrak), dan rating. Detail
+  pemain tetap dibuka dari baris nama.
+- **Nomor punggung bisa diedit** dengan menekan nomornya: pilihan
+  1-99 lewat dropdown, nomor yang sudah dipakai pemain lain
+  nonaktif dan edit bentrok ditolak dengan pesan pemilik nomor.
+  Nomor kosong/duplikat dari save lama dinormalisasi unik saat
+  migrasi dan pilihan user tersimpan di save.
+- Gap terjemahan Inggris dari production ditutup: tagline awal,
+  placeholder nama, cuaca (Cerah dll), singular "1 player
+  injured/suspended", tooltip Kondisi Laga dan kondisi/bugar/
+  moral, aria Tutorial 1 menit, Export save JSON, "Injured …
+  wks", alt binaan akademi, judul berita bahasa, dan plural
+  "1 season" (bukan "1 seasons").
+- Entry v45, SW v3-42, cache-bust 20261229-45, test baru
+  `tests/v29121.js`. Berikutnya **V3.0 Identitas Pelatih**.
+
 ## Manajer Garuda V2.9.12 (Bahasa Inggris opsional)
 
 - Toggle **Bahasa Indonesia / English** di layar awal (onboarding)
@@ -1696,6 +1717,7 @@ pekerjaan bertahap:
 | V2.9.11 | Sponsor popup, badge ikon saja, chip keterangan pemain, jarak berita, pill=Cari, label pendek berikon, preview klasemen klik, ranking liga dunia + FIFA, halaman Target Dewan | selesai |
 | V2.9.11.1 | Validate CI 4 shard paralel, Target Dewan menu Lainnya, statistik bergaris, tutup eksploitasi sponsor, Fasilitas redesign, pencarian halus, FIFA 211 + SUM resmi, prioritas kualifikasi, aturan liga + zona kontinental | selesai |
 | V2.9.12 | Bahasa Inggris opsional (toggle onboarding/Pengaturan, tersimpan per save + global, format locale) | selesai |
+| V2.9.12.1 | Skuat tanpa card, nomor punggung editable unik, tutup gap terjemahan production | selesai |
 | V3.0 | Identitas pelatih: avatar bisa dipilih & di-customise, kewarganegaraan, tier lisensi pelatih, Story Mode mulai di negara pilihan, drama story diperbanyak, cutscene penyambutan dewan/suporter sesuai rating/lisensi/pamor, cutscene tanda tangan kontrak, kartu pelatih share sosmed seperti KTP + lisensi + riwayat achievement | berikutnya |
 | V3.1+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 

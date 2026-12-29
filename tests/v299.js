@@ -182,10 +182,10 @@ test('guard UI tutorial/pencarian/autosave/sim + versi v41', () => {
   ['.autosave-pill', '.tutorial-dot', '.global-row', '.fast-sim-actions']
     .forEach((t) => assert.ok(css.includes(t), 'CSS memuat ' + t));
   const index = read('index.html');
-  assert.ok((index.match(/20261229-44/g) || []).length >= 20,
+  assert.ok((index.match(/20261229-45/g) || []).length >= 20,
     'cache-bust 39 di semua aset');
-  assert.match(read('sw.js'), /manajer-garuda-v3-41/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-44'/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-42/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-45'/);
   assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
 });
 
