@@ -109,5 +109,7 @@ jobs:
         run: node tests/v298.js
       - name: Tes tutorial, pencarian global, autosave, sim cepat V2.9.9
         run: node tests/v299.js
+      - name: Tes lemari trofi, ikon kondisi, berita ringkasan V2.9.10
+        run: node tests/v2910.js
       - name: Check patch whitespace
         run: git diff --check
