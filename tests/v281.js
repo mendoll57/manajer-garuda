@@ -89,10 +89,10 @@ test('zona Asia/ASEAN lain: ACL Elite/Two + ACC dimainkan (slot koefisien)', () 
   assert.match(jp.legend[0].label, /ACL Elite \(dimainkan\)/);
 });
 
-test('UI klasemen: kolom GF/GA/GD + marker rectangle + legenda', () => {
+test('UI klasemen: kolom Pos/Klub/Main/GD/Poin + marker + legenda (panduan UI)', () => {
   const ui = read('js/ui.js'), css = read('css/style.css');
-  ['<th>GF</th>', '<th>GA</th>', '<th>GD</th>', '<th>Main</th>',
-   'zone-mark', 'zone-legend', 'standingsTableHtml', 'form-dot']
+  ['<th>Pos</th>', '<th>Klub</th>', '<th>GD</th>', '<th>Main</th>', '<th>Poin</th>',
+   'zone-mark', 'zone-legend', 'standingsTableHtml']
     .forEach((s) => assert.ok(ui.includes(s), 'ui ada ' + s));
   assert.ok(css.includes('.zone-mark{'), 'css marker rectangle');
   assert.ok(css.includes('.standings'), 'css standings');
@@ -130,12 +130,12 @@ test('Jadwal berkartu: logo, label kompetisi, status, filter, penanda user', () 
 });
 
 test('guard file V2.8.1: cache-bust 25, SW v3-22, workflow', () => {
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-40/);
-  assert.match(read('index.html'), /css\/style\.css\?v=20261229-40/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-37/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-41/);
+  assert.match(read('index.html'), /css\/style\.css\?v=20261229-41/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
   assert.match(read('.github/workflows/validate.yml'), /node tests\/v281\.js/);
   // Anti-zoom + form 16px tidak dilonggarkan.
-  assert.match(read('index.html'), /maximum-scale=1/);
+  assert.ok(!/maximum-scale|user-scalable=no/.test(read('index.html')), 'pinch-zoom dibuka (panduan UI v2)');
   assert.match(read('css/style.css'), /input,select,textarea\{font-size:16px\}/);
 });
 

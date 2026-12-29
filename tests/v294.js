@@ -70,7 +70,7 @@ test('klub user lolos = jadwal kontinental nyata (Eropa/Asia/ASEAN/Amerika)', ()
 
   const persija = career('persija', 2942);
   assert.ok(persija.continental.userComps.includes('acl-two'), 'Persija di ACL Two');
-  assert.equal(persija.fixtures.filter((f) => f.type === 'kontinental').length, 14);
+  assert.equal(persija.fixtures.filter((f) => f.type === 'kontinental').length, 15);
 
   const miami = career('us-inter-miami-cf', 2943);
   assert.ok(miami.continental.userComps.includes('concacaf'), 'Inter Miami di Concacaf');
@@ -93,8 +93,9 @@ test('semua kompetisi latar selesai: juara, bracket, top skor/assist/kartu/CS', 
     assert.ok(MG.continentalLeaders(comp, 'assists', 5).length > 0, key + ' top assist ada');
     assert.ok(MG.continentalLeaders(comp, 'yellow', 5).length > 0, key + ' kartu ada');
     assert.ok(MG.continentalLeaders(comp, 'cleanSheets', 5).length > 0, key + ' clean sheet ada');
-    comp.groups.forEach((g) => assert.equal(g.results.length, 12,
-      key + ' ' + g.name + ' 12 laga grup kandang-tandang'));
+    comp.groups.forEach((g) => assert.equal(g.results.length,
+      key === 'acc' ? 15 : 12,
+      key + ' ' + g.name + ' laga grup sesuai format'));
   });
   // CWC peserta = 8 klub berbeda.
   assert.equal(new Set(s.continental.comps.cwc.participants).size, 8);
@@ -240,9 +241,9 @@ test('guard UI/file V2.9.4: dropdown, koefisien, statistik, versi v34', () => {
   assert.ok(!ui.includes('dunia latar (klub Anda tidak lolos)'),
     'label latar lama hilang');
   assert.ok(css.includes('.comp-stats') && css.includes('.comp-select'), 'css kompetisi');
-  assert.match(read('index.html'), /js\/continental\.js\?v=20261229-40/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-37/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-40'/);
+  assert.match(read('index.html'), /js\/continental\.js\?v=20261229-41/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-41'/);
   assert.match(read('.github/workflows/validate.yml'), /node tests\/v294\.js/);
   assert.match(read('README.md'), /V2\.9\.4/);
 });

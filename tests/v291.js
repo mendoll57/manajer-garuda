@@ -55,7 +55,7 @@ test('filter scouting: umur, posisi, potensi, negara, wilayah, liga, klub', () =
   assert.ok(bebas.items.every((x) => x.clubId === 'free'));
 });
 
-test('sortir scouting: pertumbuhan, rating, termuda + paginasi 30', () => {
+test('sortir scouting: pertumbuhan, rating, termuda + paginasi 10 (panduan UI)', () => {
   const s = career();
   const grow = MG.youthProspects(s, { sort: 'pertumbuhan', pageSize: 50 });
   for (let i = 1; i < grow.items.length; i++)
@@ -64,19 +64,19 @@ test('sortir scouting: pertumbuhan, rating, termuda + paginasi 30', () => {
   for (let i = 1; i < young.items.length; i++)
     assert.ok(young.items[i - 1].player.age <= young.items[i].player.age);
   const p1 = MG.youthProspects(s, {});
-  assert.equal(p1.pageSize, 30);
-  assert.equal(p1.items.length, 30);
+  assert.equal(p1.pageSize, 10);
+  assert.equal(p1.items.length, 10);
   const p2 = MG.youthProspects(s, { page: 2 });
   assert.notEqual(p1.items[0].player.id + p1.items[0].clubId,
     p2.items[0].player.id + p2.items[0].clubId);
   assert.equal(MG.youthProspects(s, { page: 9999 }).page, p1.pages);
 });
 
-test('marketplace tetap: filter status + paginasi 30 utuh', () => {
+test('marketplace tetap: filter status + paginasi 10 (panduan UI)', () => {
   const s = career();
   if (MG.ensureMarketListings) MG.ensureMarketListings(s);
   const all = MG.marketplacePlayers(s, {});
-  assert.equal(all.pageSize, 30);
+  assert.equal(all.pageSize, 10);
   assert.ok(all.total > 30);
   const dijual = MG.marketplacePlayers(s, { status: 'dijual', pageSize: 100000 });
   assert.ok(dijual.items.every((x) => x.player.listed || x.player.transferRequest));
@@ -118,10 +118,10 @@ test('nol form angka mentah tetap berlaku', () => {
   });
 });
 
-test('versi rilis v31 / SW v3-31 / cache-bust 20261229-40', () => {
+test('versi rilis v31 / SW v3-31 / cache-bust 20261229-41', () => {
   const index = read('index.html');
-  assert.ok((index.match(/20261229-40/g) || []).length >= 20);
-  assert.match(read('sw.js'), /manajer-garuda-v3-37/);
+  assert.ok((index.match(/20261229-41/g) || []).length >= 20);
+  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
   assert.match(read('.github/workflows/validate.yml'), /node tests\/v291\.js/);
 });
 

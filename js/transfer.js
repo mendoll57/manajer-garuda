@@ -1091,14 +1091,21 @@
             (lowMinutes ? 'jarang dimainkan' : 'moralnya rendah') +
             '. Beri menit bermain, perpanjang kontrak, atau jual sebelum ia meminta pindah terbuka.' });
       }
-      if (p.unhappy && !p.transferRequest && rng.chance(0.3)) {
+      if (p.unhappy && !p.transferRequest &&
+          (p.transferRequestCooldownMd == null ||
+            state.matchdayIndex >= p.transferRequestCooldownMd) &&
+          rng.chance(0.3)) {
+        // Minta dijual = permintaan saja. TIDAK otomatis transfer-listed;
+        // manajer yang memutuskan Setujui/Tolak di menu Transfer.
         p.transferRequest = true;
-        p.listed = true;
+        p.transferRequestMd = state.matchdayIndex;
         p.morale = clamp((p.morale || 60) - 6, 5, 99);
         if (MG.addNews) MG.addNews(state, { cat: 'transfer', clubId: state.userClubId,
           importance: 'penting', title: p.name + ' meminta dijual',
-          body: p.name + ' resmi meminta dijual dan masuk daftar transfer. Tawaran masuk akan lebih sering datang, ' +
-            'tetapi harga minta klub turun karena pembeli tahu ia ingin pergi.' });
+          body: p.name + ' meminta dijual. Ia BELUM masuk daftar transfer — ' +
+            'keputusan di tangan Anda: Setujui di menu Transfer untuk ' +
+            'memasukkannya ke daftar jual, atau Tolak (moralnya turun).',
+          action: { screen: 'transfer', label: 'Putuskan' } });
       }
       if (!unhappyNow && p.unhappy && (p.morale || 0) >= 62) {
         p.unhappy = false;
@@ -1106,6 +1113,30 @@
       }
     });
   }
+
+  // Keputusan manajer atas permintaan dijual pemain klub user.
+  MG.decideTransferRequest = function (state, playerId, approve) {
+    var p = state.clubs[state.userClubId].squad.find(function (x) {
+      return x.id === playerId;
+    });
+    if (!p || !p.transferRequest)
+      return { ok: false, msg: 'Tidak ada permintaan dijual dari pemain itu.' };
+    if (approve) {
+      p.listed = true;
+      p.morale = clamp((p.morale || 60) + 4, 5, 99);
+      return { ok: true, player: p,
+        msg: p.name + ' disetujui: sekarang masuk daftar jual.' };
+    }
+    p.transferRequest = false;
+    p.listed = false;
+    p.morale = clamp((p.morale || 60) - 8, 5, 99);
+    p.loyalty = clamp((p.loyalty || 60) - 5, 0, 100);
+    // Anti spam: permintaan berikutnya paling cepat 8 matchday lagi.
+    p.transferRequestCooldownMd = (state.matchdayIndex || 0) + 8;
+    return { ok: true, player: p,
+      msg: 'Permintaan ' + p.name + ' ditolak. Moral -8, loyalitas -5; ' +
+        'ia tidak akan meminta lagi dalam waktu dekat.' };
+  };
 
   // ---- Transfer AI antar klub (anggaran + kebutuhan posisi) ------------------
   MG.aiTransferTickAdvanced = function (state, rng) {

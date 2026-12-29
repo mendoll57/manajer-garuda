@@ -112,7 +112,7 @@ test('UI: nav mobile 5 tab + Lainnya, desktop tergrup, badge unread', () => {
   assert.ok(ui.includes('nav-mobile') && ui.includes('nav-desktop') && ui.includes('nav-more'));
   assert.ok(ui.includes('moreSheetHtml') && ui.includes('nav-badge'));
   assert.ok(ui.includes('attentionHtml') && ui.includes('Perlu Perhatian'));
-  assert.ok(ui.includes('match-hero') && ui.includes('Main Laga Sekarang'));
+  assert.ok(ui.includes('match-hero') && ui.includes('Main Laga'));
   assert.ok(ui.includes('Ringkasan Karier') && ui.includes('emptyState'));
   const css = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8');
   assert.ok(css.includes('--sp-4') && css.includes('.newsitem-v2') && css.includes('.col-secondary'));

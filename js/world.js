@@ -683,6 +683,27 @@
         action: { screen: 'karier', label: 'Lihat Lemari Trofi' }
       });
     }
+    // V2.9.11: sponsor popup, chip keterangan pemain, ranking liga
+    // dunia + FIFA, halaman Target Dewan. Ranking di-seed dari poin/
+    // koefisien save lama (progres timnas user tidak hilang), kontrak
+    // sponsor aktif tidak disentuh.
+    if (MG.ensureFifaRanking) MG.ensureFifaRanking(data);
+    if (MG.ensureLeagueRanking) MG.ensureLeagueRanking(data);
+    if (!data.uxV2911) {
+      data.uxV2911 = true;
+      if (MG.addNews) MG.addNews(data, {
+        cat: 'klub', kind: 'info', importance: 'penting',
+        title: 'Sponsor popup, ranking dunia & Target Dewan (V2.9.11)',
+        body: 'Lihat Penawaran/Ganti sponsor kini membuka popup daftar ' +
+          'tawaran langsung di depanmu. Keterangan pemain tampil sebagai ' +
+          'chip rapi, badge bintang/wonderkid ikon saja, preview ' +
+          'klasemen liga lain bisa diklik ke tabel penuh. Menu ' +
+          'Kompetisi punya Ranking Liga Dunia dan Ranking Timnas FIFA ' +
+          'yang poinnya bergerak, dan Target Dewan punya halaman ' +
+          'sendiri. Kontrak sponsor dan progresmu tidak berubah.',
+        action: { screen: 'dewan', label: 'Buka Target Dewan' }
+      });
+    }
     if (MG.crud && MG.crud.applyClubOverrides) MG.crud.applyClubOverrides(data);
     return data;
   };
@@ -890,7 +911,7 @@
     });
     return items;
   };
-  MG.MARKET_PAGE_SIZE = 30;
+  MG.MARKET_PAGE_SIZE = 10;
   MG.marketplacePlayers = function (state, filters) {
     var f = filters || {};
     var q = String(f.q || '').trim().toLowerCase();

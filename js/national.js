@@ -167,6 +167,107 @@
     FRA:'FR', NED:'NL', POR:'PT', BEL:'BE', BRA:'BR', ARG:'AR', URU:'UY', CHI:'CL',
     COL:'CO', USA:'US' };
   MG.nationalCountryId = function (teamId) { return TEAM_COUNTRY[teamId] || null; };
+  // ---- V2.9.11 ranking timnas FIFA ----------------------------------
+  // Poin semua timnas katalog tersimpan di state.fifaRanking dan
+  // bergerak: hasil tim user (updateRanking, termasuk poin lawan) +
+  // laga latar antar timnas lain di jendela internasional. Peringkat
+  // dihitung dari poin, bukan label statis; gerakan vs snapshot
+  // awal musim (prevRanks).
+  MG.ensureFifaRanking = function (state) {
+    if (!state || typeof state !== 'object') return null;
+    if (!state.fifaRanking || typeof state.fifaRanking !== 'object')
+      state.fifaRanking = { points: {}, prevRanks: {}, season: state.season,
+        lastBgMd: null, bgMatches: 0 };
+    var fr = state.fifaRanking;
+    fr.points = fr.points || {};
+    fr.prevRanks = fr.prevRanks || {};
+    Object.keys(MG.NATIONAL_TEAMS).forEach(function (id) {
+      if (fr.points[id] == null) fr.points[id] = MG.NATIONAL_TEAMS[id].points;
+    });
+    // Poin tim yang diikuti/dilatih user adalah sumber kebenaran lama
+    // (state.national.points) agar save lama tidak kehilangan progres.
+    if (state.national && state.national.points != null)
+      fr.points[myId(state)] = state.national.points;
+    if (!Object.keys(fr.prevRanks).length) {
+      MG.fifaWorldRanking(state).forEach(function (row) {
+        fr.prevRanks[row.teamId] = row.rank;
+      });
+      fr.season = state.season;
+    }
+    return fr;
+  };
+  MG.fifaWorldRanking = function (state) {
+    var fr = state && state.fifaRanking;
+    var points = fr && fr.points ? fr.points : {};
+    var rows = Object.keys(MG.NATIONAL_TEAMS).map(function (id) {
+      var t = MG.NATIONAL_TEAMS[id];
+      var pts = points[id] != null ? points[id] : t.points;
+      if (state && state.national && id === myId(state) &&
+          state.national.points != null) pts = state.national.points;
+      return { teamId: id, name: t.name, confed: t.confed,
+        region: t.region, strength: t.strength,
+        countryId: TEAM_COUNTRY[id] || null,
+        points: Math.round(pts * 10) / 10,
+        isUserTeam: !!state && id === myId(state),
+        isCatalogCountry: !!TEAM_COUNTRY[id] };
+    }).sort(function (a, b) {
+      return b.points - a.points || b.strength - a.strength ||
+        a.teamId.localeCompare(b.teamId);
+    });
+    rows.forEach(function (row, i) {
+      row.rank = i + 1;
+      var prev = fr && fr.prevRanks ? fr.prevRanks[row.teamId] : null;
+      row.prevRank = prev || null;
+      row.movement = prev ? prev - row.rank : 0;
+    });
+    return rows;
+  };
+  function fifaEloDelta(pointsA, pointsB, gf, ga, weight) {
+    var expected = 1 / (1 + Math.pow(10, (pointsB - pointsA) / 400));
+    var actual = gf > ga ? 1 : gf === ga ? 0.5 : 0;
+    return weight * (actual - expected) + (gf - ga) * 0.6;
+  }
+  // Laga latar: pasangan acak deterministik dari rng, tim user tidak
+  // ikut (poinnya hanya bergerak dari hasil nyatanya sendiri).
+  MG.advanceFifaBackground = function (state, rng, matches) {
+    var fr = MG.ensureFifaRanking(state);
+    if (!fr) return 0;
+    rng = rng || (MG.rng ? MG.rng(state) : null);
+    if (!rng) return 0;
+    var pool = Object.keys(MG.NATIONAL_TEAMS)
+      .filter(function (id) { return id !== myId(state); });
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(rng.next() * (i + 1));
+      var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    var played = 0;
+    var total = Math.min(matches || 12, Math.floor(pool.length / 2));
+    for (var k = 0; k < total; k++) {
+      var homeId = pool[k * 2], awayId = pool[k * 2 + 1];
+      var home = MG.NATIONAL_TEAMS[homeId], away = MG.NATIONAL_TEAMS[awayId];
+      var lh = clamp(1.35 * Math.exp((home.strength - away.strength + 2) / 14), 0.2, 3.4);
+      var la = clamp(1.1 * Math.exp((away.strength - home.strength) / 14), 0.15, 3.2);
+      var hg = poisson(rng, lh), ag = poisson(rng, la);
+      var dHome = fifaEloDelta(fr.points[homeId], fr.points[awayId], hg, ag, 18);
+      var dAway = fifaEloDelta(fr.points[awayId], fr.points[homeId], ag, hg, 18);
+      fr.points[homeId] = clamp(Math.round((fr.points[homeId] + dHome) * 10) / 10, 700, 1950);
+      fr.points[awayId] = clamp(Math.round((fr.points[awayId] + dAway) * 10) / 10, 700, 1950);
+      played++;
+    }
+    fr.bgMatches = (fr.bgMatches || 0) + played;
+    return played;
+  };
+  MG.snapshotFifaRanking = function (state) {
+    var fr = MG.ensureFifaRanking(state);
+    if (!fr) return null;
+    fr.prevRanks = {};
+    MG.fifaWorldRanking(state).forEach(function (row) {
+      fr.prevRanks[row.teamId] = row.rank;
+    });
+    fr.season = state.season;
+    fr.lastBgMd = null;
+    return fr;
+  };
   MG.continentalCupLabel = function (team) {
     return { UEFA: 'Euro (Piala Eropa)', CONMEBOL: 'Copa América',
       CAF: 'Piala Afrika', AFC: 'Piala Asia', CONCACAF: 'Gold Cup',
@@ -230,6 +331,7 @@
           (nat.comps.wcq3 && nat.comps.wcq3.finished)))
         MG.createWorldCup(state, false);
     }
+    if (MG.ensureFifaRanking) MG.ensureFifaRanking(state);
     return nat;
   };
 
@@ -1268,11 +1370,19 @@
     var weight = comp === 'friendly' ? 10 : comp === 'aff' ? 18 : comp === 'worldcup' ? 35 : comp === 'continental' ? 30 : 25;
     var delta = weight * (actual - expected) + (gf - ga) * 0.6;
     nat.points = clamp(Math.round((nat.points + delta) * 10) / 10, 700, 1900);
-    // Ranking diturunkan dari poin terhadap tabel tim Asia + sisa dunia
-    // yang dimodelkan kasar: 1150 poin ~ peringkat 118.
-    var baseTeam = myTeam(state);
-    nat.ranking = clamp(Math.round(baseTeam.rank -
-      (nat.points - baseTeam.points) / 9), 1, 210);
+    // V2.9.11: poin lawan ikut bergerak berlawanan dan ranking user
+    // dibaca dari tabel FIFA dunia yang sama dengan halaman Ranking.
+    var fr = MG.ensureFifaRanking(state);
+    if (fr && opponent && opponent.id && opponent.id !== myId(state)) {
+      var oppDelta = fifaEloDelta(fr.points[opponent.id], nat.points, ga, gf, weight);
+      fr.points[opponent.id] = clamp(
+        Math.round((fr.points[opponent.id] + oppDelta) * 10) / 10, 700, 1950);
+    }
+    if (fr) fr.points[myId(state)] = nat.points;
+    var mine = MG.fifaWorldRanking(state)
+      .find(function (row) { return row.teamId === myId(state); });
+    nat.ranking = mine ? mine.rank : clamp(Math.round(myTeam(state).rank -
+      (nat.points - myTeam(state).points) / 9), 1, 210);
     return delta;
   }
 
@@ -1993,6 +2103,14 @@
   MG.nationalWeeklyTick = function (state, rng) {
     var nat = MG.ensureNational(state);
     if (state.seasonOver) return;
+    // V2.9.11: laga latar timnas lain tiap dua pekan menggerakkan
+    // poin FIFA dunia (sekali per matchday, dijaga lastBgMd).
+    var frTick = MG.ensureFifaRanking(state);
+    if (frTick && state.matchdayIndex > 0 && state.matchdayIndex % 2 === 0 &&
+        frTick.lastBgMd !== state.matchdayIndex) {
+      frTick.lastBgMd = state.matchdayIndex;
+      MG.advanceFifaBackground(state, rng, 12);
+    }
     var due = nat.fixtures.filter(function (f) {
       return !f.played && f.season === state.season && state.matchdayIndex >= f.dueMd;
     }).sort(function (a, b) { return a.slot - b.slot; });
@@ -2023,6 +2141,8 @@
   };
   MG.nationalNextSeason = function (state) {
     var nat = MG.ensureNational(state);
+    // V2.9.11: snapshot awal musim untuk gerakan ranking FIFA.
+    if (MG.snapshotFifaRanking) MG.snapshotFifaRanking(state);
     // planSeason dipanggil ensureNational karena seasonPlanned berubah;
     // di sini cukup reset penanda musiman.
     nat.offerCheckedSeason = null;

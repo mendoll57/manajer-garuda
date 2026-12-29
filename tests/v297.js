@@ -182,13 +182,19 @@ test('migrasi save lama: sponsor aktif tidak hilang, berita sekali, idempoten', 
 test('UI sponsor: kartu slot berbatas, ringkasan, penawaran terpisah, button', () => {
   const ui = read('js/ui.js');
   const css = read('css/style.css');
+  // V2.9.11: penawaran pindah ke popup (sponsor-offers), bukan list
+  // di bawah halaman (focus-sponsor lama dihapus).
   ['sponsor-slot-card', 'sponsor-incoming-card', 'sponsor-summary',
-   'Penawaran Masuk', 'Lihat Penawaran', 'Perpanjang', 'Ganti (',
-   'focus-sponsor', 'renew-commercial', 'replaceCommercialContract',
+   'Penawaran Sponsor', 'Lihat Penawaran', 'Perpanjang', 'Ganti (',
+   'sponsor-offers', 'sponsorOffersModal', 'renew-commercial',
+   'replaceCommercialContract',
    'sponsor-logo', 'Sisa kontrak'].forEach((needle) =>
     assert.ok(ui.includes(needle), 'UI ada: ' + needle));
   assert.ok(!ui.includes("html += '<h3>' + esc(def.label)"),
     'teks slot menumpuk lama hilang');
+  assert.ok(!ui.includes('focus-sponsor') &&
+    !ui.includes('sponsor-incoming-title'),
+    'list penawaran tersembunyi di bawah halaman dihapus (V2.9.11)');
   ['.sponsor-slot-card', '.sponsor-incoming-card', '.sponsor-summary',
    '.sponsor-actions .btn'].forEach((needle) =>
     assert.ok(css.includes(needle), 'CSS ada: ' + needle));
@@ -213,11 +219,11 @@ test('ekonomi sim: semusim sponsor penuh saldo sehat, penawaran berkala jalan', 
     'penawaran berkala benar-benar jalan di weeklyProcess');
 });
 
-test('guard versi v40 / SW v3-37 / validate', () => {
-  assert.ok(read('index.html').includes('?v=20261229-40'));
+test('guard versi v41 / SW v3-38 / validate', () => {
+  assert.ok(read('index.html').includes('?v=20261229-41'));
   assert.ok(!read('index.html').includes('20261229-36'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-37'));
-  assert.equal(MG.DATA_VERSION, '20261229-40');
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-38'));
+  assert.equal(MG.DATA_VERSION, '20261229-41');
   assert.ok(read('.github/workflows/validate.yml').includes('tests/v297.js'));
 });
 

@@ -26,8 +26,7 @@ test('viewport: skala dikunci agar Safari tidak zoom sendiri', () => {
   assert.ok(m, 'meta viewport ada');
   assert.match(m[1], /width=device-width/);
   assert.match(m[1], /initial-scale=1/);
-  assert.match(m[1], /maximum-scale=1/, 'maximum-scale=1 mengunci zoom');
-  assert.match(m[1], /user-scalable=no/, 'user-scalable=no atas permintaan user');
+  assert.ok(!/maximum-scale|user-scalable=no/.test(m[1]), 'pinch-zoom dibuka (panduan UI v2)');
   assert.match(m[1], /viewport-fit=cover/, 'safe-area iPhone tetap dihormati');
 });
 
@@ -79,15 +78,15 @@ test('PWA standalone: Add to Home Screen tetap tanpa zoom', () => {
   assert.equal(manifest.display, 'standalone', 'display standalone');
   assert.match(index, /apple-mobile-web-app-capable" content="yes"/,
     'iOS standalone capable');
-  assert.match(index, /maximum-scale=1, user-scalable=no/,
-    'kunci skala berlaku juga di mode standalone (meta yang sama)');
+  assert.ok(!/maximum-scale|user-scalable=no/.test(index),
+    'pinch-zoom dibuka juga di mode standalone (panduan UI v2)');
 });
 
 test('guard file V2.6.1: cache-bust 23, SW v3-20, tidak ada sisa lama', () => {
-  assert.match(index, /css\/style\.css\?v=20261229-40/, 'CSS cache-bust 23');
-  assert.match(index, /js\/ui\.js\?v=20261229-40/, 'ui.js cache-bust 23');
+  assert.match(index, /css\/style\.css\?v=20261229-41/, 'CSS cache-bust 23');
+  assert.match(index, /js\/ui\.js\?v=20261229-41/, 'ui.js cache-bust 23');
   assert.ok(!/20261228-19/.test(index), 'tidak ada cache-bust lama');
-  assert.match(sw, /manajer-garuda-v3-37/, 'SW v3-20');
+  assert.match(sw, /manajer-garuda-v3-38/, 'SW v3-20');
   const readme = read('README.md');
   assert.match(readme, /V2\.6\.1 \(UX Mobile & Anti-Zoom Safari\)/, 'README seksi V2.6.1');
   assert.match(readme, /pinch-zoom\s+manual ikut terkunci/, 'README jujur soal pinch-zoom');

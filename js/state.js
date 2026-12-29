@@ -122,6 +122,119 @@
     if (!state.board.youthTarget) state.board.youthTarget = 900;
     return state.board;
   };
+  // ---- V2.9.11 progres target dewan (halaman sendiri) ----------------
+  // Satu sumber kebenaran untuk Beranda/Karier/halaman Target Dewan:
+  // target per kompetisi + capaian berjalan + status jujur
+  // (tercapai / di jalur / terancam / gagal / belum dinilai).
+  MG.STAGE_RANK = MG.STAGE_RANK || { 'Fase Grup': 1, 'Playoff': 2,
+    '32 Besar': 3, '16 Besar': 4, 'Perempat Final': 5, 'Semifinal': 6,
+    'Final': 7, 'Juara': 8 };
+  function boardStageReached(state, comp) {
+    if (!comp) return null;
+    if (comp.winner === state.userClubId) return 'Juara';
+    if (comp.userStage) return comp.userStage;
+    var ties = (comp.ties || []).filter(function (t) {
+      return t.teamA === state.userClubId || t.teamB === state.userClubId;
+    });
+    if (ties.length) return ties[ties.length - 1].stage;
+    return comp.groups && comp.groups.length ? 'Fase Grup' : null;
+  }
+  MG.boardProgress = function (state) {
+    MG.ensureBoardTargets(state);
+    var board = state.board, targets = board.targets;
+    var table = MG.computeTable(state.leagueIds,
+      state.results.filter(function (r) { return r.type === 'liga'; }));
+    var idx = table.findIndex(function (t) { return t.id === state.userClubId; });
+    var pos = idx >= 0 && table[idx].p > 0 ? idx + 1 : null;
+    var played = idx >= 0 ? table[idx].p : 0;
+    var totalRounds = Math.max(1, (state.leagueIds.length - 1) * 2);
+    var rows = [];
+    var ligaStatus = pos == null ? 'belum'
+      : pos <= targets.liga.pos ? (state.seasonOver ? 'tercapai' : 'jalur')
+      : pos <= targets.liga.pos + 3 ? 'terancam'
+      : (state.seasonOver ? 'gagal' : 'terancam');
+    rows.push({ key: 'liga', name: MG.leagueNameOf ? MG.leagueNameOf(state) : 'Liga',
+      icon: 'trophy', target: targets.liga.label,
+      current: pos ? 'Peringkat ' + pos + ' dari ' + state.leagueIds.length +
+        ' (' + played + ' laga)' : 'Belum main',
+      status: ligaStatus,
+      pct: pos ? clamp(Math.round(100 - (pos - 1) /
+        Math.max(1, state.leagueIds.length - 1) * 100), 0, 100) : 0,
+      note: 'Target peringkat ' + targets.liga.pos + ' atau lebih baik' });
+    // Piala domestik: capaian dari hasil piala user yang tercatat.
+    var cupReached = state.cup && state.cup.winner === state.userClubId ? 'Juara'
+      : state.cup && state.cup.alive &&
+        state.cup.alive.indexOf(state.userClubId) >= 0 ? state.cup.stage : null;
+    if (!cupReached) {
+      var cupRounds = state.results.filter(function (r) {
+        return r.type === 'piala' &&
+          (r.homeId === state.userClubId || r.awayId === state.userClubId);
+      }).length;
+      cupReached = cupRounds >= 4 ? 'Final' : cupRounds === 3 ? 'Semifinal'
+        : cupRounds === 2 ? 'Perempat Final' : cupRounds === 1 ? '16 Besar' : null;
+    }
+    var cupTargetRank = MG.STAGE_RANK[targets.piala.stage] || 0;
+    var cupRank = cupReached ? (MG.STAGE_RANK[cupReached] || 0) : 0;
+    var cupAlive = !!(state.cup && state.cup.alive &&
+      state.cup.alive.indexOf(state.userClubId) >= 0);
+    rows.push({ key: 'piala', name: state.cup ? state.cup.name : 'Piala Domestik',
+      icon: 'medal', target: targets.piala.label,
+      current: cupReached ? 'Capai ' + cupReached +
+        (cupAlive ? ' (masih berjalan)' : '') : 'Belum main / belum tercatat',
+      status: !cupReached ? 'belum'
+        : cupRank >= cupTargetRank ? (cupAlive ? 'jalur' : 'tercapai')
+        : cupAlive ? 'jalur' : 'gagal',
+      pct: cupTargetRank ? clamp(Math.round(cupRank / cupTargetRank * 100), 0, 100) : 0,
+      note: 'Target minimal ' + targets.piala.stage });
+    (targets.kontinental || []).forEach(function (ct) {
+      var comp = state.continental && state.continental.comps
+        ? state.continental.comps[ct.comp] : null;
+      var reached = boardStageReached(state, comp);
+      var tRank = MG.STAGE_RANK[ct.stage] || 0;
+      var rRank = reached ? (MG.STAGE_RANK[reached] || 0) : 0;
+      var alive = !!(comp && !comp.finished && comp.participants &&
+        comp.participants.indexOf(state.userClubId) >= 0 &&
+        !(comp.eliminated && comp.eliminated.indexOf(state.userClubId) >= 0));
+      rows.push({ key: 'kontinental:' + ct.comp, name: ct.name, icon: 'globe',
+        target: 'Minimal ' + ct.stage,
+        current: reached ? 'Capai ' + reached + (alive ? ' (masih berjalan)' : '')
+          : 'Belum mulai / belum tercatat',
+        status: !reached ? 'belum'
+          : rRank >= tRank ? (alive ? 'jalur' : 'tercapai')
+          : alive ? 'jalur' : 'gagal',
+        pct: tRank ? clamp(Math.round(rRank / tRank * 100), 0, 100) : 0,
+        note: 'Target minimal ' + ct.stage });
+    });
+    var wage = MG.monthlyWageBill(state, state.userClubId);
+    rows.push({ key: 'gaji', name: 'Anggaran Gaji', icon: 'wallet',
+      target: 'Maks ' + MG.fmtRp(board.wageBudget) + '/bulan',
+      current: MG.fmtRp(wage) + '/bulan',
+      status: wage <= board.wageBudget ? 'jalur' : 'terancam',
+      pct: board.wageBudget ? clamp(Math.round(wage / board.wageBudget * 100), 0, 100) : 0,
+      note: wage <= board.wageBudget ? 'Di dalam anggaran dewan'
+        : 'Melewati anggaran dewan' });
+    rows.push({ key: 'pemuda', name: 'Menit Pemain U-21', icon: 'sprout',
+      target: board.youthTarget + ' menit semusim',
+      current: (state.youthMinutes || 0) + ' menit',
+      status: (state.youthMinutes || 0) >= board.youthTarget ? 'tercapai'
+        : played / totalRounds > 0.75 &&
+          (state.youthMinutes || 0) < board.youthTarget * 0.6 ? 'terancam' : 'jalur',
+      pct: board.youthTarget
+        ? clamp(Math.round((state.youthMinutes || 0) / board.youthTarget * 100), 0, 100) : 0,
+      note: 'Mainkan pemain U-21 untuk mengejar target' });
+    var history = (state.history || []).map(function (h) {
+      return { season: h.season, clubName: h.clubName || null,
+        leagueName: h.leagueName || null, position: h.position,
+        targetPos: h.targetPos, targetMet: !!h.targetMet,
+        wageOk: h.wageOk, youthOk: h.youthOk,
+        youthMinutes: h.youthMinutes,
+        compTargets: h.compTargets || [] };
+    });
+    return { confidence: Math.round(state.confidence || 0),
+      warnings: state.warnings || 0, rows: rows, history: history,
+      confidenceLog: (state.confidenceLog || []).slice(0, 12),
+      targetText: MG.boardTargetsText(state) };
+  };
   MG.announceBoardTargets = function (state, prev) {
     MG.ensureBoardTargets(state, prev);
     if (MG.addNews) MG.addNews(state, {
@@ -565,7 +678,7 @@
       financeLog: [], transferLog: [], seasonOver: false, sacked: false, jobOffer: null,
       youthMinutes: 0, lastReport: null, transferWindowNote: '',
       matchMode: 'key', liveSpeed: 1, setPieceTakers: null, economyV242: true, commercial: null, academy: null, national: null, media: null,
-      tutorial: { seen: false, step: 0, skipped: false }, uxV299: true, uxV2910: true,
+      tutorial: { seen: false, step: 0, skipped: false }, uxV299: true, uxV2910: true, uxV2911: true,
       worldLeagues: [], scouting: [], aiManagers: {}, clubOverrides: {}
     };
     var nextId = nextIdFactory(state);
@@ -1307,9 +1420,16 @@
             (cardP ? (cardP.red ? -1.2 : -0.3) : 0) +
             ((p.form || 65) - 65) * 0.01, 4.5, 10);
           p.ratingSum = Math.round(((p.ratingSum || 0) + matchRating) * 10) / 10;
-          p.morale = clamp(p.morale + (won ? 4 : drew ? 1 : -3) +
-            goalsP * 2 + (p.age <= 21 && mins >= 60 ? 1.5 : 0) +
-            rng.range(-1, 1), 5, 99);
+          // Menit bermain nyata menahan/menaikkan moral: starter tidak
+          // boleh moralnya runtuh hanya karena hasil tim. Kekalahan
+          // tetap terasa, tapi jauh lebih ringan dari bonus bermain.
+          var minutesBonus = started ? 2.2 : 0.8;
+          if (mins >= 60) minutesBonus += 1.2;
+          else if (mins >= 30) minutesBonus += 0.5;
+          p.morale = clamp(p.morale + (won ? 3.5 : drew ? 1.2 : -1.2) +
+            minutesBonus + goalsP * 2 +
+            (p.age <= 21 && mins >= 60 ? 1 : 0) +
+            rng.range(-0.5, 0.5), 5, 99);
           p.form = clamp(p.form + (matchRating - 6.8) * 4 +
             (won ? 1.5 : drew ? 0 : -1) + rng.range(-1.5, 1.5), 5, 99);
         } else if (p.injury <= 0 && p.suspension <= 0) {
@@ -1423,6 +1543,30 @@
   };
 
   // Proses mingguan di antara matchday: latihan, pemulihan, gaji & termin berkala.
+  // Alasan moral pemain (chip modal): menit, hasil tim, kontrak, peran.
+  MG.moraleReasons = function (state, p) {
+    var md = Math.max(1, state.matchdayIndex || 0);
+    var minsPer = Math.round((p.minutes || 0) / md);
+    var recent = (state.results || []).filter(function (r) {
+      return r.homeId === state.userClubId || r.awayId === state.userClubId;
+    }).slice(-5);
+    var pts = recent.reduce(function (a, r) {
+      var gf = r.homeId === state.userClubId ? r.homeGoals : r.awayGoals;
+      var ga = r.homeId === state.userClubId ? r.awayGoals : r.homeGoals;
+      return a + (gf > ga ? 3 : gf === ga ? 1 : 0);
+    }, 0);
+    var role = minsPer >= 60 ? 'Starter' : minsPer >= 25 ? 'Rotasi' : 'Cadangan';
+    return [
+      { label: 'Moral', value: Math.round(p.morale) + '/100' },
+      { label: 'Menit', value: (p.minutes || 0) + ' (' + minsPer + '/laga)' },
+      { label: 'Peran', value: role },
+      { label: 'Hasil tim', value: recent.length ? pts + ' poin/5 laga' : 'belum main' },
+      { label: 'Kontrak', value: p.contract + ' musim' },
+      { label: 'Status', value: p.transferRequest ? 'Minta dijual'
+          : p.unhappy ? 'Tidak bahagia' : 'Aman' }
+    ];
+  };
+
   MG.weeklyProcess = function (state, rng) {
     // Pekan tengah kontinental (V2.6.0): hanya pemulihan ringan agar
     // gaji/termin/akademi/timnas tidak digandakan oleh laga sisipan.
@@ -1450,8 +1594,12 @@
       // baseline agar tidak mentok ekstrem selamanya.
       var restedW = p.lastPlayedMd == null ||
         state.matchdayIndex - p.lastPlayedMd > 1;
+      var fitBeforeW = p.fitness;
+      if (restedW && p.injury <= 0) p._fitFloorW = fitBeforeW;
       p.fitness = clamp(p.fitness + fx.staminaRecovery +
         (restedW && p.injury <= 0 ? 5 : 0) + rng.range(-2, 3), 5, 100);
+      if (restedW && p.injury <= 0)
+        p.fitness = Math.max(p.fitness, fitBeforeW);
       p.workload = Math.round((p.workload || 0) * 0.82 * 100) / 100;
       p.form = clamp(p.form + (62 - p.form) * 0.06, 5, 99);
       p.morale = clamp(p.morale + (64 - p.morale) * 0.04, 5, 99);
@@ -1497,6 +1645,15 @@
     // Akademi: kompetisi muda U19/U23 + latihan per atribut (V2.5.0).
     if (MG.academyWeeklyTick) MG.academyWeeklyTick(state, rng);
     if (MG.trainingTick) MG.trainingTick(state, rng);
+    // Pemain yang diistirahatkan tidak boleh kebugarannya turun oleh
+    // latihan pekan itu: istirahat memulihkan, bukan menguras.
+    userSquad.forEach(function (p) {
+      var restedEnd = p.lastPlayedMd == null ||
+        state.matchdayIndex - p.lastPlayedMd > 1;
+      if (restedEnd && p.injury <= 0 && p._fitFloorW != null)
+        p.fitness = Math.max(p.fitness, p._fitFloorW);
+      delete p._fitFloorW;
+    });
 
     var md = state.matchdayIndex;
     // Gaji bulanan tiap 4 matchday — beban terbesar.

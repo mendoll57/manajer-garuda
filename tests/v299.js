@@ -171,7 +171,7 @@ test('migrasi save lama: tutorial tidak memaksa, berita sekali, idempoten', () =
     'berita V2.9.9 tepat sekali');
 });
 
-test('guard UI tutorial/pencarian/autosave/sim + versi v40', () => {
+test('guard UI tutorial/pencarian/autosave/sim + versi v41', () => {
   const ui = read('js/ui.js');
   ['Tutorial 1 Menit', 'tutorial-open', 'tutorial-skip', 'Pencarian Global',
    'global-search-open', 'global-q', 'globalSearchModal', 'Sim 1 Pekan',
@@ -182,10 +182,10 @@ test('guard UI tutorial/pencarian/autosave/sim + versi v40', () => {
   ['.autosave-pill', '.tutorial-dot', '.global-row', '.fast-sim-actions']
     .forEach((t) => assert.ok(css.includes(t), 'CSS memuat ' + t));
   const index = read('index.html');
-  assert.ok((index.match(/20261229-40/g) || []).length >= 20,
+  assert.ok((index.match(/20261229-41/g) || []).length >= 20,
     'cache-bust 39 di semua aset');
-  assert.match(read('sw.js'), /manajer-garuda-v3-37/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-40'/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-41'/);
   assert.match(read('.github/workflows/validate.yml'), /tests\/v299\.js/);
 });
 

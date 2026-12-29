@@ -1419,6 +1419,116 @@ auto zoom".
   Cache-bust `20261229-40`, cache SW `manajer-garuda-v3-37`, test
   baru `tests/v2910.js`.
 
+## Manajer Garuda V2.9.11 (Sponsor popup, chip pemain, ranking dunia, Target Dewan)
+
+- **Sponsor redesign total — popup penawaran**: tombol **Lihat
+  Penawaran**/**Ganti** kini membuka popup/modal berisi daftar
+  tawaran slot itu langsung di depan mata (scroll internal, tombol
+  Tutup jelas), bukan lagi list tersembunyi di bawah halaman yang
+  kliknya terasa tidak ter-acc. Tawaran terpilih ter-highlight
+  (tombol Pilih), paket kontrak tetap dropdown, dan hasil
+  **Terima/Nego/Tolak** tampil jelas sebagai banner di popup + toast;
+  slot langsung terisi/berubah. List penawaran di bawah halaman
+  dihapus total.
+- **Badge bintang/wonderkid ikon saja** di semua halaman (tanpa teks
+  "Bintang"/"Wonderkid" di samping ikon; makna tetap di
+  title/aria-label). Badge pemain muda juga ikon saja.
+- **Keterangan pemain jadi grid chip berlabel** (rating, posisi,
+  potensial, scout %, umur, negara + bendera, klub + logo, nilai,
+  gaji, kontrak) di Scouting, Marketplace, Transfer/Jelajahi Negara,
+  shortlist, pencarian global, Skuat (termasuk statistik/kondisi/
+  gaji-nilai), Akademi, modal pemain, dan modal negosiasi — tidak ada
+  lagi teks polos "a • b • c" yang menumpuk untuk data itu.
+- **Berita berjarak konsisten**: kartu berita berbatas dengan padding
+  dan jarak antar kartu yang sama, tidak lagi menempel.
+- **Pill autosave = tombol Cari**: ukuran, bentuk, dan padding sama
+  persis dari satu token CSS yang sama.
+- **Teks panjang di rectangle/button diganti ikon simple + label
+  pendek** (mis. Perpanjang +2, Konferensi Pers, Tandai Dibaca,
+  Ekspor/Impor, Cari, Tutorial) dengan aria-label tetap lengkap.
+- **Preview klasemen liga negara lain bisa diklik** di mana pun
+  (Liga Negara Lain, koefisien, Berita Dunia, ranking liga) menuju
+  tabel penuh Jelajah Negara kompetisi itu — tidak ada preview mati.
+- **Ranking Liga Dunia** di menu Kompetisi: 24 liga katalog dari
+  koefisien liga, kekuatan klub teratas, dan prestasi kontinental
+  negara (koefisien bergerak tiap akhir musim, gerakan naik/turun
+  vs musim lalu), barisnya bisa diklik ke klasemen penuh.
+- **Ranking Timnas FIFA** di menu Kompetisi: 89 timnas termasuk
+  semua negara katalog liga, poin bergerak dari hasil timnasmu dan
+  laga latar antar timnas lain, bendera untuk negara katalog,
+  gerakan vs awal musim.
+- **Target Dewan halaman sendiri** (menu Target Dewan): target per
+  kompetisi (liga, piala, kontinental, anggaran gaji, menit U-21)
+  dengan capaian berjalan, status tercapai/di jalur/terancam/gagal,
+  progres, kepercayaan dewan, riwayat target musim lalu, dan log
+  perubahan kepercayaan. Beranda dan Karier menampilkan ringkasan
+  status + tombol ke halaman itu.
+- **Perapihan UI (panduan bos)**: satu layar satu tombol hijau solid
+  (Main Laga di header 1 baris bersama nama klub, ikon cari, ikon
+  simpan kecil), spacing kelipatan 4 (tepi 12, padding kartu 16,
+  jarak kartu 12, radius kartu 16/tombol 12, tombol min 48px boleh
+  2 baris), teks judul halaman 20/judul kartu 16/isi 14/label min
+  12, label tombol maks 2 kata, penjelasan panjang di balik Info,
+  aksi uang (perpanjang kontrak, upgrade, tebus opsi, rawat
+  lapangan, pinjaman dewan) wajib konfirmasi. Beranda diringkas:
+  laga berikutnya, Perlu perhatian maks 3 baris, 4 angka, Sim,
+  berita terbaru — tanpa duplikasi Main Laga/nav/konferensi/nama
+  klub/suara-save. Halaman **Pengaturan** baru (suara, getaran,
+  slot, ekspor, impor, tutorial). Skuat 1 baris "N kontrak habis"
+  + daftar 2 baris/pemain; Taktik susunan di atas + cuaca chip
+  angka (Peluang/Stamina/Cedera) + pengaturan 2 kolom; Jadwal
+  pekan ini + Sebelum/Sesudah; Scouting/Pasar tombol Filter +
+  10 hasil + Muat lagi; Keuangan tab Ringkasan/Sponsor/Riwayat
+  dengan total masuk/keluar/selisih + rincian expand; Transfer
+  status jendela 1 baris lalu tab; Staff nama/rating/gaji/kontrak
+  dengan detail saat tap; Klasemen Pos/Klub/Main/GD/Poin nama
+  klub tidak terpotong; buat karier "Langkah x dari 5", nama
+  manajer di atas, mode 1 kolom, Kode dunia di Opsi lanjutan;
+  live match 1x/2x/4x segmented control, hanya Pause hijau solid;
+  posisi sebelum laga pertama "Belum main". **Pinch-zoom dibuka**
+  (maximum-scale/user-scalable dihapus), input tetap 16px agar
+  Safari tidak auto-zoom saat fokus.
+- **Kontinental benar-benar diundi & dimainkan sampai juara**:
+  babak berikutnya diundi segera setelah babak sebelumnya selesai
+  (bracket tidak lagi statis "akan diundi"), CWC terundi sejak awal
+  musim dan berjalan latar walau kamu lolos kompetisi lain, dan
+  semua kompetisi selesai sampai juara di sim biasa maupun fast
+  sim, lolos maupun tidak. Format babak mengikuti kompetisi nyata
+  (tidak dipaksa 16 besar):
+
+  | Kompetisi | Format nyata | Adaptasi katalog game |
+  |---|---|---|
+  | UCL/UEL | 36 klub fase liga 1 tabel, 8 laga, top 8 ke 16 besar, 9–24 playoff KO 2 leg, 16/QF/SF 2 leg, final 1 laga netral | Peserta katalog grup, babak KO sama (16/QF/SF 2 leg, final netral) |
+  | UECL | Sama seperti UCL, fase liga 6 laga | Peserta katalog, babak KO sesuai peserta |
+  | ACL Elite | 24 klub 2 wilayah × 12, fase liga 8 laga, top 8/wilayah ke 16 besar, QF/SF/final 1 leg terpusat Jeddah | Grup katalog, QF/SF/final 1 leg netral |
+  | ACL Two | 32 klub 8 grup × 4, top 2 ke 16 besar, 16/QF/SF 2 leg per wilayah, final 1 leg | Grup katalog, babak KO sama |
+  | ASEAN/Shopee Cup | 2025-26: 14 klub 2 grup × 7 single round-robin, top 2 langsung semifinal 2 leg, final 2 leg | 12 klub 2 grup × 6, top 2 langsung semifinal 2 leg, final 2 leg |
+  | Libertadores | 32 klub 8 grup × 4, top 2 ke 16 besar, peringkat 3 turun Sudamericana, 16/QF/SF 2 leg, final 1 laga netral | Grup katalog, babak KO sama |
+  | Sudamericana | 32 klub 8 grup × 4, juara grup ke 16 besar, runner-up playoff 2 leg vs peringkat 3 Libertadores, 16/QF/SF 2 leg, final netral | Playoff 2 leg, babak KO sama |
+  | Concacaf Champions Cup | 27 klub KO murni Round One/16/QF/SF/Final | Katalog MLS saja (berlabel), babak KO sesuai peserta |
+  | CWC FIFA | 32 klub 8 grup × 4, top 2 ke 16 besar 1 leg sampai final, 4 tahunan | 8 juara kontinental tahunan (berlabel): QF/SF/Final 1 leg |
+
+  Sumber format: uefa.com, the-afc.com, aseanutdfc.com,
+  concacaf.com, fifa.com, Wikipedia edisi 2025-26.
+- **Semua dinamis, bukan statis/dummy**: ranking liga dunia,
+  ranking FIFA, bracket/undian/hasil kontinental, klasemen negara
+  lain, target dewan, dan tawaran sponsor bergerak dari hasil
+  simulasi nyata di save dan berbeda antar seed (dibuktikan test
+  V2.9.11). Pengecualian dummy hanya yang diizinkan dan berlabel:
+  Liga 4 tanpa logo/pemain asli dan badge prosedural MLS.
+- **Minta dijual tidak otomatis dijual**: permintaan pemain hanya
+  berita + badge Minta Dijual; manajer memutuskan **Setujui**
+  (baru masuk daftar transfer) atau **Tolak** (moral/loyalitas
+  turun, ada cooldown agar tidak spam).
+- **Moral starter adil**: menit bermain nyata menahan/menaikkan
+  moral (starter tidak runtuh hanya karena hasil tim), cadangan
+  tanpa menit turun; modal pemain menampilkan chip alasan moral
+  (menit, peran, hasil tim, kontrak, status).
+- Migrasi save lama aman: kontrak sponsor aktif dan poin timnas
+  tidak hilang, ranking di-seed dari progres save, berita migrasi
+  sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
+  test baru `tests/v2911.js`.
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -1491,7 +1601,8 @@ pekerjaan bertahap:
 | V2.9.8 | Jelajah kompetisi semua negara (klasemen liga/cup/piala liga/super cup simulasi latar bergerak) + bracket knockout per babak semua kompetisi termasuk slot belum diundi | selesai |
 | V2.9.9 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | selesai |
 | V2.9.10 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran konsisten semua halaman pemain, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan, hapus pilihan efek nol | selesai |
-| V2.9.11 | Bahasa Inggris opsional | berikutnya |
+| V2.9.11 | Sponsor popup, badge ikon saja, chip keterangan pemain, jarak berita, pill=Cari, label pendek berikon, preview klasemen klik, ranking liga dunia + FIFA, halaman Target Dewan | selesai |
+| V2.9.12 | Bahasa Inggris opsional | berikutnya |
 | V3.0 | Identitas pelatih: avatar bisa dipilih & di-customise, kewarganegaraan, tier lisensi pelatih, Story Mode mulai di negara pilihan, drama story diperbanyak, cutscene penyambutan dewan/suporter sesuai rating/lisensi/pamor, cutscene tanda tangan kontrak, kartu pelatih share sosmed seperti KTP + lisensi + riwayat achievement | berikutnya |
 | V3.1+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 

@@ -149,7 +149,7 @@ test('fokus tugas mengubah efek nyata sesuai label kartu', () => {
   MG.STAFF_ROLES.forEach((r) => assert.ok(MG.STAFF_FOCUS[r.key].length >= 2 && !MG.STAFF_FOCUS[r.key].some((o) => o.key === 'seimbang'), r.key));
   const ui = read('js/ui.js');
   assert.match(ui, /STAFF_ROLE_ICON/);
-  assert.match(ui, /Efek saat ini/);
+  assert.match(ui, /Efek: <b>/);
   assert.match(ui, /Fokus tugas/);
 });
 
@@ -198,10 +198,10 @@ test('sim representatif: musim Persija selesai, ekonomi tidak meledak oleh staff
 });
 
 test('guard: cache-bust 28, SW v3-25, anti-zoom & form 16px utuh', () => {
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-40/);
-  assert.match(read('index.html'), /css\/style\.css\?v=20261229-40/);
-  assert.match(read('index.html'), /maximum-scale=1/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-37/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-41/);
+  assert.match(read('index.html'), /css\/style\.css\?v=20261229-41/);
+  assert.ok(!/maximum-scale|user-scalable=no/.test(read('index.html')), 'pinch-zoom dibuka (panduan UI v2)');
+  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
   const css = read('css/style.css');
   assert.match(css, /\.staff-grid/);
   assert.match(css, /touch-action:manipulation/);

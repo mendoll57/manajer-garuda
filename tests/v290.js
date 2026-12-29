@@ -85,18 +85,17 @@ test('filter Berita satu dropdown, bukan deretan button', () => {
     'viewBerita tidak boleh render button filter per kategori');
 });
 
-test('Beranda ringkas: aksi cepat + panduan langkah berikutnya', () => {
-  assert.match(ui, /quick-actions/);
-  assert.match(ui, /Langkah berikutnya:/);
-  assert.match(css, /\.quick-actions\{display:grid/);
-  // Berita terbaru di beranda maks 2 item.
-  assert.match(ui, /filterNews\(state, 'semua'\)\.slice\(0, 2\)/);
+test('Beranda ringkas tanpa duplikasi (panduan UI v1+v2)', () => {
+  assert.ok(!ui.includes('quick-actions'), 'tombol nav tidak diduplikasi di Beranda');
+  assert.ok(!ui.includes('Langkah berikutnya:'), 'teks langkah berikutnya dihapus');
+  assert.match(ui, /Perlu perhatian/);
+  assert.match(ui, /filterNews\(state, 'semua'\)\.slice\(0, 1\)/);
 });
 
-test('versi rilis v31 / SW v3-31 / cache-bust 20261229-40', () => {
+test('versi rilis v31 / SW v3-31 / cache-bust 20261229-41', () => {
   assert.ok(!index.includes('20261228-28'), 'cache-bust lama masih ada');
-  assert.ok((index.match(/20261229-40/g) || []).length >= 20);
-  assert.match(sw, /manajer-garuda-v3-37/);
+  assert.ok((index.match(/20261229-41/g) || []).length >= 20);
+  assert.match(sw, /manajer-garuda-v3-38/);
 });
 
 console.log('\nv290: ' + passed + '/' + passed + ' lulus');

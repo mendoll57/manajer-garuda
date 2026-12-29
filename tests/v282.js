@@ -160,9 +160,9 @@ test('spacing Berita & global konsisten, anti-zoom utuh, guard file', () => {
   assert.match(css, /\.newsitem-v2\{gap:11px;padding:11px 8px/, 'item berita bernapas');
   assert.match(css, /\.listrow\{padding:var\(--pad-row\) 0/, 'baris daftar standar');
   assert.match(css, /input,select,textarea\{font-size:16px\}/, 'form tetap 16px anti-zoom');
-  assert.match(read('index.html'), /maximum-scale=1/, 'viewport terkunci');
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-40/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-37/);
+  assert.ok(!/maximum-scale|user-scalable=no/.test(read('index.html')), 'pinch-zoom dibuka (panduan UI v2)');
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-41/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
   assert.match(read('.github/workflows/validate.yml'), /node tests\/v282\.js/);
 });
 

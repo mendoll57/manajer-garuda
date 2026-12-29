@@ -102,7 +102,7 @@ test('UI: tidak ada form angka manual sponsor, ada dropdown paket + tombol nego/
   assert.ok(ui.includes('nego-commercial'), 'tombol nego ada');
   assert.ok(ui.includes('[10, 20, 30]'), 'nego +10/+20/+30%');
   assert.ok(ui.includes('reject-commercial'), 'tombol tolak ada');
-  assert.ok(ui.includes('Terima Paket'), 'tombol terima paket ada');
+  assert.ok(ui.includes('sign-commercial'), 'tombol terima paket ada');
   assert.ok(ui.includes('Risiko nego jujur'), 'risiko nego ditampilkan');
 });
 
@@ -211,8 +211,8 @@ test('ekonomi representatif: musim pasif slot terisi tetap tidak minus dalam', (
 });
 
 test('guard file V2.8.0: cache-bust 24, SW v3-21, workflow', () => {
-  assert.match(read('index.html'), /js\/commercial\.js\?v=20261229-40/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-37/);
+  assert.match(read('index.html'), /js\/commercial\.js\?v=20261229-41/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
   assert.match(read('.github/workflows/validate.yml'), /node tests\/v280\.js/);
 });
 

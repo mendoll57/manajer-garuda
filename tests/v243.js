@@ -104,7 +104,7 @@ test('guard CSS anti-overlap V2.4.3', () => {
   assert.match(tail, /\.topbar\{position:static\}/, 'topbar tidak sticky menutupi konten');
   assert.match(tail, /\.tablewrap td:first-child[^{]*\{position:static\}/, 'kolom tabel tidak sticky menimpa');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
-  assert.match(ui, /Kontrak Akan Habis/, 'seksi Kontrak Akan Habis ada di Skuat');
+  assert.match(ui, /kontrak habis/, 'baris kontrak habis ada di Skuat (panduan UI)');
   assert.match(ui, /Sudah diperpanjang/, 'status sudah diperpanjang di modal');
   assert.match(ui, /MG\.extendContract/, 'UI memakai logika extendContract bersama');
   assert.match(ui, /class="nav-label"/, 'label nav terpisah dari badge');

@@ -262,7 +262,9 @@ test('agen & loyalitas: perpanjangan, tidak bahagia, minta dijual', () => {
   }
   assert.equal(star.unhappy, true, 'pemain menjadi tidak bahagia');
   assert.equal(star.transferRequest, true, 'pemain meminta dijual');
-  assert.equal(star.listed, true, 'masuk daftar jual');
+  assert.equal(star.listed, false, 'minta dijual TIDAK auto masuk daftar jual (V2.9.11)');
+  assert.ok(MG.decideTransferRequest(s, star.id, true).ok, 'manajer setujui');
+  assert.equal(star.listed, true, 'setelah disetujui baru masuk daftar jual');
   assert.ok(s.news.some(n => /meminta dijual/.test(n.title)), 'berita minta dijual');
 });
 
@@ -340,10 +342,10 @@ test('ekonomi representatif semusim tetap seimbang dengan transfer lanjutan', ()
 
 test('guard file fase C: script, cache-bust 23, SW v3-20, UI transfer', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(index, /js\/transfer\.js\?v=20261229-40/, 'transfer.js dimuat cache-bust 23');
+  assert.match(index, /js\/transfer\.js\?v=20261229-41/, 'transfer.js dimuat cache-bust 23');
   assert.ok(!index.includes('20261228-14'), 'cache-bust lama bersih');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /manajer-garuda-v3-37/, 'SW v3-20');
+  assert.match(sw, /manajer-garuda-v3-38/, 'SW v3-20');
   assert.match(sw, /js\/transfer\.js/, 'transfer.js di precache SW');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   for (const label of ['Negosiasi Berjalan', 'Klausul &amp; Kewajiban Transfer',

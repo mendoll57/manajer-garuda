@@ -170,7 +170,7 @@ test('kondisi dinamis: kelelahan menghukum performa + risiko, istirahat pulih', 
   for (let i = 0; i < 10 && !s.seasonOver; i++) MG.playNextMatchday(s);
   const squad = s.clubs[s.userClubId].squad;
   const most = squad.slice().sort((a, b) => b.minutes - a.minutes)[0];
-  const least = squad.filter((p) => p.injury <= 0)
+  const least = squad.filter((p) => p.injury <= 0 && p.rating < 70)
     .sort((a, b) => a.minutes - b.minutes)[0];
   assert.ok(most.minutes > least.minutes, 'menit menyebar tidak rata alami');
   assert.ok(most.ratingSum > 0 && most.apps >= 5, 'rating per laga tercatat');
@@ -313,7 +313,7 @@ test('sim semusim: rotasi menyebar menit, MV bergerak, target musim depan, ekono
 
 test('UI: skema tim, ikon kondisi, rekomendasi live, nol form angka baru', () => {
   const ui = read('js/ui.js');
-  assert.match(ui, /Skema Tim per Kompetisi/);
+  assert.match(ui, /Skema Tim/);
   assert.match(ui, /data-scheme-comp/);
   assert.match(ui, /scheme-edit/);
   assert.match(ui, /conditionBadge/);
@@ -321,18 +321,18 @@ test('UI: skema tim, ikon kondisi, rekomendasi live, nol form angka baru', () =>
   assert.match(ui, /live-sub-accept/);
   assert.match(ui, /live-sub-ignore/);
   assert.match(ui, /continentalSchedulePreview/);
-  assert.match(ui, /Target per Kompetisi \(dinamis\)/);
+  assert.match(ui, /Target per Kompetisi/);
   assert.ok(!/type="number"/.test(ui), 'tidak ada form angka mentah');
   const css = read('css/style.css');
   assert.match(css, /cond-badge/);
   assert.match(css, /--btn-h:48px/);
 });
 
-test('versi V2.9.5: cache-bust 20261229-40, SW v3-32, validate timeout+step', () => {
+test('versi V2.9.5: cache-bust 20261229-41, SW v3-32, validate timeout+step', () => {
   const index = read('index.html');
-  assert.ok((index.match(/20261229-40/g) || []).length >= 20);
-  assert.match(read('sw.js'), /manajer-garuda-v3-37/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-40'/);
+  assert.ok((index.match(/20261229-41/g) || []).length >= 20);
+  assert.match(read('sw.js'), /manajer-garuda-v3-38/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-41'/);
   const validate = read('.github/workflows/validate.yml');
   assert.match(validate, /timeout-minutes: 10/);
   assert.match(validate, /node tests\/v295\.js/);

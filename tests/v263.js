@@ -36,7 +36,7 @@ test('scroll: tidak ada lagi scrollTo(0,0) tanpa syarat di render', () => {
 });
 
 test('anti-zoom tetap: viewport terkunci, touch-action, form 16px', () => {
-  assert.match(index, /maximum-scale=1, user-scalable=no/, 'kunci skala utuh');
+  assert.ok(!/maximum-scale|user-scalable=no/.test(index), 'pinch-zoom dibuka (panduan UI v2)');
   assert.match(css, /button,a,input,select,textarea,label,summary\{touch-action:manipulation\}/,
     'double-tap-zoom tetap mati');
   assert.match(block, /input,select,textarea\{font-size:16px\}/,
@@ -94,10 +94,10 @@ test('tipografi padat ala game manajer, ringan tanpa aset baru', () => {
 });
 
 test('guard file V2.6.3: cache-bust 23, SW v3-20, README, workflow', () => {
-  assert.match(index, /css\/style\.css\?v=20261229-40/, 'CSS cache-bust 23');
-  assert.match(index, /js\/ui\.js\?v=20261229-40/, 'ui.js cache-bust 23');
+  assert.match(index, /css\/style\.css\?v=20261229-41/, 'CSS cache-bust 23');
+  assert.match(index, /js\/ui\.js\?v=20261229-41/, 'ui.js cache-bust 23');
   assert.ok(!/20261228-21/.test(index), 'tidak ada cache-bust lama');
-  assert.match(sw, /manajer-garuda-v3-37/, 'SW v3-20');
+  assert.match(sw, /manajer-garuda-v3-38/, 'SW v3-20');
   const readme = read('README.md');
   assert.match(readme, /V2\.6\.3 \(Redesign Total Hybrid/, 'README seksi V2.6.3');
   assert.match(readme, /teks ga harus 16px/, 'README mencatat aturan baru user');

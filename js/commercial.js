@@ -948,7 +948,7 @@
         'klub (' + rep + ' - ' + MG.commercialReputationLabel(rep) + '): ' +
         refreshed + ' slot kosong dapat tawaran segar' +
         (renewals ? ', ' + renewals + ' sponsor membuka perpanjang' : '') +
-        '. Cek Keuangan > Penawaran Masuk.', 'info');
+        '. Klik Lihat Penawaran di Keuangan untuk membuka popup tawaran.', 'info');
     }
     c.lastOfferRefreshMd = state.matchdayIndex || 0;
     c.lastOfferRefreshSeason = state.season;
