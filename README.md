@@ -1319,6 +1319,42 @@ auto zoom".
   V2.9.7 sekali. Cache-bust `20261229-37`, cache SW
   `manajer-garuda-v3-34`, test baru `tests/v297.js`.
 
+## Manajer Garuda V2.9.8 (Jelajah kompetisi semua negara & bracket)
+
+- **Jelajah Negara** di menu Kompetisi: pilih negara (bendera) lalu
+  kompetisinya — liga tiap divisi katalog, piala domestik, piala liga
+  (Inggris/Portugal/Jepang/Malaysia/Thailand, sesuai format nyata),
+  dan super cup. Tiap liga: klasemen lengkap (zona berwarna, form),
+  hasil pekan terakhir, jadwal pekan berikutnya, top skor/assist.
+  Liga 4 tampil per grup wilayah. Liga user sendiri memakai tabel
+  nyata, bukan simulasi.
+- **Negara lain benar-benar bergerak**: klasemen/cup/super cup negara
+  lain disimulasikan latar secara ringan mengikuti progres pekan liga
+  user (hasil dari kekuatan klub katalog, berlabel "simulasi latar"),
+  tanpa instansiasi skuad dan save tetap ringkas (worldComp semusim
+  ±150KB). Juara liga/cup latar konsisten: peringkat latar menentukan
+  kualifikasi kontinental musim depan, juara piala semua negara
+  mendapat tiket tier kontinental terendah wilayahnya, dan
+  promosi/degradasi piramida negara lain bertukar pool musim
+  berikutnya (tim B/reserve tidak promosi).
+- **Super cup negara user dimainkan** sebagai fixture pembuka musim
+  bila klub user peserta (juara liga vs juara piala musim lalu;
+  musim pertama adaptasi dua klub terkuat, berlabel), lengkap hadiah
+  dan berita juara. Super cup negara lain hasil latar awal musim.
+- **Bracket per babak di semua kompetisi**: UCL/UEL/UECL/ACL
+  Elite/ACL Two/ASEAN/Libertadores/Sudamericana/Concacaf/CWC, Piala
+  Dunia, dan piala domestik kini punya tab babak (Playoff/32/16
+  besar/perempat final/semifinal/final sesuai format) yang bisa
+  dilihat **sebelum** fase grup selesai — pasangan belum diundi
+  tampil sebagai slot "Belum diundi" jujur, lalu terisi agregat dua
+  leg, penalti, dan pemenang setelah dimainkan.
+- Format cup/super cup negara lain adalah adaptasi game berlabel:
+  peserta 16 terkuat tier-1 (+tier-2 bila kurang), satu leg, penalti
+  bila imbang; nama kompetisi mengikuti nama nyata tiap negara.
+  Migrasi save lama: klasemen latar diisi sampai progres pekan saat
+  ini, berita sekali, idempoten. Cache-bust `20261229-38`, cache SW
+  `manajer-garuda-v3-35`, test baru `tests/v298.js`.
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -1388,9 +1424,10 @@ pekerjaan bertahap:
 | V2.9.5 | Sistem dinamis: nilai pasar & gaji dari menit bermain/statistik, target dewan dinamis per kompetisi mengikuti capaian/kekuatan/dana klub, skema Tim A/B/C per kompetisi (moral/stamina/menit), kondisi pemain berikon status & substitusi dinamis + rekomendasi live, fix pratinjau jadwal kontinental | selesai |
 | V2.9.6 | Nama staff sesuai negara klub + marketplace campuran berbendera, undangan melatih timnas banyak negara sesuai rating & peringkat FIFA (pool katalog berlabel), taktik klik/swipe card pitch + panel slot (dropdown bawah dihapus) | selesai |
 | V2.9.7 | Sponsor redesign: slot komersial berkartu berbatas jelas + button Perpanjang/Nego/Ganti/Lihat Penawaran, katalog 313 brand parodi 17 industri, penawaran masuk berkala mengikuti reputasi, review prestasi naik/turun/batal | selesai |
-| V2.9.8 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | berikutnya |
-| V2.9.9 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran di skuad, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan | berikutnya |
-| V2.9.10 | Bahasa Inggris opsional | berikutnya |
+| V2.9.8 | Jelajah kompetisi semua negara (klasemen liga/cup/piala liga/super cup simulasi latar bergerak) + bracket knockout per babak semua kompetisi termasuk slot belum diundi | selesai |
+| V2.9.9 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | berikutnya |
+| V2.9.10 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran di skuad, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan | berikutnya |
+| V2.9.11 | Bahasa Inggris opsional | berikutnya |
 | V3.0 | Identitas pelatih: avatar bisa dipilih & di-customise, kewarganegaraan, tier lisensi pelatih, Story Mode mulai di negara pilihan, drama story diperbanyak, cutscene penyambutan dewan/suporter sesuai rating/lisensi/pamor, cutscene tanda tangan kontrak, kartu pelatih share sosmed seperti KTP + lisensi + riwayat achievement | berikutnya |
 | V3.1+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
