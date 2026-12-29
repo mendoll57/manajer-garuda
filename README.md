@@ -1382,6 +1382,43 @@ auto zoom".
   menuju halaman penanganannya. Cache-bust `20261229-39`, cache SW
   `manajer-garuda-v3-36`, test baru `tests/v299.js`.
 
+## Manajer Garuda V2.9.10 (Lemari trofi, ikon kondisi, berita ringkasan)
+
+- **Lemari trofi + riwayat karier visual di menu Karier**: trofi juara
+  per kompetisi/musim dengan ikon (liga, piala, super cup, ASEAN,
+  semua kontinental, timnas), runner-up yang benar-benar tercatat
+  (peringkat 2 liga / kalah final; runner-up lama tanpa bukti final
+  tidak dikarang), penghargaan individu pemain klubmu, klub yang
+  pernah dilatih, riwayat timnas, linimasa per musim, dan statistik
+  karier manajer (rekor, % menang, poin/laga, promosi/degradasi,
+  pemecatan). Musim baru mencatat trofi/runner-up terstruktur di
+  summary akhir musim, termasuk final piala/kontinental/super cup.
+- **Penghargaan digabung ke Karier**: menu dan halaman Penghargaan
+  terpisah dihapus, arsip penghargaan liga pindah ke Karier, tautan
+  lama ke Penghargaan mendarat di Karier. Pencapaian/Sejarah yang
+  duplikat di menu Kompetisi juga dihapus.
+- **Ikon cedera/kebugaran/kondisi konsisten** di semua daftar pemain
+  lewat jalur badge tunggal: Skuat, kontrak habis, modal pemain,
+  Akademi, Taktik, Timnas, Transfer, Jelajahi Negara, Scouting,
+  Marketplace, shortlist, pencarian global. Pemain pratinjau katalog
+  yang belum aktif di save tidak diberi kondisi karangan. Badge
+  cedera/skorsing manual yang duplikat dihapus.
+- **Berita rutin jadi ringkasan mingguan**: kabar rutin (akademi,
+  scout, dunia, fasilitas, nilai pasar, dll) diterbitkan sebagai satu
+  Ringkasan Mingguan berkelompok per kategori di akhir pekan liga,
+  isi lengkapnya bisa dibuka dari detail berita. Berita penting
+  (tawaran, juara, promosi/degradasi, peringatan/pemecatan dewan,
+  undangan timnas, konferensi menunggu, penghargaan akhir musim)
+  tetap langsung. Tengah pekan kontinental tidak menerbitkan
+  ringkasan dobel. Arsip berita save lama tidak dihapus.
+- **Pilihan berefek nol dihapus**: fokus tugas staff "Seimbang" di
+  semua peran dan fokus latihan tim "Seimbang" dihapus; fokus
+  "Taktik Tim" kini berefek nyata (serangan+pertahanan laga naik,
+  perkembangan sedikit turun). Save lama dipindah otomatis ke fokus
+  berefek. Teks penjelasan berulang di beberapa halaman dipangkas.
+  Cache-bust `20261229-40`, cache SW `manajer-garuda-v3-37`, test
+  baru `tests/v2910.js`.
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -1453,7 +1490,7 @@ pekerjaan bertahap:
 | V2.9.7 | Sponsor redesign: slot komersial berkartu berbatas jelas + button Perpanjang/Nego/Ganti/Lihat Penawaran, katalog 313 brand parodi 17 industri, penawaran masuk berkala mengikuti reputasi, review prestasi naik/turun/batal | selesai |
 | V2.9.8 | Jelajah kompetisi semua negara (klasemen liga/cup/piala liga/super cup simulasi latar bergerak) + bracket knockout per babak semua kompetisi termasuk slot belum diundi | selesai |
 | V2.9.9 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | selesai |
-| V2.9.10 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran di skuad, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan | berikutnya |
+| V2.9.10 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran konsisten semua halaman pemain, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan, hapus pilihan efek nol | selesai |
 | V2.9.11 | Bahasa Inggris opsional | berikutnya |
 | V3.0 | Identitas pelatih: avatar bisa dipilih & di-customise, kewarganegaraan, tier lisensi pelatih, Story Mode mulai di negara pilihan, drama story diperbanyak, cutscene penyambutan dewan/suporter sesuai rating/lisensi/pamor, cutscene tanda tangan kontrak, kartu pelatih share sosmed seperti KTP + lisensi + riwayat achievement | berikutnya |
 | V3.1+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
