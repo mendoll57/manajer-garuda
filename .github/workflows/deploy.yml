@@ -29,7 +29,11 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html manifest.webmanifest sw.js icon.svg _site/
-          cp -R css js assets _site/
+          # V2.9.3.1: data/players/*.js dari repo WAJIB ikut ke _site. Sebelumnya
+          # hanya zip lama yang membawa data pemain, sehingga file liga baru
+          # (us-mls.js) 404 di production dan Messi tidak ketemu di save lama.
+          # Zip diekstrak sesudahnya dan menimpa bila lebih baru.
+          cp -R css js assets data _site/
           # V2.3 asset pack: 485 real logos, 18 flags, real-player data files.
           # Packed as zip because web upload cannot take 531 files at once;
           # extracted here so production serves them as normal static files.
@@ -61,6 +65,10 @@ jobs:
           test -f _site/js/data-lower.js
           test -f _site/assets/flags/id.png
           test -d _site/data/players
+          test -f _site/data/players/us-mls.js
+          # Generik: setiap file data pemain di repo harus ada di _site,
+          # supaya liga/negara baru berikutnya tidak hilang diam-diam lagi.
+          for f in data/players/*.js; do test -f "_site/$f" || { echo "HILANG di _site: $f"; exit 1; }; done
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

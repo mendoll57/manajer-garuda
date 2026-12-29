@@ -95,5 +95,7 @@ jobs:
         run: node tests/v292.js
       - name: Run V2.9.3 tests (database MLS, negosiasi, harga bintang, label, agen)
         run: node tests/v293.js
+      - name: Run V2.9.3.1 tests (hotfix data MLS sampai production, Messi save lama)
+        run: node tests/v2931.js
       - name: Check patch whitespace
         run: git diff --check
