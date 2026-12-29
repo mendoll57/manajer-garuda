@@ -228,10 +228,10 @@ test('migrasi save lama: katalog bertambah, karier lama utuh', () => {
 
 test('guard file fase D: script, cache-bust 23, SW v3-20, zip & workflow', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(index, /js\/data-southamerica\.js\?v=20261229-42/, 'data-southamerica dimuat');
+  assert.match(index, /js\/data-southamerica\.js\?v=20261229-43/, 'data-southamerica dimuat');
   assert.ok(!index.includes('20261228-14'), 'cache-bust lama bersih');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /manajer-garuda-v3-39/, 'SW v3-20');
+  assert.match(sw, /manajer-garuda-v3-40/, 'SW v3-20');
   assert.match(sw, /js\/data-southamerica\.js/, 'data-southamerica di precache');
   for (const cc of ['br', 'ar', 'uy', 'cl', 'co'])
     assert.ok(sw.includes('assets/flags/' + cc + '.png'), 'bendera ' + cc + ' di precache');

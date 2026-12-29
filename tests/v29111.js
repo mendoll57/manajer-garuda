@@ -1,6 +1,6 @@
 'use strict';
-// Tes V2.9.11.1: Validate CI dipecah 4 shard paralel (timeout 10m),
-// Target Dewan tampil di menu Lainnya mobile, versi v42.
+// Tes V2.9.11.2: Validate CI dipecah 4 shard paralel (timeout 10m),
+// Target Dewan tampil di menu Lainnya mobile, versi v43.
 // Jalankan: node tests/v29111.js
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -10,11 +10,11 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 
-test('versi v42 / SW v3-39 / cache-bust 20261229-42', () => {
-  assert.ok(read('index.html').includes('20261229-42'));
+test('versi v43 / SW v3-40 / cache-bust 20261229-43', () => {
+  assert.ok(read('index.html').includes('20261229-43'));
   assert.ok(!read('index.html').includes('20261229-41'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-39'));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261229-42'"));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-40'));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261229-43'"));
 });
 
 test('Target Dewan di menu Lainnya mobile, urutan teratas', () => {

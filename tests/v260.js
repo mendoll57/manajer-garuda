@@ -102,7 +102,7 @@ test('klub Indonesia kini main kontinental Asia; Lib/Suda latar tetap juara', ()
   assert.ok(playoff.every((t) => t.winner), 'semua playoff ada pemenang');
   const r16 = s.continental.suda.ties.filter((t) => t.stage === '16 Besar');
   assert.equal(r16.length, 8, '16 besar Sudamericana terbentuk');
-  assert.ok(s.news.some((n) => /menjuarai Copa Libertadores/.test(n.body || n.title)),
+  assert.ok(s.news.some((n) => /juara Copa Libertadores/.test((n.title || '') + ' ' + (n.body || ''))),
     'berita ringkas juara latar');
 });
 
@@ -198,9 +198,9 @@ test('guard file V2.6.0: script, cache-bust 23, SW v3-20, UI kontinental', () =>
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8');
-  assert.match(index, /js\/continental\.js\?v=20261229-42/, 'continental.js dimuat cache-bust 23');
+  assert.match(index, /js\/continental\.js\?v=20261229-43/, 'continental.js dimuat cache-bust 23');
   assert.ok(!/20261228-19/.test(index), 'tidak ada cache-bust lama');
-  assert.match(sw, /manajer-garuda-v3-39/, 'SW v3-20');
+  assert.match(sw, /manajer-garuda-v3-40/, 'SW v3-20');
   assert.match(sw, /js\/continental\.js/, 'continental.js di precache SW');
   // V2.8.1: kartu kontinental dirender per tab (user di Kompetisi
   // Saya, non-user di Kompetisi Lain) lewat loop ['lib','suda'].

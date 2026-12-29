@@ -1197,7 +1197,7 @@
     return 'Musim ' + n.season + ' • MD ' + (n.md == null ? '-' : n.md) + ' • ' +
       (MG.NEWS_CATS[n.cat] || n.cat);
   }
-  function newsHtml(n, compact) {
+  function newsHtml(n, compact, lead) {
     n = MG.normalizeNewsItem(state, n, 0);
     var iconName = { hasil:'trophy', transfer:'transfer', dewan:'briefcase', media:'news',
       dunia:'globe', story:'award', klub:'shield', scout:'search', akademi:'sprout', timnas:'flag', ringkasan:'scroll' }[n.cat] || 'info';
@@ -1215,7 +1215,7 @@
         void sinfo;
       }
     }
-    return '<button class="newsitem-v2 news-paper' + (n.read ? '' : ' unread') +
+    return '<button class="newsitem-v2 news-paper' + (lead ? ' news-lead' : '') + (n.read ? '' : ' unread') +
       (n.importance === 'penting' ? ' important' : '') + '" data-act="news-open" data-id="' + esc(n.id) + '">' +
       left + '<span class="grow"><span class="news-kicker">' + esc(MG.NEWS_CATS[n.cat] || n.cat) + '</span><span class="news-title">' + esc(n.title) + tierIcon + '</span>' +
       (compact ? '' : '<span class="news-body">' + esc(n.body) + '</span>') +
@@ -1225,9 +1225,9 @@
   function newsDetailModal(n) {
     n = MG.normalizeNewsItem(state, n, 0);
     modal = { title: MG.NEWS_CATS[n.cat] || 'Berita',
-      html: '<div class="flex">' + (n.clubId && club(n.clubId) ? badge(n.clubId, 52) : '') +
+      html: '<div class="news-detail-paper"><div class="news-kicker">' + esc(MG.NEWS_CATS[n.cat] || n.cat) + '</div><div class="flex">' + (n.clubId && club(n.clubId) ? badge(n.clubId, 52) : '') +
         '<div class="grow"><b class="news-detail-title">' + esc(n.title) + '</b>' +
-        '<div class="small muted">' + esc(newsMeta(n)) + (n.importance === 'penting' ? ' • Penting' : '') + '</div></div></div>' +
+        '<div class="small muted news-byline">' + esc(newsMeta(n)) + (n.importance === 'penting' ? ' • Penting' : '') + '</div></div></div>' +
         (n.cat === 'ringkasan' && n.digestItems
           ? '<div class="digest-groups mt">' +
             (n.digestCats || []).map(function (cat) {
@@ -1239,8 +1239,8 @@
                       ? '<div class="small muted">' + esc(x.body) + '</div>' : '') +
                     '</div>';
                 }).join('');
-            }).join('') + '</div>'
-          : '<p class="mt">' + esc(n.body) + '</p>') +
+            }).join('') + '</div></div>'
+          : '<p class="mt news-detail-body">' + esc(n.body) + '</p></div>') +
         (n.action ? '<button class="btn mt" data-act="news-action" data-id="' + esc(n.action.screen) + '">' +
           esc(n.action.label || 'Lihat') + '</button>' : '') +
         '<button class="btn secondary mt" data-act="close-modal">Tutup</button>' };
@@ -4323,7 +4323,7 @@
           f[1] + ' (' + count + (un ? ' • ' + un + ' baru' : '') + ')</option>';
       }).join('') + '</select></label>';
     var list = MG.filterNews(state, newsFilter);
-    var html = '<div class="card"><div class="flex"><h2 class="grow modal-title">' + ic('news',20) +
+    var html = '<div class="card news-frontpage"><div class="news-masthead"><span class="news-masthead-kicker">Garuda Football Daily</span><span class="news-masthead-date">Musim ' + state.season + ' • Pekan ' + ((state.matchdayIndex || 0) + 1) + '</span></div><div class="flex"><h2 class="grow modal-title">' + ic('news',20) +
       ' Berita &amp; Notifikasi' + (unread ? ' <span class="badge gold">' + unread + ' belum dibaca</span>' : '') + '</h2>' +
       (unread ? '<button class="btn secondary small" data-act="news-read-all" aria-label="Tandai semua berita dibaca">' + ic('check', 16) + ' Tandai Dibaca</button>' : '') + '</div>' +
       '<div class="news-filter-row">' + filterSelect + '</div>' +
@@ -4332,7 +4332,7 @@
           MG.pendingDigestNews(state).length +
           ' kabar rutin pekan ini masuk ringkasan mingguan setelah pekan selesai. Berita penting tetap langsung.</p>'
         : '') +
-      (list.length ? list.map(function (n) { return newsHtml(n); }).join('')
+      (list.length ? '<div class="news-columns">' + list.map(function (n, i) { return newsHtml(n, false, i === 0); }).join('') + '</div>'
         : emptyState('news', 'Tidak ada berita di filter ini',
             'Berita hasil, transfer, dewan, scout, dan dunia akan masuk ke sini. Coba filter Semua.')) +
       '</div>';

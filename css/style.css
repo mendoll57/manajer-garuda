@@ -1605,3 +1605,23 @@ select{height:48px}
   .news-paper,.modal-card{transition:none;animation:none}
   .news-paper:hover,.news-paper:active{transform:none}
 }
+
+/* V2.9.11.2 Berita koran: masthead, headline utama, kolom */
+.news-frontpage{background:linear-gradient(180deg,var(--surface2),var(--surface))}
+.news-masthead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:3px double var(--accent);border-bottom:1px solid var(--line);padding:8px 0;margin-bottom:12px}
+.news-masthead-kicker{font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:900;letter-spacing:.4px;text-transform:uppercase}
+.news-masthead-date{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);align-self:center}
+.news-columns{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.news-columns{grid-template-columns:1fr 1fr}.news-columns .news-lead{grid-column:1/-1}}
+.news-paper{font-family:Georgia,'Times New Roman',serif;animation:mg-fade-up .25s ease both}
+.news-paper .news-title{display:block;font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.25}
+.news-paper.news-lead{border-top:4px solid var(--accent);padding:16px}
+.news-paper.news-lead .news-title{font-size:26px;line-height:1.12;font-weight:900}
+.news-paper.news-lead .news-body{font-size:15px;columns:2;column-gap:20px}
+@media(max-width:560px){.news-paper.news-lead .news-body{columns:1}.news-paper.news-lead .news-title{font-size:22px}}
+.news-detail-paper{animation:mg-fade-up .22s ease both}
+.news-detail-title{font-family:Georgia,'Times New Roman',serif;font-weight:900}
+.news-byline{border-bottom:1px solid var(--line);padding-bottom:8px}
+.news-detail-body{font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.65}
+.news-detail-body::first-letter{font-size:34px;font-weight:900;line-height:1;color:var(--accent)}
+@media (prefers-reduced-motion: reduce){.news-paper,.news-detail-paper{animation:none}}

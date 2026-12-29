@@ -1529,6 +1529,13 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V2.9.11.2 (hotfix Validate, Berita koran, FIFA)
+
+- Guard shard CI diperbaiki: migrasi FIFA resmi dan redaksi berita juara kontinental.
+- Berita gaya koran: masthead, headline utama, kolom, detail serif + animasi.
+- Header Timnas konsisten data-fifa: Indonesia peringkat 116, 1167 poin.
+- Entry v43, SW v3-40, cache-bust 20261229-43.
+
 ## Manajer Garuda V2.9.11.1 (Validate CI paralel, menu mobile)
 
 - **Validate tidak timeout lagi**: 38+ suite tes yang sebelumnya

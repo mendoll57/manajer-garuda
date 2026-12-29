@@ -220,6 +220,18 @@
       });
       fr.season = state.season;
     }
+    // V2.9.11.2: header Timnas selalu dari tabel FIFA yang sama
+    // (save lama 118/1150 -> data-fifa 116/1167 untuk Indonesia).
+    if (state.national) {
+      var mineRow = MG.fifaWorldRanking(state).find(function (row) {
+        return row.teamId === myId(state);
+      });
+      if (mineRow) {
+        state.national.ranking = mineRow.rank;
+        state.national.points = mineRow.points;
+        fr.points[myId(state)] = mineRow.points;
+      }
+    }
     return fr;
   };
   MG.fifaWorldRanking = function (state) {
@@ -340,7 +352,7 @@
     if (!state.national || typeof state.national !== 'object') {
       state.national = {
         version: 1, teamId: 'IDN', coach: false, sinceSeason: null, offer: null, offers: [],
-        declinedSeason: null, ranking: 118, points: 1150,
+        declinedSeason: null, ranking: 116, points: 1167,
         federationConfidence: 65, pressure: 0, warned: false,
         target: 'Lolos dari grup Kualifikasi Piala Dunia Putaran 2',
         tactics: { formation: '4-3-3', pressing: 'sedang', tempo: 'sedang',
@@ -361,8 +373,8 @@
     nat.caps = nat.caps || {};
     nat.squad = nat.squad || [];
     nat.declined = nat.declined || [];
-    if (nat.ranking == null) nat.ranking = 118;
-    if (nat.points == null) nat.points = 1150;
+    if (nat.ranking == null) nat.ranking = 116;
+    if (nat.points == null) nat.points = 1167;
     if (nat.federationConfidence == null) nat.federationConfidence = 65;
     if (!nat.tactics) nat.tactics = { formation: '4-3-3', pressing: 'sedang',
       tempo: 'sedang', line: 'sedang', width: 'sedang', mentality: 'seimbang' };

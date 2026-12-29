@@ -230,8 +230,13 @@ test('migrasi save lama: sponsor & poin timnas utuh, berita sekali', () => {
   assert.deepEqual(
     MG.COMMERCIAL_SLOTS.map((d) => migrated.commercial.slots[d.key].name),
     names, 'sponsor aktif tidak hilang');
-  assert.equal(migrated.fifaRanking.points.IDN, 1234,
-    'poin timnas save lama terbawa ke ranking FIFA');
+  // V2.9.11.1 migrasi resmi sekali: poin lama 1234 diganti tabel
+  // FIFA 25 Nov 2026 (Indonesia 1167, peringkat 116).
+  assert.equal(migrated.fifaRanking.points.IDN, 1167,
+    'poin timnas save lama diganti ranking resmi FIFA');
+  assert.equal(migrated.national.ranking, 116,
+    'header Timnas konsisten daftar FIFA 116');
+  assert.equal(migrated.national.points, 1167);
   assert.ok(migrated.leagueRankingPrev &&
     migrated.leagueRankingPrev.ranks.ID, 'snapshot ranking liga terisi');
   const news = migrated.news.filter((n) =>
@@ -449,11 +454,11 @@ test('minta dijual tidak auto-listed; setujui baru listed, tolak tidak', () => {
 });
 
 
-test('versi v42 / SW v3-39 / cache-bust 20261229-42', () => {
-  assert.ok(read('index.html').includes('20261229-42'));
+test('versi v43 / SW v3-40 / cache-bust 20261229-43', () => {
+  assert.ok(read('index.html').includes('20261229-43'));
   assert.ok(!read('index.html').includes('20261229-40'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-39'));
-  assert.equal(MG.DATA_VERSION, '20261229-42');
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-40'));
+  assert.equal(MG.DATA_VERSION, '20261229-43');
   assert.ok(read('.github/workflows/validate.yml').includes('tests/ci-run.js'));
 });
 
