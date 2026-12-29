@@ -565,6 +565,7 @@
       financeLog: [], transferLog: [], seasonOver: false, sacked: false, jobOffer: null,
       youthMinutes: 0, lastReport: null, transferWindowNote: '',
       matchMode: 'key', liveSpeed: 1, setPieceTakers: null, economyV242: true, commercial: null, academy: null, national: null, media: null,
+      tutorial: { seen: false, step: 0, skipped: false }, uxV299: true,
       worldLeagues: [], scouting: [], aiManagers: {}, clubOverrides: {}
     };
     var nextId = nextIdFactory(state);

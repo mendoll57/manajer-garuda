@@ -48,6 +48,11 @@
   var sponsorFocus = null; // V2.9.7 slot sponsor yang penawarannya dibuka
   var nationalPos = '';
   var nationalQ = '';
+  // V2.9.9: tutorial, pencarian global, ringkasan sim cepat.
+  var tutorialStep = 0;
+  var globalQ = '';
+  var globalResults = null;
+  var fastSimSummary = null;
   // V2.9.2: taktik tanpa drag-and-drop/tap-swap; pemain dipilih lewat
   // dropdown sesuai posisi, posisi slot bisa diubah (GK terkunci).
   // V2.6.3: perbaikan scroll-jump. Dulu render() selalu window.scrollTo(0,0)
@@ -271,14 +276,38 @@
   }) : null;
   var slotsCache = null;
   var saveStatusText = 'Tersimpan';
+  var saveStatusKind = 'saved'; // saved | saving | error
+  var saveStatusAt = null;
+  function saveTimeText(at) {
+    if (!at) return '';
+    var d = new Date(at);
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    return pad(d.getHours()) + '.' + pad(d.getMinutes());
+  }
+  function saveStatusHtml(withId) {
+    var icon = saveStatusKind === 'error' ? 'alert'
+      : saveStatusKind === 'saving' ? 'clock' : 'check';
+    return '<span class="autosave-pill ' + saveStatusKind + '"' + (withId ? ' id="save-status"' : '') + ' ' +
+      'role="status" aria-live="polite" title="Autosave slot ' + activeSlot + '">' +
+      ic(icon, 15) + '<span>' + esc(saveStatusText) +
+      (saveStatusAt ? ' • ' + saveTimeText(saveStatusAt) : '') + '</span></span>';
+  }
   var pendingSave = null; // {slot, raw}
   var saveTimer = null;
   var saveWriting = false;
   var saveErrorShown = false;
-  function setSaveStatus(text) {
+  function setSaveStatus(text, kind) {
     saveStatusText = text;
+    saveStatusKind = kind || (/gagal/i.test(text) ? 'error'
+      : /menyimpan/i.test(text) ? 'saving' : 'saved');
+    if (saveStatusKind === 'saved' || saveStatusKind === 'error')
+      saveStatusAt = Date.now();
     var el = document.getElementById('save-status');
-    if (el) el.textContent = text;
+    if (el) {
+      var tmp = document.createElement('div');
+      tmp.innerHTML = saveStatusHtml(true);
+      el.replaceWith(tmp.firstChild);
+    }
   }
   function refreshSlotsCache() {
     if (!saveStore) return Promise.resolve();
@@ -550,8 +579,12 @@
       '<div class="small muted">Musim ' + state.season + ' • ' + MG.flagImg(state.countryId || 'ID', 18) + ' ' + MG.leagueNameOf(state) +
       (state.division === 4 && state.liga4Group ? ' ' + esc(MG.liga4GroupName ? MG.liga4GroupName(state.liga4Group) : state.liga4Group) : '') +
       ' • Posisi ' + userPos() + ' • ' + MG.fmtRp(state.balance) +
-      ' • <span class="save-status" id="save-status">' + esc(saveStatusText) + '</span></div></div>' +
-      '<button class="btn playbtn" data-act="play" ' + (state.sacked || screen === 'live' ? 'disabled' : '') + '>' + ic('play', 18) + ' ' + playLabel + '</button></div></div>' +
+      '</div></div>' +
+      '<button class="btn playbtn" data-act="play" ' + (state.sacked || screen === 'live' ? 'disabled' : '') + '>' + ic('play', 18) + ' ' + playLabel + '</button>' +
+      '<div class="topbar-tools">' + saveStatusHtml() +
+      '<button class="btn secondary topbar-search" data-act="global-search-open" ' +
+      'aria-label="Pencarian global pemain, klub, negara, kompetisi">' +
+      ic('search', 18) + '<span>Cari</span></button></div></div></div>' +
       '<nav class="nav nav-desktop" aria-label="Navigasi utama">' + NAV_GROUPS.map(function (g) {
         return '<span class="nav-group"><span class="nav-group-label">' + g[0] + '</span>' +
           g[1].map(function (id) { return navButton(byId[id]); }).join('') + '</span>';
@@ -576,7 +609,12 @@
   }
   function moreSheetHtml() {
     var secondary = NAV.filter(function (n) { return NAV_PRIMARY.indexOf(n[0]) < 0; });
-    return '<div class="sheet-grid">' + secondary.map(function (n) {
+    return '<div class="sheet-tools">' +
+      '<button class="btn secondary" data-act="global-search-open">' + ic('search', 18) +
+      ' Pencarian Global</button>' +
+      '<button class="btn secondary" data-act="tutorial-open">' + ic('info', 18) +
+      ' Tutorial 1 Menit</button></div>' +
+      '<div class="sheet-grid">' + secondary.map(function (n) {
       return '<button class="sheet-item' + (screen === n[0] ? ' active' : '') + '" data-act="nav" data-id="' + n[0] + '">' +
         ic(n[1], 24) + '<span>' + n[2] + '</span></button>';
     }).join('') + '</div><p class="small muted mt">Save otomatis slot ' + activeSlot + '. Ekspor/impor ada di Beranda.</p>';
@@ -772,7 +810,16 @@
           return '<button class="btn secondary" data-act="nav" data-id="' + q[0] + '">' + q[1] + '</button>';
         }).join('') + '</div>' +
       '<p class="small muted mt home-guide"><b>Langkah berikutnya:</b> 1) cek Perlu Perhatian, ' +
-      '2) atur Taktik, 3) tekan <b>Main Laga</b>.</p></div>' +
+      '2) atur Taktik, 3) tekan <b>Main Laga</b>.</p>' +
+      '<div class="fast-sim-actions">' +
+      '<button class="btn secondary" data-act="fast-sim" data-id="1" ' +
+      (state.sacked || state.seasonOver ? 'disabled' : '') + '>' + ic('play', 18) +
+      ' Sim 1 Pekan</button>' +
+      '<button class="btn secondary" data-act="fast-sim" data-id="4" ' +
+      (state.sacked || state.seasonOver ? 'disabled' : '') + '>' + ic('play', 18) +
+      ' Sim 4 Pekan</button></div>' +
+      '<p class="small muted mt">Sim cepat berhenti sendiri bila ada tawaran, ' +
+      'undangan timnas, tawaran kerja, atau kontrak pemain inti kritis.</p></div>' +
       attentionHtml() + pressCardHtml() + transferWindowBannerHtml();
 
     if (md) {
@@ -810,8 +857,14 @@
       (state.news.length ? state.news.slice(0, 2).map(function (n) { return newsHtml(n, true); }).join('') : emptyState('news', 'Belum ada berita', 'Hasil laga dan kabar klub akan muncul di sini.')) +
       '<button class="btn secondary mt" data-act="nav" data-id="berita">Semua berita</button></div>';
     html += feedbackSettingsHtml();
-    html += '<div class="card"><h2>' + ic('save',20) + ' Save</h2><p class="small muted mb">Otomatis tersimpan di slot ' + activeSlot +
-      ' setiap aksi. Seed dunia: ' + esc(state.seed) + '.</p>' +
+    html += '<div class="card"><h2>' + ic('save',20) + ' Save &amp; Bantuan</h2>' +
+      '<p class="small muted mb">Autosave slot ' + activeSlot + ' setiap aksi. ' +
+      'Seed dunia: ' + esc(state.seed) + '.</p>' +
+      '<div class="save-help-row">' + saveStatusHtml() +
+      '<button class="btn secondary" data-act="tutorial-open">' + ic('info', 18) +
+      ' Tutorial 1 Menit</button>' +
+      '<button class="btn secondary" data-act="global-search-open">' + ic('search', 18) +
+      ' Pencarian Global</button></div>' +
       '<div class="flex"><button class="btn secondary" data-act="export">Ekspor Save (JSON)</button>' +
       '<label class="btn secondary" style="cursor:pointer">Impor Save (JSON)<input type="file" accept="application/json,.json" class="import-file" hidden></label>' +
       '<button class="btn secondary" data-act="new-game">Karier Baru</button></div>' +
@@ -4195,6 +4248,176 @@
       footer: '<button class="btn" data-act="close-modal">Lanjut</button>' };
   }
 
+
+  // ---------- V2.9.9 tutorial / pencarian global / sim cepat ----------
+  function tutorialModal(step) {
+    var steps = MG.TUTORIAL_STEPS || [];
+    tutorialStep = Math.max(0, Math.min(steps.length - 1, Number(step) || 0));
+    var st = steps[tutorialStep];
+    if (!st) { modal = null; return; }
+    var dots = steps.map(function (x, i) {
+      return '<button class="tutorial-dot' + (i === tutorialStep ? ' active' : '') +
+        '" data-act="tutorial-step" data-id="' + i + '" aria-label="Langkah ' +
+        (i + 1) + ': ' + esc(x.title) + '">' + (i + 1) + '</button>';
+    }).join('');
+    modal = { title: 'Tutorial 1 Menit',
+      html: '<div class="tutorial-card"><div class="tutorial-ico">' +
+        ic(st.icon, 34) + '</div><h2>' + esc(st.title) + '</h2>' +
+        '<p>' + esc(st.body) + '</p>' +
+        '<div class="tutorial-dots" aria-label="Kemajuan tutorial">' + dots +
+        '</div><p class="small muted">Langkah ' + (tutorialStep + 1) +
+        ' dari ' + steps.length + ' • bisa dilewati dan dibuka lagi dari ' +
+        'menu Lainnya.</p></div>',
+      footer: '<div class="tutorial-actions">' +
+        '<button class="btn secondary" data-act="tutorial-skip">Lewati</button>' +
+        (tutorialStep > 0
+          ? '<button class="btn secondary" data-act="tutorial-back">Kembali</button>'
+          : '') +
+        '<button class="btn secondary" data-act="tutorial-go" data-id="' +
+          esc(st.screen) + '">' + esc(st.actionLabel) + '</button>' +
+        (tutorialStep < steps.length - 1
+          ? '<button class="btn" data-act="tutorial-next">Lanjut</button>'
+          : '<button class="btn" data-act="tutorial-done">Selesai</button>') +
+        '</div>' };
+  }
+  function globalPlayerRow(x) {
+    var p = x.player;
+    var main = x.isOwn
+      ? '<button class="btn small" data-act="global-player" data-id="' +
+        esc(p.id) + '" data-club="' + esc(x.clubId) + '">Detail</button>'
+      : '<button class="btn small" data-act="global-player" data-id="' +
+        esc(p.id) + '" data-club="' + esc(x.clubId) + '" data-name="' +
+        esc(p.name) + '">Bid</button>' +
+        '<button class="btn secondary small" data-act="browse-shortlist" data-id="' +
+        esc(p.id) + '" data-club="' + esc(x.clubId) + '" data-name="' +
+        esc(p.name) + '">Shortlist</button>';
+    return '<div class="global-row">' +
+      (x.clubId === 'free' ? '<span class="club-badge procedural">' +
+        ic('users', 20) + '</span>' : badge(x.clubId, 38)) +
+      '<div class="grow"><b>' + esc(p.name) + '</b>' +
+      (MG.playerTier && MG.playerTier(p).star ? ' <span class="badge star-badge">Bintang</span>' : '') +
+      '<div class="small muted">' + esc(p.pos) + ' • ' + p.age + ' th • rating ' +
+      p.rating + ' • potensial ' + p.potential + ' • ' + esc(x.clubName) +
+      (x.catalog ? ' • katalog dunia' : '') + '<br>Nilai ' +
+      MG.fmtRp(p.value || 0) + '</div></div>' +
+      '<div class="global-row-actions">' + main + '</div></div>';
+  }
+  function globalSearchModal() {
+    var res = globalResults;
+    var html = '<p class="small muted">Satu kotak untuk pemain, klub, ' +
+      'negara, dan kompetisi. Pemain bintang katalog dunia (mis. Messi, ' +
+      'Ronaldo) dicari juga setelah data liga dimuat.</p>' +
+      '<div class="global-search-row"><input id="global-q" class="grow" ' +
+      'placeholder="Cari Messi, Persib, Spanyol, UCL..." value="' +
+      esc(globalQ) + '" aria-label="Pencarian global">' +
+      '<button class="btn" data-act="global-search-run">' + ic('search', 18) +
+      ' Cari</button></div>';
+    if (!res) {
+      html += '<div class="global-examples">' +
+        ['Messi', 'Cristiano Ronaldo', 'Persib', 'Spanyol', 'UCL', 'Piala FA']
+          .map(function (q) {
+            return '<button class="btn secondary small" data-act="global-example" ' +
+              'data-id="' + esc(q) + '">' + esc(q) + '</button>';
+          }).join('') + '</div>';
+    } else if (!res.total) {
+      html += emptyState('search', 'Tidak ditemukan',
+        'Tidak ada hasil untuk "' + res.query + '". Coba nama pemain, ' +
+        'klub, negara, atau kompetisi lain.');
+    } else {
+      if (res.players.length) html += '<h3 class="global-group">Pemain</h3>' +
+        res.players.map(globalPlayerRow).join('');
+      if (res.clubs.length) html += '<h3 class="global-group">Klub</h3>' +
+        res.clubs.map(function (x) {
+          return '<button class="global-row global-row-btn" data-act="global-club" ' +
+            'data-id="' + esc(x.clubId) + '">' + badge(x.clubId, 38) +
+            '<span class="grow"><b>' + esc(x.name) + '</b>' +
+            '<span class="small muted global-sub">' + esc(x.city) +
+            (x.city ? ' • ' : '') + esc(x.leagueName) + ' • ' +
+            esc(x.countryName) + ' • kekuatan ' + x.strength +
+            (x.isOwn ? ' • klub Anda' : '') + '</span></span>' +
+            ic('arrow', 16) + '</button>';
+        }).join('');
+      if (res.countries.length) html += '<h3 class="global-group">Negara</h3>' +
+        res.countries.map(function (x) {
+          return '<button class="global-row global-row-btn" data-act="global-country" ' +
+            'data-id="' + esc(x.countryId) + '">' + MG.flagImg(x.countryId, 38) +
+            '<span class="grow"><b>' + esc(x.name) + '</b>' +
+            '<span class="small muted global-sub">' + esc(x.region) + ' • ' +
+            x.leagueCount + ' liga • ' + x.clubCount + ' klub</span></span>' +
+            ic('arrow', 16) + '</button>';
+        }).join('');
+      if (res.competitions.length) html += '<h3 class="global-group">Kompetisi</h3>' +
+        res.competitions.map(function (x) {
+          return '<button class="global-row global-row-btn" data-act="global-comp" ' +
+            'data-id="' + esc(x.view) + '" data-country="' +
+            esc(x.countryId || '') + '" data-comp="' + esc(x.compKey || '') + '">' +
+            '<span class="club-badge procedural">' + ic('trophy', 20) + '</span>' +
+            '<span class="grow"><b>' + esc(x.name) + '</b>' +
+            '<span class="small muted global-sub">' + esc(x.countryName) +
+            ' • ' + esc(x.kind) + '</span></span>' + ic('arrow', 16) +
+            '</button>';
+        }).join('');
+    }
+    modal = { title: 'Pencarian Global', html: html };
+  }
+  function runGlobalSearch(q) {
+    globalQ = String(q || '').trim();
+    globalResults = MG.globalSearch(state, globalQ, 6);
+    globalSearchModal();
+    render();
+    if (globalQ.length >= 3 && MG.loadSquadData) {
+      MG.loadSquadData(MG.LEAGUES.map(function (l) { return l.id; }),
+        function () {
+          if (!modal || modal.title !== 'Pencarian Global') return;
+          globalResults = MG.globalSearch(state, globalQ, 6);
+          globalSearchModal(); render();
+        });
+    }
+  }
+  function fastSimModal(sum) {
+    fastSimSummary = sum;
+    var html = '<p class="small muted">Simulasi ' + sum.played + ' dari ' +
+      sum.requested + ' pekan selesai.</p>';
+    html += '<h3>Hasil Laga Anda</h3>' + (sum.results.length
+      ? sum.results.map(function (r) {
+          return r.bye
+            ? '<div class="listrow"><div class="grow"><b>' + esc(r.label) +
+              '</b><div class="small muted">Klub Anda tidak bermain.</div></div></div>'
+            : '<div class="listrow">' + badge(r.homeId, 30) +
+              '<div class="grow"><b>' + esc(r.homeName) + ' ' + r.homeGoals +
+              '-' + r.awayGoals + ' ' + esc(r.awayName) + '</b>' +
+              '<div class="small muted">' + esc(r.label) +
+              (r.penalties ? ' • penalti ' + esc(r.penalties) : '') +
+              '</div></div>' + badge(r.awayId, 30) + '</div>';
+        }).join('')
+      : '<p class="small muted">Belum ada pekan yang disimulasikan.</p>');
+    html += '<h3>Keuangan</h3><div class="listrow"><div class="grow">' +
+      'Saldo sekarang <b>' + MG.fmtRp(sum.balanceAfter) + '</b>' +
+      '<div class="small muted">Perubahan selama sim: ' +
+      (sum.balanceDelta >= 0 ? '+' : '') + MG.fmtRp(sum.balanceDelta) +
+      '</div></div></div>';
+    if (sum.injuries.length) html += '<h3>Cedera Baru</h3>' +
+      sum.injuries.map(function (x) {
+        return '<div class="listrow"><div class="grow"><b>' + esc(x.name) +
+          '</b> (' + esc(x.pos) + ')<div class="small muted">Cedera ±' +
+          x.weeks + ' pekan</div></div></div>';
+      }).join('');
+    if (sum.news.length) html += '<h3>Berita Penting (' + sum.newsCount +
+      ' berita baru)</h3>' + sum.news.map(function (n) {
+        return '<div class="listrow"><div class="grow"><b>' + esc(n.title) +
+          '</b><div class="small muted">' + esc(n.body) + '</div></div></div>';
+      }).join('');
+    if (sum.stopped) html += '<div class="card attention mt"><h3>' +
+      ic('alert', 18) + ' Sim Berhenti: Keputusan Penting</h3><p class="small">' +
+      esc(sum.stopped.label) + '. Selesaikan dulu, lalu sim bisa dilanjutkan.</p>' +
+      '<button class="btn mt" data-act="fast-sim-go" data-id="' +
+      esc(sum.stopped.screen || 'beranda') + '">Tangani Sekarang</button></div>';
+    else if (sum.blockers && sum.blockers.length) html +=
+      '<p class="small muted mt">Perhatian: ' + esc(sum.blockers[0].label) + '.</p>';
+    modal = { title: 'Ringkasan Sim Cepat', html: html,
+      footer: '<button class="btn" data-act="close-modal">Lanjut</button>' };
+  }
+
   // ---------- Render & aksi ----------
   function render() {
     if (!state) { renderStart(); return; }
@@ -4213,7 +4436,9 @@
       : undefined;
     state = MG.newCareer({ manager: String(draft.manager).trim(), difficulty: draft.difficulty,
       gameMode: draft.gameMode, clubId: draft.clubId, seed: seedNum });
-    screen = 'beranda'; save(); render();
+    screen = 'beranda'; save();
+    if (MG.tutorialShouldShow(state)) tutorialModal(0);
+    render();
     toast('Karier ' + MG.GAME_MODES[draft.gameMode].label + ' dimulai di ' + club(state.userClubId).name + '. Semangat, bos!');
   }
 
@@ -4270,6 +4495,7 @@
         if (!loaded) { toast('Save slot ' + activeSlot + ' tidak bisa dimuat.', true); return; }
         state = loaded; screen = 'beranda'; modal = null;
         setSaveStatus('Tersimpan');
+        if (MG.tutorialShouldShow(state)) tutorialModal(0);
         render();
       });
     }
@@ -4304,6 +4530,86 @@
       });
       if (sr.ok) save();
       render(); toast(sr.msg, !sr.ok);
+    }
+    else if (act === 'tutorial-open') {
+      tutorialModal(MG.ensureTutorial(state, false).step || 0); render();
+    }
+    else if (act === 'tutorial-step') { tutorialModal(Number(id)); render(); }
+    else if (act === 'tutorial-next') { tutorialModal(tutorialStep + 1); render(); }
+    else if (act === 'tutorial-back') { tutorialModal(tutorialStep - 1); render(); }
+    else if (act === 'tutorial-skip') {
+      MG.completeTutorial(state, true); save(); modal = null; render();
+      toast('Tutorial dilewati. Bisa dibuka lagi dari menu Lainnya.');
+    }
+    else if (act === 'tutorial-done') {
+      MG.completeTutorial(state, false); save(); modal = null; render();
+      toast('Tutorial selesai. Semangat, bos!');
+    }
+    else if (act === 'tutorial-go') {
+      MG.ensureTutorial(state, false).step = tutorialStep;
+      save(); modal = null; screen = id; render();
+    }
+    else if (act === 'global-search-open') {
+      globalResults = null; globalSearchModal(); render();
+      var gq = document.getElementById('global-q');
+      if (gq) gq.focus();
+    }
+    else if (act === 'global-search-run') {
+      runGlobalSearch((document.getElementById('global-q') || {}).value || '');
+    }
+    else if (act === 'global-example') { runGlobalSearch(id); }
+    else if (act === 'global-player') {
+      var gClubId = el.getAttribute('data-club');
+      if (gClubId === state.userClubId) {
+        var ownP = state.clubs[state.userClubId].squad.find(function (x) {
+          return x.id === id;
+        });
+        if (ownP) { playerModal(ownP); render(); }
+      } else {
+        var gResolved = MG.resolveBrowsePlayer(state, gClubId, id,
+          el.getAttribute('data-name'));
+        if (!gResolved) { render(); toast('Pemain tidak ditemukan.', true); }
+        else { save(); buyModal(gResolved.clubId, gResolved.player.id); render(); }
+      }
+    }
+    else if (act === 'global-club') {
+      var gc = club(id);
+      modal = null;
+      if (id === state.userClubId) { screen = 'skuat'; render(); }
+      else {
+        screen = 'transfer'; transferTab = 'jelajah';
+        browseCountryId = gc ? gc.country : null; browseClubId = id;
+        browsePlayerQ = '';
+        if (gc && !state.clubs[id] && MG.loadSquadData)
+          MG.loadSquadData([gc.leagueId], function () { render(); });
+        else render();
+      }
+    }
+    else if (act === 'global-country') {
+      modal = null; screen = 'transfer'; transferTab = 'jelajah';
+      browseCountryId = id; browseClubId = null; browseQ = ''; render();
+    }
+    else if (act === 'global-comp') {
+      modal = null; screen = 'kompetisi'; kompetisiView = id;
+      if (id === 'jelajah') {
+        jelajahCountry = el.getAttribute('data-country') || state.countryId;
+        jelajahComp = el.getAttribute('data-comp') || null;
+        jelajahGroup = null;
+      }
+      render();
+    }
+    else if (act === 'fast-sim') {
+      if (state.sacked || state.seasonOver) {
+        toast(state.seasonOver ? 'Musim selesai, mulai musim berikutnya dulu.'
+          : 'Karier berakhir.', true);
+        return;
+      }
+      var sum = MG.fastSim(state, Number(id) || 1);
+      save(); screen = 'beranda'; fastSimModal(sum); render();
+      if (sum.stopped) toast('Sim berhenti: ' + sum.stopped.label, true);
+    }
+    else if (act === 'fast-sim-go') {
+      modal = null; screen = id || 'beranda'; render();
     }
     else if (act === 'nav-more') { modal = { title: 'Menu Lainnya', html: moreSheetHtml() }; render(); }
     else if (act === 'val-step' || act === 'val-preset') {
@@ -4881,6 +5187,12 @@
     }
   });
 
+  document.addEventListener('keydown', function (ev) {
+    if (ev.target && ev.target.id === 'global-q' && ev.key === 'Enter') {
+      ev.preventDefault();
+      runGlobalSearch(ev.target.value || '');
+    }
+  });
   document.addEventListener('change', function (ev) {
     if (ev.target.classList && ev.target.classList.contains('import-file')) {
       importSaveFile(ev.target.files && ev.target.files[0]);

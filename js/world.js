@@ -630,6 +630,21 @@
         });
       }
     }
+    // V2.9.9: tutorial/pencarian global/autosave/sim cepat. Save lama
+    // dianggap sudah paham (tutorial tidak memaksa muncul), tetapi tetap
+    // bisa dibuka lagi dari menu Lainnya/Beranda.
+    if (!data.tutorial) data.tutorial = { seen: true, step: 0, skipped: false };
+    if (!data.uxV299) {
+      data.uxV299 = true;
+      if (MG.addNews) MG.addNews(data, {
+        cat: 'klub', kind: 'info', importance: 'penting',
+        title: 'Tutorial, pencarian global & sim cepat (V2.9.9)',
+        body: 'Ada tutorial 1 menit di menu Lainnya, pencarian global ' +
+          'pemain/klub/negara/kompetisi di topbar, indikator autosave ' +
+          'dengan waktu simpan, dan button Sim 1 Pekan / Sim 4 Pekan ' +
+          'di Beranda. Sim cepat berhenti sendiri bila ada keputusan penting.'
+      });
+    }
     // V2.9.4: semua kompetisi kontinental; save lama di-seed musim berjalan.
     if (MG.migrateContinentalSave) MG.migrateContinentalSave(data);
     if (MG.ensureBoardTargets && data.board && !data.board.targets) {
@@ -969,6 +984,311 @@
     var page = clamp(Math.round(Number(f.page) || 1), 1, pages);
     return { total: items.length, poolSize: poolSize, page: page, pages: pages,
       pageSize: pageSize, items: items.slice((page - 1) * pageSize, page * pageSize) };
+  };
+
+  // ---- V2.9.9: tutorial, pencarian global, sim cepat -------------------
+  MG.TUTORIAL_STEPS = [
+    { id: 'mode', icon: 'career', title: '1. Pilih mode & klub',
+      body: 'Normal untuk karier seimbang, Story untuk drama dan target ' +
+        'bertahap, Sandbox untuk bebas bereksperimen. Lalu pilih negara, ' +
+        'liga, dan klub yang mau Anda latih.',
+      actionLabel: 'Lihat Karier', screen: 'karier' },
+    { id: 'lineup', icon: 'tactics', title: '2. Atur lineup',
+      body: 'Di Taktik, klik atau swipe kartu pemain di pitch untuk ' +
+        'mengganti pemain dan posisi slot. Skema Tim A/B/C bisa beda ' +
+        'per kompetisi supaya stamina dan moral terjaga.',
+      actionLabel: 'Buka Taktik', screen: 'taktik' },
+    { id: 'pekan', icon: 'play', title: '3. Mainkan pekan',
+      body: 'Tekan Main Laga untuk satu matchday, atau Sim 1/4 Pekan di ' +
+        'Beranda untuk maju cepat. Sim cepat berhenti bila ada tawaran, ' +
+        'undangan timnas, atau kontrak kritis yang perlu keputusan.',
+      actionLabel: 'Ke Beranda', screen: 'beranda' },
+    { id: 'transfer', icon: 'transfer', title: '4. Transfer & scouting',
+      body: 'Cari pemain lewat Pencarian Global, Scouting, Marketplace, ' +
+        'atau Jelajahi Negara. Bid membuka negosiasi; harga dan gaji ' +
+        'bergerak mengikuti menit bermain dan statistik.',
+      actionLabel: 'Buka Transfer', screen: 'transfer' },
+    { id: 'klub', icon: 'wallet', title: '5. Jaga klub tetap sehat',
+      body: 'Pantau target dewan, keuangan, sponsor, dan kontrak yang ' +
+        'akan habis. Autosave berjalan otomatis; status dan waktu ' +
+        'simpan terakhir tampil di topbar.',
+      actionLabel: 'Cek Keuangan', screen: 'keuangan' }
+  ];
+  MG.ensureTutorial = function (state, fresh) {
+    if (!state.tutorial || typeof state.tutorial !== 'object') {
+      state.tutorial = { seen: !fresh, step: 0, skipped: false };
+    }
+    if (state.tutorial.step == null) state.tutorial.step = 0;
+    return state.tutorial;
+  };
+  MG.tutorialShouldShow = function (state) {
+    var t = MG.ensureTutorial(state, false);
+    return !t.seen;
+  };
+  MG.completeTutorial = function (state, skipped) {
+    var t = MG.ensureTutorial(state, false);
+    t.seen = true; t.skipped = !!skipped;
+    t.step = MG.TUTORIAL_STEPS.length - 1;
+    return t;
+  };
+
+  function globalNorm(s) {
+    return String(s || '').toLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  function globalScore(name, needle) {
+    var n = globalNorm(name);
+    if (!n || !needle) return -1;
+    if (n === needle) return 100;
+    if (n.split(' ').indexOf(needle) >= 0) return 95;
+    if (n.indexOf(needle) === 0) return 90;
+    if (n.split(' ').some(function (w) { return w.indexOf(needle) === 0; })) return 80;
+    if (n.indexOf(needle) >= 0) return 60;
+    var words = needle.split(' ').filter(Boolean);
+    return words.length > 1 && words.every(function (w) {
+      return n.indexOf(w) >= 0;
+    }) ? 50 : -1;
+  }
+  // Satu kotak untuk pemain, klub, negara, kompetisi. Pemain memakai
+  // pool aktif + bebas transfer + katalog lazy-load yang sama dengan
+  // Marketplace (MG.catalogSearchItems), jadi Messi/Ronaldo ketemu dari
+  // karier mana pun setelah data liga dimuat UI. Klub/negara/kompetisi
+  // membaca katalog penuh tanpa menginstansiasi apa pun ke save.
+  MG.globalSearch = function (state, query, limitPerGroup) {
+    var q = String(query || '').trim();
+    var needle = globalNorm(q);
+    var lim = Math.max(1, Math.min(12, Number(limitPerGroup) || 6));
+    var out = { query: q, players: [], clubs: [], countries: [],
+      competitions: [], total: 0 };
+    if (needle.length < 2) return out;
+    var playerSeen = {};
+    function addPlayer(p, clubId, clubName, catalog) {
+      if (!p || !p.name) return;
+      var score = globalScore(p.name, needle);
+      if (score < 0) return;
+      var key = clubId + '|' + globalNorm(p.name);
+      if (playerSeen[key]) return;
+      playerSeen[key] = true;
+      var cd = clubId === 'free' ? null : (MG.clubData ? MG.clubData(clubId) : null);
+      out.players.push({ player: p, playerId: p.id, name: p.name,
+        pos: p.pos, age: p.age, rating: p.rating, potential: p.potential,
+        value: p.value, clubId: clubId, clubName: clubName,
+        countryId: cd ? cd.country : null, leagueId: cd ? cd.leagueId : null,
+        isOwn: clubId === state.userClubId, catalog: !!catalog,
+        score: score + Math.min(9, Math.round((p.rating || 0) / 12)) });
+    }
+    Object.keys(state.clubs || {}).forEach(function (clubId) {
+      var cd = MG.clubData ? MG.clubData(clubId) : null;
+      ((state.clubs[clubId] || {}).squad || []).forEach(function (p) {
+        addPlayer(p, clubId, cd ? cd.name : clubId, false);
+      });
+    });
+    (state.freeAgents || []).forEach(function (p) {
+      addPlayer(p, 'free', 'Bebas Transfer', false);
+    });
+    if (needle.length >= 3 && MG.catalogSearchItems) {
+      MG.catalogSearchItems(state, q).forEach(function (x) {
+        addPlayer(x.player, x.clubId, x.clubName, true);
+      });
+    }
+    out.players.sort(function (a, b) {
+      return b.score - a.score || b.rating - a.rating;
+    });
+    out.players = out.players.slice(0, lim);
+
+    (MG.catalogClubs ? MG.catalogClubs() : []).forEach(function (c) {
+      var score = Math.max(globalScore(c.name, needle),
+        globalScore(c.city || '', needle) - 5);
+      if (score < 0) return;
+      var league = MG.leagueById ? MG.leagueById(c.leagueId) : null;
+      var country = MG.countryById ? MG.countryById(c.country) : null;
+      out.clubs.push({ clubId: c.id, name: c.name, city: c.city || '',
+        countryId: c.country, countryName: country ? country.name : c.country,
+        leagueId: c.leagueId, leagueName: league ? league.name : c.leagueId,
+        strength: c.strength, isOwn: c.id === state.userClubId, score: score });
+    });
+    out.clubs.sort(function (a, b) {
+      return b.score - a.score || b.strength - a.strength;
+    });
+    out.clubs = out.clubs.slice(0, lim);
+
+    (MG.COUNTRIES || []).forEach(function (c) {
+      var score = Math.max(globalScore(c.name, needle),
+        globalScore(c.id, needle));
+      if (score < 0) return;
+      var leagues = MG.leaguesInCountry ? MG.leaguesInCountry(c.id) : [];
+      out.countries.push({ countryId: c.id, name: c.name, region: c.region,
+        leagueCount: leagues.length,
+        clubCount: (MG.catalogClubs ? MG.catalogClubs() : [])
+          .filter(function (x) { return x.country === c.id; }).length,
+        score: score });
+    });
+    out.countries.sort(function (a, b) { return b.score - a.score; });
+    out.countries = out.countries.slice(0, lim);
+
+    var compSeen = {};
+    function addComp(item) {
+      var key = item.view + '|' + (item.countryId || '') + '|' +
+        (item.compKey || '');
+      if (compSeen[key] || item.score < 0) return;
+      compSeen[key] = true;
+      out.competitions.push(item);
+    }
+    (MG.COUNTRIES || []).forEach(function (c) {
+      var comps = MG.worldCountryComps ? MG.worldCountryComps(state, c.id) : [];
+      comps.forEach(function (comp) {
+        var score = Math.max(globalScore(comp.name, needle),
+          globalScore(comp.name + ' ' + c.name, needle) - 4);
+        addComp({ name: comp.name, kind: comp.kind, countryId: c.id,
+          countryName: c.name, compKey: comp.key, view: 'jelajah',
+          score: score });
+      });
+    });
+    Object.keys(MG.CONTINENTAL_NAMES || {}).forEach(function (key) {
+      var def = MG.CONTINENTAL_DEFS ? MG.CONTINENTAL_DEFS[key] : null;
+      var score = Math.max(globalScore(MG.CONTINENTAL_NAMES[key], needle),
+        def ? globalScore(def.short, needle) : -1);
+      addComp({ name: MG.CONTINENTAL_NAMES[key], kind: 'kontinental',
+        countryId: null, countryName: 'Kontinental', compKey: key,
+        view: 'comp:' + key, score: score });
+    });
+    addComp({ name: 'Piala Dunia FIFA', kind: 'timnas', countryId: null,
+      countryName: 'Internasional', compKey: 'piala-dunia',
+      view: 'piala-dunia', score: globalScore('Piala Dunia FIFA', needle) });
+    out.competitions.sort(function (a, b) { return b.score - a.score; });
+    out.competitions = out.competitions.slice(0, lim);
+    out.total = out.players.length + out.clubs.length +
+      out.countries.length + out.competitions.length;
+    return out;
+  };
+
+  // Keputusan penting yang menghentikan sim cepat. Kontrak kritis =
+  // pemain inti (rating >= rata-rata skuad / 10 teratas) kontrak <=1
+  // yang belum diperpanjang musim ini; kontrak biasa tidak menghentikan.
+  MG.fastSimBlockers = function (state) {
+    var blockers = [];
+    if (!state) return blockers;
+    if (state.sacked) blockers.push({ type: 'sacked', screen: 'karier',
+      label: 'Karier berakhir (dipecat)' });
+    if (state.seasonOver) blockers.push({ type: 'season-over',
+      screen: 'beranda', label: 'Musim selesai — mulai musim berikutnya' });
+    var negs = MG.activeNegotiations ? MG.activeNegotiations(state) : [];
+    if (negs.length) blockers.push({ type: 'negotiation',
+      screen: 'transfer',
+      label: negs.length + ' negosiasi/tawaran transfer menunggu (' +
+        (negs[0].playerName || 'pemain') + ')' });
+    else if (state.pendingOffer) blockers.push({ type: 'offer',
+      screen: 'transfer',
+      label: 'Tawaran masuk untuk ' + state.pendingOffer.playerName });
+    var nat = state.national || {};
+    if (nat.offers && nat.offers.length) blockers.push({
+      type: 'national-offer', screen: 'timnas',
+      label: 'Undangan melatih timnas: ' + nat.offers.map(function (o) {
+        var t = MG.nationalTeam ? MG.nationalTeam(o.teamId) : null;
+        return t ? t.name : o.teamId;
+      }).join(', ') });
+    if (state.jobOffers && state.jobOffers.length) blockers.push({
+      type: 'job-offer', screen: 'karier',
+      label: state.jobOffers.length + ' tawaran kerja menunggu (' +
+        state.jobOffers[0].clubName + ')' });
+    var squad = ((state.clubs || {})[state.userClubId] || {}).squad || [];
+    var topIds = squad.slice().sort(function (a, b) {
+      return b.rating - a.rating;
+    }).slice(0, 10).map(function (p) { return p.id; });
+    var critical = squad.filter(function (p) {
+      return p.contract <= 1 && topIds.indexOf(p.id) >= 0 &&
+        p.contractRenewedSeason !== state.season;
+    });
+    if (critical.length) blockers.push({ type: 'contract',
+      screen: 'skuat',
+      label: 'Kontrak pemain inti akan habis: ' +
+        critical.slice(0, 3).map(function (p) { return p.name; }).join(', ') });
+    return blockers;
+  };
+  function fastSimNewsKey(n) {
+    return [n.id, n.season, n.md, n.title, n.body || n.text].join('|');
+  }
+  // Sim 1/4 pekan memakai mesin matchday yang sama persis dengan Main
+  // Laga (hasil, keuangan, dunia latar, kontinental semua jalan).
+  // Berhenti SEBELUM pekan berikutnya bila keputusan penting muncul,
+  // dan tidak pernah melewati akhir musim.
+  MG.fastSim = function (state, weeks) {
+    var target = Math.max(1, Math.min(8, Math.round(Number(weeks) || 1)));
+    var beforeBalance = state.balance || 0;
+    var beforeNews = {};
+    (state.news || []).forEach(function (n) { beforeNews[fastSimNewsKey(n)] = true; });
+    var beforeInjured = {};
+    (((state.clubs || {})[state.userClubId] || {}).squad || [])
+      .forEach(function (p) { if (p.injury > 0) beforeInjured[p.id] = true; });
+    var results = [];
+    var stopped = null;
+    for (var i = 0; i < target; i++) {
+      var blockers = MG.fastSimBlockers(state);
+      // Kontrak kritis yang sudah ada sebelum sim dimulai tidak boleh
+      // membuat sim 1 pekan mustahil; ia menghentikan sim panjang
+      // setelah pekan pertama, dan selalu dilaporkan di ringkasan.
+      var hard = blockers.filter(function (b) {
+        return !(b.type === 'contract' && i === 0);
+      });
+      if (hard.length) { stopped = hard[0]; break; }
+      if (state.seasonOver || state.sacked) {
+        stopped = blockers[0] || null; break;
+      }
+      var mdBefore = state.matchdayIndex;
+      var label = state.fixtures[mdBefore]
+        ? state.fixtures[mdBefore].label : '';
+      var report = MG.playNextMatchday(state);
+      if (state.matchdayIndex === mdBefore && !state.seasonOver) {
+        stopped = { type: 'no-fixture', screen: 'jadwal',
+          label: 'Tidak ada matchday tersisa untuk disimulasikan' };
+        break;
+      }
+      if (report && report.res) {
+        var r = report.res;
+        var home = MG.clubData(r.homeId), away = MG.clubData(r.awayId);
+        results.push({ label: report.label || label,
+          homeId: r.homeId, awayId: r.awayId,
+          homeName: home ? home.name : r.homeId,
+          awayName: away ? away.name : r.awayId,
+          homeGoals: r.homeGoals, awayGoals: r.awayGoals,
+          penalties: r.penalties || null });
+      } else {
+        results.push({ label: label || 'Pekan tanpa laga Anda',
+          bye: true });
+      }
+      var after = MG.fastSimBlockers(state).filter(function (b) {
+        return b.type !== 'contract' || i + 1 < target;
+      });
+      if (after.length && i + 1 < target) { stopped = after[0]; break; }
+      if (state.seasonOver) {
+        stopped = { type: 'season-over', screen: 'beranda',
+          label: 'Musim selesai — mulai musim berikutnya' };
+        break;
+      }
+    }
+    var newNews = (state.news || []).filter(function (n) {
+      return !beforeNews[fastSimNewsKey(n)];
+    });
+    var important = newNews.filter(function (n) {
+      return n.importance === 'penting' || n.kind === 'good' ||
+        n.kind === 'warn' || n.cat === 'hasil' || n.cat === 'transfer' ||
+        n.cat === 'timnas' || n.cat === 'dewan';
+    }).slice(0, 6).map(function (n) {
+      return { title: n.title || String(n.body || n.text || '').slice(0, 90),
+        body: n.body || n.text || '', cat: n.cat, kind: n.kind };
+    });
+    var squadNow = ((state.clubs || {})[state.userClubId] || {}).squad || [];
+    var injuries = squadNow.filter(function (p) {
+      return p.injury > 0 && !beforeInjured[p.id];
+    }).map(function (p) {
+      return { name: p.name, pos: p.pos, weeks: p.injury };
+    });
+    return { requested: target, played: results.length, results: results,
+      stopped: stopped, blockers: MG.fastSimBlockers(state),
+      news: important, newsCount: newNews.length, injuries: injuries,
+      balanceBefore: beforeBalance, balanceAfter: state.balance || 0,
+      balanceDelta: (state.balance || 0) - beforeBalance,
+      matchdayIndex: state.matchdayIndex, seasonOver: !!state.seasonOver };
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = MG;
