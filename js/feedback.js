@@ -131,11 +131,16 @@
     current[i] = pos;
     store[formation] = current;
     var squad = state.clubs[state.userClubId].squad;
-    var overrideId = state.lineupOverride && state.lineupOverride[i];
-    if (overrideId) {
-      var p = squad.find(function (x) { return x.id === overrideId; });
-      if (!p || !MG.playerFitsSlot(p, pos)) delete state.lineupOverride[i];
-    }
+    // Bersihkan override yang tidak cocok di SEMUA skema Tim A/B/C.
+    var maps = [state.lineupOverride];
+    if (MG.schemeLineup) ['A', 'B', 'C'].forEach(function (k) {
+      maps.push(MG.schemeLineup(state, k));
+    });
+    maps.forEach(function (map) {
+      if (!map || !map[i]) return;
+      var p = squad.find(function (x) { return x.id === map[i]; });
+      if (!p || !MG.playerFitsSlot(p, pos)) delete map[i];
+    });
     return { ok: true, msg: 'Slot ' + base[i] + ' diubah jadi ' + pos + '.' };
   };
 
@@ -175,5 +180,39 @@
     override[i] = player.id;
     return { ok: true, msg: player.name + ' dipilih di posisi ' + slots[i] +
       (scheme ? ' (Tim ' + scheme + ')' : '') + '.' };
+  };
+
+  // V2.9.6 swipe card pitch: geser kiri/kanan siklus ke pemain fit
+  // berikutnya/sebelumnya untuk slot itu (aturan posisi V2.9.2 tetap,
+  // GK hanya GK). Kandidat yang sedang di slot lain yang tidak bisa
+  // ditukar dilewati. Darurat: tidak ada yang fit -> siklus segroup.
+  MG.cycleLineupPlayer = function (state, idx, dir, scheme) {
+    var slots = MG.formationSlotsForState(state);
+    var i = Number(idx);
+    if (!(i >= 0 && i < slots.length)) return { ok: false, msg: 'Slot tidak valid.' };
+    var squad = state.clubs[state.userClubId].squad;
+    var picked = currentPicked(state, scheme);
+    var current = picked.xi[i] && picked.xi[i].player;
+    var candidates = MG.playersForSlot(squad, slots[i]);
+    if (!candidates.length) {
+      candidates = squad.filter(function (pl) {
+        return pl.injury <= 0 && pl.suspension <= 0 &&
+          (slots[i] === 'GK') === (pl.pos === 'GK');
+      }).sort(function (a, b) { return b.rating - a.rating; });
+    }
+    if (candidates.length < 2)
+      return { ok: false, msg: 'Tidak ada pemain ' + slots[i] + ' lain yang fit untuk diganti.' };
+    var at = candidates.findIndex(function (pl) {
+      return current && pl.id === current.id;
+    });
+    var step = dir < 0 ? -1 : 1;
+    for (var n = 1; n <= candidates.length; n++) {
+      var next = candidates[((at + step * n) % candidates.length +
+        candidates.length) % candidates.length];
+      if (current && next.id === current.id) continue;
+      var res = MG.setLineupPlayer(state, i, next.id, scheme);
+      if (res.ok) return res;
+    }
+    return { ok: false, msg: 'Pemain ' + slots[i] + ' lain tidak bisa ditukar ke slot ini.' };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

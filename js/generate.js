@@ -273,7 +273,7 @@
   // bersama entry index.html tiap rilis). Tanpa ini, 404 lama (file liga
   // baru belum ter-deploy) bisa ter-cache HTTP dan pencarian bintang
   // liga itu kosong terus meski production sudah diperbaiki.
-  MG.DATA_VERSION = '20261229-35';
+  MG.DATA_VERSION = '20261229-36';
   MG.loadSquadData = function (leagueIds, done) {
     var ids = (leagueIds || []).filter(function (id) { return id && !squadDataLoaded[id]; });
     if (typeof document === 'undefined' || !ids.length) { if (done) done(); return; }
@@ -414,24 +414,88 @@
     return squad;
   };
 
-  MG.makeStaff = function (rng, roleKey, quality, nextId, financeScale) {
+  // ---- V2.9.6 staff sesuai negara -----------------------------------
+  // Nama staff dari pool negara asalnya (MG.NAME_POOLS per negara; ID
+  // memakai pool staff Indonesia). Klub luar TIDAK lagi berstaff nama
+  // Indonesia secara bawaan — orang Indonesia hanya masuk bila direkrut
+  // dari marketplace. Klub Indonesia boleh campuran lokal + asing.
+  MG.staffCountryName = function (countryId) {
+    var c = MG.countryById ? MG.countryById(countryId) : null;
+    return c ? c.name : (countryId || 'Indonesia');
+  };
+  MG.staffCountryIdByName = function (name) {
+    var found = (MG.COUNTRIES || []).find(function (c) { return c.name === name; });
+    if (found) return found.id;
+    var alias = { 'Korea Selatan': 'KR', 'Arab Saudi': 'SA', 'Amerika Serikat': 'US' };
+    return alias[name] || null;
+  };
+  MG.staffNameFor = function (rng, countryId) {
+    if (!countryId || countryId === 'ID')
+      return rng.pick(MG.STAFF_FIRST) + ' ' + rng.pick(MG.STAFF_LAST);
+    var pool = MG.namePoolFor ? MG.namePoolFor(countryId) : null;
+    if (!pool) return rng.pick(MG.STAFF_FIRST) + ' ' + rng.pick(MG.STAFF_LAST);
+    return rng.pick(pool[0]) + ' ' + rng.pick(pool[1]);
+  };
+  // Nama deterministik dari seed string (migrasi save lama: hasil sama
+  // setiap kali, tidak berubah-ubah antar muat).
+  MG.deterministicStaffName = function (seedStr, countryId) {
+    var h = 2166136261, str = String(seedStr || '');
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    var rng = new MG.RNG((h >>> 0) || 1);
+    return MG.staffNameFor(rng, countryId);
+  };
+  MG.isIndonesianStaffName = function (name) {
+    var parts = String(name || '').trim().split(/\s+/);
+    if (parts.length < 2) return false;
+    return (MG.STAFF_FIRST || []).indexOf(parts[0]) >= 0 &&
+      (MG.STAFF_LAST || []).indexOf(parts[parts.length - 1]) >= 0;
+  };
+  // Negara asing yang wajar untuk staff klub negara tertentu: sewilayah
+  // dulu, lalu negara sepak bola besar. Indonesia hanya untuk klub ID
+  // (di marketplace tetap muncul sebagai kandidat yang bisa direkrut).
+  MG.staffForeignCountries = function (countryId) {
+    var region = { ID:'ASEAN', MY:'ASEAN', TH:'ASEAN', VN:'ASEAN', SG:'ASEAN', PH:'ASEAN',
+      JP:'Asia', KR:'Asia', SA:'Asia', AU:'Asia', EN:'Eropa', ES:'Eropa', IT:'Eropa',
+      DE:'Eropa', FR:'Eropa', NL:'Eropa', PT:'Eropa', BE:'Eropa',
+      BR:'Amerika Selatan', AR:'Amerika Selatan', UY:'Amerika Selatan',
+      CL:'Amerika Selatan', CO:'Amerika Selatan', US:'Amerika Utara' };
+    var mine = region[countryId];
+    var same = Object.keys(region).filter(function (id) {
+      return id !== countryId && region[id] === mine && id !== 'ID';
+    });
+    var big = ['EN','ES','DE','IT','FR','NL','PT','BR','AR','JP','KR','US']
+      .filter(function (id) { return id !== countryId && same.indexOf(id) < 0; });
+    return same.concat(big);
+  };
+
+  MG.makeStaff = function (rng, roleKey, quality, nextId, financeScale, countryId) {
     // quality: target rating staff 45-92
     var rating = Math.round(clamp(rng.gauss(quality || 62, 6), 40, 92));
     var age = rng.int(30, 62);
     var wageScale = MG.wageScaleFor ? MG.wageScaleFor(financeScale || 1) : Math.pow(financeScale || 1, 0.55);
     var wage = Math.max(1e6, Math.round((6e6 * Math.pow(1.09, rating - 45) * wageScale) / 1e6) * 1e6); // skala 1: 60→~22jt, 80→~125jt/bln
+    var natId = countryId || 'ID';
     return {
       id: nextId('s'), role: roleKey,
-      name: rng.pick(MG.STAFF_FIRST) + ' ' + rng.pick(MG.STAFF_LAST),
+      name: MG.staffNameFor(rng, natId),
+      nat: MG.staffCountryName(natId), natId: natId,
       age: age, rating: rating, reputation: Math.round(clamp(rating * 0.72 + rng.range(-8, 12), 25, 95)), experience: rng.int(2, 25), skills: (function () { var x = {}; (MG.STAFF_SKILL_CATALOG || []).forEach(function (k) { x[k] = Math.round(clamp(rating + rng.range(-18, 12), 25, 98)); }); return x; })(), personality: rng.pick(['profesional','ambisius','loyal','disiplin','adaptif']), wage: wage, contract: rng.int(1, 3)
     };
   };
 
-  // Staff awal klub: kualitas mengikuti kekuatan klub.
+  // Staff awal klub: kualitas mengikuti kekuatan klub, kewarganegaraan
+  // mengikuti negara klub (mayoritas lokal, sebagian asing sewilayah/
+  // negara besar; klub Indonesia boleh campuran lokal + asing).
   MG.makeStaffTeam = function (rng, club, nextId) {
     var team = {};
-    MG.STAFF_ROLES.forEach(function (r) {
-      team[r.key] = MG.makeStaff(rng, r.key, 48 + (club.strength - 62) * 1.1, nextId, club.financeScale);
+    var home = (club && club.country) || 'ID';
+    var foreign = MG.staffForeignCountries(home);
+    MG.STAFF_ROLES.forEach(function (r, i) {
+      var natId = home;
+      // ~3 dari 10 peran diisi staff asing (bukan Indonesia untuk klub luar).
+      if (foreign.length && (i % 10 === 3 || i % 10 === 6 || i % 10 === 8) && rng.chance(0.85))
+        natId = foreign[Math.floor(rng.next() * Math.min(foreign.length, 8))];
+      team[r.key] = MG.makeStaff(rng, r.key, 48 + (club.strength - 62) * 1.1, nextId, club.financeScale, natId);
     });
     return team;
   };
@@ -441,21 +505,36 @@
   // mengikuti rating dan staff elite bisa menolak klub yang terlalu kecil
   // (lihat MG.staffHireQuote). Kandidat punya kebangsaan, klub asal atau
   // status bebas, dan kompensasi bila masih terikat klub lain.
-  MG.STAFF_NATIONS = ['Indonesia','Indonesia','Indonesia','Malaysia','Thailand','Vietnam',
+  // V2.9.6: kewarganegaraan campuran — lokal klub, sewilayah, negara
+  // besar, dan Indonesia (agar klub luar pun bisa merekrut orang
+  // Indonesia secara sadar dari marketplace, bukan bawaan).
+  MG.STAFF_NATIONS = ['Indonesia','Malaysia','Thailand','Vietnam',
     'Jepang','Korea Selatan','Australia','Belanda','Jerman','Spanyol','Portugal','Brasil','Argentina'];
   MG.makeStaffMarket = function (rng, nextId, financeScale, opts) {
     opts = opts || {};
     var clubStrength = opts.clubStrength || 68;
     var clubNames = (opts.clubNames || []).filter(Boolean);
+    var home = opts.clubCountry || 'ID';
+    var foreign = MG.staffForeignCountries(home);
     var list = [];
-    MG.STAFF_ROLES.forEach(function (r) {
+    MG.STAFF_ROLES.forEach(function (r, ri) {
       for (var i = 0; i < 4; i++) {
         // 3 kandidat selevel klub (±9), 1 kandidat ambisius di atas level.
         var quality = i === 3
           ? clubStrength + rng.range(6, 20)
           : clubStrength + rng.range(-12, 7);
-        var cand = MG.makeStaff(rng, r.key, clamp(quality, 42, 90), nextId, financeScale);
-        cand.nat = rng.pick(MG.STAFF_NATIONS);
+        // Rotasi kewarganegaraan per peran: lokal, asing, asing/lokal,
+        // dan satu slot global (termasuk Indonesia untuk klub luar).
+        var natId;
+        if (i === 0) natId = home;
+        else if (i === 1) natId = foreign.length ? foreign[(ri * 2 + 1) % foreign.length] : home;
+        else if (i === 2) natId = rng.chance(0.5) ? home
+          : (foreign.length ? foreign[Math.floor(rng.next() * foreign.length)] : home);
+        else natId = home === 'ID'
+          ? (foreign.length ? foreign[Math.floor(rng.next() * Math.min(foreign.length, 6))] : 'ID')
+          : (ri % 3 === 0 ? 'ID'
+            : (foreign.length ? foreign[Math.floor(rng.next() * foreign.length)] : home));
+        var cand = MG.makeStaff(rng, r.key, clamp(quality, 42, 90), nextId, financeScale, natId);
         if (clubNames.length && rng.chance(0.55)) {
           cand.fromClub = rng.pick(clubNames);
           // Kompensasi ke klub asal: 2-6 bulan gaji, staff elite lebih mahal.

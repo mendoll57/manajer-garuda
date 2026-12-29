@@ -2359,7 +2359,8 @@
       .filter(function (id) { return id !== state.userClubId; })
       .map(function (id) { var c = MG.clubData(id); return c ? c.name : null; })
       .filter(Boolean);
-    return { clubStrength: club.strength || 68, clubNames: names };
+    return { clubStrength: club.strength || 68, clubNames: names,
+      clubCountry: club.country || state.countryId || 'ID' };
   };
   // Kandidat berputar tiap fase musim (awal/tengah/paruh/akhir) dan musim
   // baru, agar marketplace tidak statis. Idempoten dalam fase yang sama.

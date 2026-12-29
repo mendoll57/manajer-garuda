@@ -555,6 +555,49 @@
       if (pl.workload == null) pl.workload = 0;
       if (pl.valueTrendPct == null) pl.valueTrendPct = 0;
     });
+    // V2.9.6 staff sesuai negara: staff lama klub luar yang bernama
+    // Indonesia (bawaan generator lama) diganti nama negara klub secara
+    // deterministik, rating/gaji/peran/kontrak tidak berubah. Kandidat
+    // marketplace lama yang nama dan kebangsaannya tidak cocok diselaraskan.
+    // Sekali saja (staffNatV296), berita migrasi sekali bila ada perubahan.
+    if (!data.staffNatV296 && MG.deterministicStaffName) {
+      var clubCountry296 = (userClub && userClub.country) || data.countryId || 'ID';
+      var renamed296 = 0;
+      Object.keys(data.staff || {}).forEach(function (key) {
+        var st = data.staff[key];
+        if (!st) return;
+        if (!st.natId) st.natId = MG.staffCountryIdByName ? MG.staffCountryIdByName(st.nat) : null;
+        if (clubCountry296 !== 'ID' &&
+            (st.natId === 'ID' || !st.natId || MG.isIndonesianStaffName(st.name))) {
+          st.name = MG.deterministicStaffName(st.id + ':' + key, clubCountry296);
+          st.natId = clubCountry296;
+          st.nat = MG.staffCountryName(clubCountry296);
+          renamed296++;
+        } else if (!st.natId) {
+          st.natId = clubCountry296;
+          st.nat = MG.staffCountryName(clubCountry296);
+        } else if (!st.nat) st.nat = MG.staffCountryName(st.natId);
+      });
+      (data.staffMarket || []).forEach(function (cand) {
+        if (!cand.natId) cand.natId = MG.staffCountryIdByName ? MG.staffCountryIdByName(cand.nat) : null;
+        if (!cand.natId) { cand.natId = clubCountry296; cand.nat = MG.staffCountryName(clubCountry296); }
+        var mismatch = cand.natId !== 'ID' && MG.isIndonesianStaffName(cand.name);
+        if (mismatch) {
+          cand.name = MG.deterministicStaffName(cand.id + ':' + cand.role, cand.natId);
+          renamed296++;
+        }
+        if (!cand.nat) cand.nat = MG.staffCountryName(cand.natId);
+      });
+      data.staffNatV296 = true;
+      if (renamed296 && MG.addNews) MG.addNews(data, {
+        cat: 'klub', kind: 'info', importance: 'penting',
+        title: 'Staff disesuaikan negara klub (V2.9.6)',
+        body: renamed296 + ' staff/kandidat lama yang namanya tidak sesuai ' +
+          'negara asal diganti nama dari negara yang benar. Rating, gaji, ' +
+          'dan peran tidak berubah. Marketplace staff kini campuran ' +
+          'kewarganegaraan dengan bendera asal.'
+      });
+    }
     // V2.9.4: semua kompetisi kontinental; save lama di-seed musim berjalan.
     if (MG.migrateContinentalSave) MG.migrateContinentalSave(data);
     if (MG.ensureBoardTargets && data.board && !data.board.targets) {
