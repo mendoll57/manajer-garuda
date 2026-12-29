@@ -112,12 +112,34 @@
     return -4;
   };
   MG.effRating = function (p, slotPos) {
+    // V2.9.5 kondisi dinamis: bugar <75 mulai turun, <60 kelelahan
+    // berat turun jauh lebih tajam; beban main menumpuk (workload)
+    // ikut menggerus performa walau fitness sesaat terlihat cukup.
+    var fit = p.fitness == null ? 90 : p.fitness;
+    var fatigue = Math.max(0, 75 - fit) * 0.12 + Math.max(0, 60 - fit) * 0.18
+      + Math.max(0, (p.workload || 0) - 2.2) * 0.55;
     return p.rating + MG.posFit(p.pos, slotPos, p)
-      + (p.morale - 65) * 0.04 + (p.form - 65) * 0.05 - Math.max(0, 75 - p.fitness) * 0.12;
+      + (p.morale - 65) * 0.04 + (p.form - 65) * 0.05 - fatigue;
+  };
+  // Label kondisi pemain untuk UI (ikon status skuad V2.9.5).
+  MG.playerCondition = function (p) {
+    if (!p) return { key: 'prima', label: 'Prima', icon: 'sparkles' };
+    if (p.injury > 0) return { key: 'cedera', label: 'Cedera ' + p.injury + ' pkn', icon: 'medical' };
+    if (p.suspension > 0) return { key: 'skorsing', label: 'Skorsing', icon: 'ban' };
+    var fit = p.fitness == null ? 90 : p.fitness;
+    if (fit < 58 || (p.workload || 0) >= 3.4)
+      return { key: 'kelelahan', label: 'Kelelahan', icon: 'flame' };
+    if (fit < 72) return { key: 'lelah', label: 'Lelah', icon: 'clock' };
+    if ((p.morale || 65) < 42) return { key: 'moral-rendah', label: 'Moral rendah', icon: 'alert' };
+    if (fit >= 88 && (p.form || 65) >= 68)
+      return { key: 'prima', label: 'Prima', icon: 'sparkles' };
+    if ((p.form || 65) >= 76) return { key: 'form-bagus', label: 'Form bagus', icon: 'trend' };
+    return { key: 'fit', label: 'Fit', icon: 'check' };
   };
 
   // Pilih XI terbaik untuk formasi dari pemain yang tersedia.
-  MG.pickXI = function (squad, formation, customSlots) {
+  MG.pickXI = function (squad, formation, customSlots, opts) {
+    opts = opts || {};
     var slots = MG.effectiveFormationSlots(formation, customSlots);
     var avail = squad.filter(function (p) { return p.injury <= 0 && p.suspension <= 0; });
     var used = {}, xi = [];
@@ -133,6 +155,12 @@
         // Pemain yang memang bermain di posisi slot selalu didahulukan;
         // pemain tak cocok hanya darurat bila tidak ada yang cocok.
         var sc = MG.effRating(p, slots[idx]) + (MG.playerFitsSlot(p, slots[idx]) ? 0 : -1000);
+        // V2.9.5 rotasi: laga piala/rotasi AI + instruksi istirahat
+        // menggeser pilihan ke pemain yang lebih segar/jarang main,
+        // supaya menit bermain menyebar dan bintang tidak habis.
+        if (opts.rotate) sc -= Math.min(6, (p.minutes || 0) / 450) +
+          Math.max(0, 80 - (p.fitness == null ? 90 : p.fitness)) * 0.05;
+        if (opts.restIds && opts.restIds.indexOf(p.id) >= 0) sc -= 25;
         if (sc > bestScore) { bestScore = sc; best = p; }
       });
       if (best) { used[best.id] = 1; result[idx] = { player: best, slot: slots[idx] }; }
@@ -334,35 +362,98 @@
       if (subMinutes.indexOf(minute) >= 0) {
         sides.forEach(function (side) {
           if (side.subsUsed >= 5 || side.windows >= 3 || !side.bench.length) return;
-          var losing = side.key === 'H' ? res.homeGoals < res.awayGoals : res.awayGoals < res.homeGoals;
-          var winning = side.key === 'H' ? res.homeGoals > res.awayGoals : res.awayGoals > res.homeGoals;
-          var want = minute === 46 ? rng.chance(0.35) : minute === 60 ? rng.chance(0.8)
-            : minute === 72 ? rng.chance(0.75) : rng.chance(0.6);
-          if (!want) return;
-          var count = Math.min(5 - side.subsUsed, minute >= 72 ? rng.int(1, 2) : 1, side.bench.length);
+          var gf = side.key === 'H' ? res.homeGoals : res.awayGoals;
+          var ga = side.key === 'H' ? res.awayGoals : res.homeGoals;
+          var losing = gf < ga, winning = gf > ga, margin = gf - ga;
+          // V2.9.5 substitusi dinamis: kebutuhan dari skor + menit,
+          // kondisi (fitness/workload), kartu kuning, dan peran.
+          // Kalah = tambah penyerang; unggul akhir laga = tambah
+          // gelandang bertahan/bek + lindungi bintang & yang lelah;
+          // unggul besar = beri menit pemain muda/cadangan.
+          var exhausted = side.xi.filter(function (e) {
+            return e.slot !== 'GK' && ((e.player.fitness == null ? 90 : e.player.fitness) < 68 ||
+              (e.player.workload || 0) >= 3);
+          }).length;
+          var wantP = minute === 46 ? 0.30 : minute === 60 ? 0.78
+            : minute === 72 ? 0.80 : 0.62;
+          if (losing) wantP += minute >= 60 ? 0.18 : 0.08;
+          if (exhausted >= 2) wantP += 0.15;
+          if (winning && margin >= 2) wantP += 0.10;
+          if (!rng.chance(Math.min(0.97, wantP))) return;
+          var count = Math.min(5 - side.subsUsed,
+            minute >= 72 || losing ? rng.int(1, 2) : 1, side.bench.length);
           var made = 0;
-          for (var s = 0; s < count; s++) {
-            // Keluar: pemain lapangan non-GK terlemah/kelelahan; masuk: sesuai kebutuhan skor.
+          for (var s2 = 0; s2 < count; s2++) {
+            var bookedIds = {};
+            res.cards.forEach(function (c) {
+              if (c.side === side.key && !c.red) bookedIds[c.playerId] = 1;
+            });
+            var goalsBy = {};
+            res.scorers.forEach(function (g) {
+              if (g.side === side.key) goalsBy[g.playerId] = (goalsBy[g.playerId] || 0) + 1;
+            });
+            function outScore(e) {
+              var pl = e.player;
+              var fit = pl.fitness == null ? 90 : pl.fitness;
+              var sc = (72 - fit) * 0.35 + Math.max(0, (pl.workload || 0) - 1.8) * 6
+                + (bookedIds[pl.id] ? (winning ? 9 : 5) : 0)
+                + (68 - MG.effRating(pl, e.slot)) * 0.5
+                - (goalsBy[pl.id] || 0) * 7
+                - Math.max(0, pl.rating - 82) * (winning && margin >= 2 ? 0.9 : 0.25);
+              // Eksekutor penalti/bola mati dilindungi kecuali benar-
+              // benar kelelahan/berkartu: penalti berikutnya tetap
+              // ditendang eksekutor pilihan manajer.
+              var takers = side.team.setPiece || {};
+              if ((takers.penalty && takers.penalty.id === pl.id) ||
+                  (takers.freekick && takers.freekick.id === pl.id))
+                sc -= (fit < 60 || bookedIds[pl.id]) ? 2 : 30;
+              if (losing && minute >= 60 && MG.positionGroup(e.slot) === 'DF') sc += 6;
+              if (winning && minute >= 72 && MG.positionGroup(e.slot) === 'FW') sc += 4;
+              return sc;
+            }
             var cands = side.xi.filter(function (e) { return e.slot !== 'GK'; })
-              .sort(function (a, b) { return MG.effRating(a.player, a.slot) - MG.effRating(b.player, b.slot); });
+              .sort(function (a, b) { return outScore(b) - outScore(a); });
             if (!cands.length) break;
             var out = cands[0];
-            var wantPos = losing ? 'FW' : winning && minute >= 72 ? 'DF' : out.slot;
-            var benchSorted = side.bench.filter(function (p) { return p.pos !== 'GK'; })
+            var needGroup = losing && minute >= 55 ? 'FW'
+              : winning && minute >= 70 ? (margin >= 2 ? null : 'MF')
+              : null;
+            var benchSorted = side.bench.filter(function (pl) { return pl.pos !== 'GK'; })
               .sort(function (a, b) {
-                var pa = (MG.playerFitsSlot(a, out.slot) ? 100 : 0) +
-                  (MG.positionGroup(a.pos) === wantPos ? 40 : 0) + a.rating;
-                var pb = (MG.playerFitsSlot(b, out.slot) ? 100 : 0) +
-                  (MG.positionGroup(b.pos) === wantPos ? 40 : 0) + b.rating;
-                return pb - pa;
+                function inScore(pl) {
+                  var sc = (MG.playerFitsSlot(pl, out.slot) ? 60 : 0)
+                    + MG.effRating(pl, out.slot)
+                    + ((pl.fitness == null ? 90 : pl.fitness) - 80) * 0.12;
+                  if (needGroup && MG.positionGroup(pl.pos) === needGroup) sc += 26;
+                  if (losing && pl.pos === 'ST') sc += 8;
+                  if (winning && margin >= 2 && minute >= 70 && pl.age <= 21) sc += 10;
+                  if (winning && minute >= 70 && (pl.pos === 'DMF' || pl.pos === 'DF')) sc += 10;
+                  return sc;
+                }
+                return inScore(b) - inScore(a);
               });
             var inn = benchSorted[0];
             if (!inn) break;
-            side.bench = side.bench.filter(function (p) { return p.id !== inn.id; });
-            side.xi = side.xi.map(function (e) { return e.player.id === out.player.id ? { player: inn, slot: e.slot } : e; });
+            var outFit = out.player.fitness == null ? 90 : out.player.fitness;
+            var reason = bookedIds[out.player.id] && winning
+              ? 'melindungi pemain berkartu kuning'
+              : outFit < 68 || (out.player.workload || 0) >= 3
+                ? 'kondisi ' + out.player.name + ' menurun (bugar ' + Math.round(outFit) + '%)'
+                : losing ? 'mengejar ketertinggalan, tambah daya serang'
+                : winning && minute >= 70 ? 'menjaga keunggulan dengan tenaga segar'
+                : 'rotasi menjaga stamina tim';
+            side.bench = side.bench.filter(function (pl) { return pl.id !== inn.id; });
+            side.xi = side.xi.map(function (e) {
+              return e.player.id === out.player.id ? { player: inn, slot: e.slot } : e;
+            });
             side.subsUsed++; made++;
-            res.subs.push({ minute: minute, side: side.key, outId: out.player.id, outName: out.player.name, inId: inn.id, inName: inn.name, clubId: side.team.club.id });
-            if (opts.detail) res.events.push({ minute: minute, type: 'sub', side: side.key, playerId: inn.id, text: side.team.club.name + ' melakukan pergantian: ' + inn.name + ' masuk menggantikan ' + out.player.name + '.' });
+            res.subs.push({ minute: minute, side: side.key, outId: out.player.id,
+              outName: out.player.name, inId: inn.id, inName: inn.name,
+              clubId: side.team.club.id, reason: reason });
+            if (opts.detail) res.events.push({ minute: minute, type: 'sub',
+              side: side.key, playerId: inn.id,
+              text: side.team.club.name + ' melakukan pergantian: ' + inn.name +
+                ' masuk menggantikan ' + out.player.name + ' — ' + reason + '.' });
           }
           if (made) side.windows++;
         });
@@ -459,10 +550,28 @@
           }
         }
         // Cedera di laga.
-        if (rng.chance(0.0035 * (side.team.injuryRisk || 1) *
+        // V2.9.5: risiko cedera naik bila XI kelelahan (fitness rendah
+        // / workload tinggi / veteran), dan korbannya berbobot kondisi.
+        var avgExhaust = side.xi.reduce(function (sum, e) {
+          return sum + Math.max(0, 72 - (e.player.fitness == null ? 90 : e.player.fitness)) / 72 +
+            Math.max(0, (e.player.workload || 0) - 2.4) * 0.25;
+        }, 0) / Math.max(1, side.xi.length);
+        if (rng.chance(0.0035 * (1 + avgExhaust * 1.6) * (side.team.injuryRisk || 1) *
             (env && env.weather ? env.weather.injuryMult : 1) *
             (env && env.pitch ? env.pitch.injuryMult : 1))) {
-          var hurt = rng.pick(side.xi);
+          var hurtPool = side.xi.map(function (e) {
+            var pl = e.player;
+            return { e: e, w: 1 + Math.max(0, 75 - (pl.fitness == null ? 90 : pl.fitness)) * 0.06
+              + Math.max(0, (pl.workload || 0) - 2) * 0.8
+              + Math.max(0, pl.age - 31) * 0.12
+              + Math.min(1.2, (pl.injuryHistory || 0) * 0.15) };
+          });
+          var hurtTotal = hurtPool.reduce(function (sum, x) { return sum + x.w; }, 0);
+          var hurtRoll = rng.next() * hurtTotal, hurt = hurtPool[0] && hurtPool[0].e;
+          for (var hi = 0; hi < hurtPool.length; hi++) {
+            hurtRoll -= hurtPool[hi].w;
+            if (hurtRoll <= 0) { hurt = hurtPool[hi].e; break; }
+          }
           if (hurt) {
             var weeks = rng.int(1, 6);
             res.injuries.push({ minute: minute, side: side.key, playerId: hurt.player.id, name: hurt.player.name, clubId: side.team.club.id, weeks: weeks });

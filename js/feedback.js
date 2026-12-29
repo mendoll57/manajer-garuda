@@ -51,11 +51,13 @@
   };
 
   // ---- Swap posisi pitch taktik ----
-  function currentPicked(state) {
+  function currentPicked(state, scheme) {
     var squad = state.clubs[state.userClubId].squad;
+    var override = scheme && MG.schemeLineup
+      ? MG.schemeLineup(state, scheme) : state.lineupOverride;
     return MG.applyLineupOverride(state,
       MG.pickXI(squad, state.tactics.formation, state.tactics.slotPositions),
-      state.tactics.formation);
+      state.tactics.formation, override);
   }
   MG.currentLineup = currentPicked;
 
@@ -141,7 +143,7 @@
   // cocok posisinya; darurat (tidak ada yang cocok & fit) boleh pemain
   // lain segroup kiper/outfield agar tidak soft-lock. Pemain yang sedang
   // di slot lain ditukar hanya bila keduanya cocok di slot barunya.
-  MG.setLineupPlayer = function (state, idx, playerId) {
+  MG.setLineupPlayer = function (state, idx, playerId, scheme) {
     var slots = MG.formationSlotsForState(state);
     var i = Number(idx);
     if (!(i >= 0 && i < slots.length)) return { ok: false, msg: 'Slot tidak valid.' };
@@ -155,19 +157,23 @@
     var fits = MG.playersForSlot(squad, slots[i]);
     if (!MG.playerFitsSlot(player, slots[i]) && fits.length)
       return { ok: false, msg: player.name + ' (' + player.pos + ') tidak bermain di posisi ' + slots[i] + '.' };
-    var picked = currentPicked(state);
+    var picked = currentPicked(state, scheme);
     var existing = picked.xi.findIndex(function (e) { return e.player.id === playerId; });
     if (existing === i) return { ok: true, msg: player.name + ' tetap di posisi ' + slots[i] + '.' };
-    if (!state.lineupOverride) state.lineupOverride = {};
+    // V2.9.5: override ditulis ke skema yang sedang diedit (A/B/C).
+    var override = scheme && MG.schemeLineup
+      ? MG.schemeLineup(state, scheme)
+      : (state.lineupOverride = state.lineupOverride || {});
     if (existing >= 0) {
       var other = picked.xi[i].player;
       if (!MG.playerFitsSlot(other, slots[existing]) &&
           MG.playersForSlot(squad, slots[existing]).length)
         return { ok: false, msg: other.name + ' tidak bermain di posisi ' + slots[existing] +
           ', jadi tidak bisa ditukar ke sana.' };
-      state.lineupOverride[existing] = other.id;
+      override[existing] = other.id;
     }
-    state.lineupOverride[i] = player.id;
-    return { ok: true, msg: player.name + ' dipilih di posisi ' + slots[i] + '.' };
+    override[i] = player.id;
+    return { ok: true, msg: player.name + ' dipilih di posisi ' + slots[i] +
+      (scheme ? ' (Tim ' + scheme + ')' : '') + '.' };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

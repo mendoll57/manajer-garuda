@@ -535,8 +535,40 @@
     }
     // V2.5.5: pengaturan suara/getaran default untuk save lama.
     if (MG.ensureFeedbackSettings) MG.ensureFeedbackSettings(data);
+    // V2.9.5 sistem dinamis: skema Tim A/B/C (lineup lama = Tim A),
+    // target dewan per kompetisi, field kondisi/statistik pemain.
+    // Idempoten, tidak mengubah target liga musim berjalan.
+    if (MG.ensureTeamSchemes) MG.ensureTeamSchemes(data);
+    if (data.subInstruction === undefined) data.subInstruction = null;
+    Object.keys(data.clubs || {}).forEach(function (clubId) {
+      ((data.clubs[clubId] || {}).squad || []).forEach(function (pl) {
+        if (pl.cleanSheets == null) pl.cleanSheets = 0;
+        if (pl.ratingSum == null) pl.ratingSum = 0;
+        if (pl.workload == null) pl.workload = 0;
+        if (pl.valueTrendPct == null) pl.valueTrendPct = 0;
+        if (pl.assists == null) pl.assists = 0;
+      });
+    });
+    (data.freeAgents || []).forEach(function (pl) {
+      if (pl.cleanSheets == null) pl.cleanSheets = 0;
+      if (pl.ratingSum == null) pl.ratingSum = 0;
+      if (pl.workload == null) pl.workload = 0;
+      if (pl.valueTrendPct == null) pl.valueTrendPct = 0;
+    });
     // V2.9.4: semua kompetisi kontinental; save lama di-seed musim berjalan.
     if (MG.migrateContinentalSave) MG.migrateContinentalSave(data);
+    if (MG.ensureBoardTargets && data.board && !data.board.targets) {
+      MG.ensureBoardTargets(data);
+      if (MG.addNews) MG.addNews(data, {
+        cat: 'dewan', kind: 'info', importance: 'penting',
+        title: 'Target dewan per kompetisi (V2.9.5)',
+        body: 'Target musim ini dilengkapi per kompetisi dan musim depan ' +
+          'bergerak dinamis mengikuti capaian, kekuatan, dan dana klub: ' +
+          MG.boardTargetsText(data) + '. Skema Tim A/B/C per kompetisi ' +
+          'bisa diatur di menu Taktik (default Tim A liga/kontinental, ' +
+          'Tim B piala).'
+      });
+    }
     if (MG.crud && MG.crud.applyClubOverrides) MG.crud.applyClubOverrides(data);
     return data;
   };

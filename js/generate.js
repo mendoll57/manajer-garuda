@@ -125,6 +125,74 @@
     return Math.max(25e6, Math.round(MG.valueFor(p) * vs / 25e6) * 25e6);
   };
 
+  // ---- V2.9.5 nilai pasar & gaji dinamis --------------------------------
+  // Faktor performa dari menit bermain + statistik musim berjalan.
+  // teamMatches = jumlah laga tim musim ini (perkiraan dari menit
+  // terbanyak di skuad). Awal musim (belum cukup laga) faktor = 1,
+  // jadi harga awal tidak berubah. Pemain yang jarang main turun
+  // nilainya; pemain inti yang produktif naik. Umur/potensi sudah
+  // masuk formula dasar valueFor, di sini ditambah interaksi:
+  // wonderkid yang benar-benar main naik ekstra, veteran yang
+  // kehilangan menit turun ekstra.
+  MG.teamMatchesPlayed = function (squad) {
+    var maxMin = 0;
+    (squad || []).forEach(function (pl) {
+      if ((pl.minutes || 0) > maxMin) maxMin = pl.minutes || 0;
+    });
+    return Math.round(maxMin / 90);
+  };
+  MG.minutesShare = function (p, teamMatches) {
+    if (!teamMatches || teamMatches <= 0) return 0;
+    return clamp((p.minutes || 0) / (teamMatches * 90), 0, 1);
+  };
+  MG.performanceFactor = function (p, teamMatches) {
+    if (!p || !teamMatches || teamMatches < 3) return 1;
+    var share = MG.minutesShare(p, teamMatches);
+    // Kurva menit: cadangan mati ~0,72; rotasi ~0,88; inti ~1,05.
+    var f = share < 0.1 ? 0.70 + share * 0.8
+      : share < 0.35 ? 0.78 + (share - 0.1) * 0.48
+      : share < 0.65 ? 0.90 + (share - 0.35) * 0.40
+      : 1.02 + (share - 0.65) * 0.23;
+    var per90 = (p.minutes || 0) >= 270
+      ? ((p.goals || 0) + (p.assists || 0)) / ((p.minutes || 1) / 90) : null;
+    var group = MG.positionGroup ? MG.positionGroup(p.pos) : 'MF';
+    if (per90 != null) {
+      var expected = group === 'FW' ? 0.55 : group === 'MF' ? 0.34
+        : group === 'DF' ? 0.12 : 0.02;
+      f += clamp((per90 - expected) * 0.28, -0.14, 0.30);
+    }
+    if (group === 'GK' || group === 'DF') {
+      var csRate = (p.apps || 0) >= 4 ? (p.cleanSheets || 0) / p.apps : null;
+      if (csRate != null) f += clamp((csRate - 0.30) * 0.35, -0.08, 0.16);
+    }
+    if ((p.apps || 0) >= 3 && p.ratingSum) {
+      var avg = p.ratingSum / p.apps;
+      f += clamp((avg - 6.8) * 0.07, -0.12, 0.16);
+    }
+    if (p.age <= 21 && (p.potential || 0) >= 84 && share >= 0.4) f += 0.08;
+    if (p.age >= 33 && share < 0.3) f -= 0.08;
+    if (p.injury > 3) f -= 0.05;
+    return clamp(Math.round(f * 1000) / 1000, 0.5, 1.65);
+  };
+  // Nilai pasar dinamis = formula dasar x skala liga x faktor performa.
+  MG.dynamicMarketValue = function (p, club, teamMatches) {
+    var base = MG.marketValueFor(p, club);
+    return Math.max(25e6, Math.round(base *
+      MG.performanceFactor(p, teamMatches) / 25e6) * 25e6);
+  };
+  // Faktor tuntutan gaji: produktif + selalu main = berani minta naik;
+  // jarang main = lebih mau menerima gaji lebih rendah / pindah.
+  MG.wagePerformanceFactor = function (p, teamMatches) {
+    if (!p || !teamMatches || teamMatches < 3) return 1;
+    var perf = MG.performanceFactor(p, teamMatches);
+    var share = MG.minutesShare(p, teamMatches);
+    var f = 1 + (perf - 1) * 0.55;
+    if (share < 0.15) f -= 0.10;
+    else if (share >= 0.8) f += 0.04;
+    if (p.unhappy || p.transferRequest) f -= 0.05;
+    return clamp(Math.round(f * 1000) / 1000, 0.78, 1.32);
+  };
+
   MG.makePlayer = function (rng, opts) {
     opts = opts || {};
     var strength = opts.strength || 70;
@@ -148,7 +216,8 @@
       injury: 0, injuryHistory: 0, suspension: 0, yellow: 0,
       naturalFitness: rng.int(45, 95), personality: rng.pick(['profesional','ambisius','loyal','tenang','kompetitif']),
       contract: rng.int(1, 4), homegrown: !!opts.homegrown, youth: role === 'youth',
-      apps: 0, goals: 0, assists: 0, minutes: 0, wage: 0, value: 0, releaseClause: 0,
+      apps: 0, goals: 0, assists: 0, minutes: 0, cleanSheets: 0, ratingSum: 0,
+      workload: 0, valueTrendPct: 0, wage: 0, value: 0, releaseClause: 0,
       listed: false, loanFrom: null, loanOption: 0,
       attributes: (function () {
         var a = {}, groups = MG.PLAYER_ATTRIBUTE_GROUPS || {};
@@ -204,7 +273,7 @@
   // bersama entry index.html tiap rilis). Tanpa ini, 404 lama (file liga
   // baru belum ter-deploy) bisa ter-cache HTTP dan pencarian bintang
   // liga itu kosong terus meski production sudah diperbaiki.
-  MG.DATA_VERSION = '20261229-34';
+  MG.DATA_VERSION = '20261229-35';
   MG.loadSquadData = function (leagueIds, done) {
     var ids = (leagueIds || []).filter(function (id) { return id && !squadDataLoaded[id]; });
     if (typeof document === 'undefined' || !ids.length) { if (done) done(); return; }

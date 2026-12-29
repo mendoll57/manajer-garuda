@@ -789,7 +789,98 @@
         parts.push(MG.CONTINENTAL_DEFS[key].short + ' ' + stage + leg);
       }
     });
+    if (!parts.length && userKeys.length)
+      return userKeys.map(function (k) {
+        return MG.CONTINENTAL_DEFS[k].short;
+      }).join('/') + ' — jeda ronde';
     return parts.join(' • ') || 'Kontinental';
+  };
+
+  // V2.9.5 fix gap Jadwal: entri kalender kontinental baru berisi
+  // matches saat ronde dimainkan (generated), jadi daftar Jadwal
+  // sebelumnya hanya menampilkan "Pasangan belum diundi" untuk semua
+  // ronde grup. Pratinjau ini menurunkan laga klub user secara
+  // deterministik dari grup/tie yang sudah ada, tanpa mengubah state
+  // dan tanpa menggelembungkan save. Knockout yang belum diundi
+  // dilabeli jujur.
+  MG.continentalSchedulePreview = function (state, md) {
+    if (!state || !md || md.type !== 'kontinental') return null;
+    var cont = state.continental;
+    if (!cont || !cont.comps) return null;
+    if (md.cwcRound != null) {
+      var cwc = cont.comps.cwc;
+      var stageC = ['Perempat Final', 'Semifinal', 'Final'][md.cwcRound];
+      if (!cwc || !stageC) return null;
+      var tieC = (cwc.ties || []).filter(function (t) {
+        return t.stage === stageC &&
+          (t.teamA === state.userClubId || t.teamB === state.userClubId);
+      })[0];
+      if (tieC) return { comp: 'cwc', stage: stageC, matches: [{
+        homeId: tieC.teamA, awayId: tieC.teamB, comp: 'cwc', stage: stageC }] };
+      if (stageC === 'Perempat Final' && cwc.participants &&
+          cwc.participants.indexOf(state.userClubId) >= 0) {
+        var pp = cwc.participants;
+        var pairsC = [[pp[0], pp[7]], [pp[3], pp[4]], [pp[1], pp[6]], [pp[2], pp[5]]];
+        var pairC = pairsC.filter(function (x) {
+          return x[0] === state.userClubId || x[1] === state.userClubId;
+        })[0];
+        if (pairC) return { comp: 'cwc', stage: stageC, matches: [{
+          homeId: pairC[0], awayId: pairC[1], comp: 'cwc', stage: stageC }] };
+      }
+      return { comp: 'cwc', stage: stageC, matches: [],
+        note: 'Pasangan ' + stageC + ' ' + MG.CONTINENTAL_NAMES.cwc +
+          ' ditentukan dari hasil babak sebelumnya.' };
+    }
+    var roundIdx = md.contRound;
+    var userKeys = MG.continentalUserComps(state)
+      .filter(function (k) { return k !== 'cwc'; });
+    var matches = [], notes = [], compKey = null, stageLabel = null;
+    userKeys.forEach(function (key) {
+      var comp = cont.comps[key];
+      var stage = MG.continentalStageAt(key, roundIdx);
+      if (!comp || !stage) return;
+      compKey = compKey || key;
+      stageLabel = stageLabel || stage;
+      if (stage === 'Fase Grup') {
+        comp.groups.forEach(function (group) {
+          if (group.clubs.indexOf(state.userClubId) < 0) return;
+          var rounds = MG.roundRobin(group.clubs, 2);
+          (rounds[roundIdx] || []).forEach(function (pair) {
+            if (pair[0] === state.userClubId || pair[1] === state.userClubId)
+              matches.push({ homeId: pair[0], awayId: pair[1], comp: key,
+                stage: group.name });
+          });
+        });
+        return;
+      }
+      var leg = stage === 'Final' || stage === 'Playoff' ? 1
+        : MG.continentalStageAt(key, roundIdx - 1) === stage ? 2 : 1;
+      var tie = (comp.ties || []).filter(function (t) {
+        return t.stage === stage &&
+          (t.teamA === state.userClubId || t.teamB === state.userClubId);
+      })[0];
+      if (tie) {
+        var homeId = leg === 1 && stage !== 'Final' ? tie.teamB : tie.teamA;
+        matches.push({ homeId: homeId,
+          awayId: homeId === tie.teamA ? tie.teamB : tie.teamA,
+          comp: key, stage: stage + (stage === 'Final' || stage === 'Playoff'
+            ? '' : ' Leg ' + leg) });
+      } else {
+        notes.push('Pasangan ' + MG.CONTINENTAL_DEFS[key].short + ' ' + stage +
+          ' diundi setelah babak sebelumnya selesai.');
+      }
+    });
+    if (!userKeys.length) return null;
+    if (!matches.length && !notes.length) {
+      // Ronde jeda untuk kompetisi user (mis. ronde playoff
+      // Sudamericana saat klub user di UCL): bukan pasangan belum
+      // diundi, memang tidak ada laga kompetisi user ronde ini.
+      notes.push('Tidak ada laga ' + userKeys.map(function (k) {
+        return MG.CONTINENTAL_DEFS[k].short;
+      }).join('/') + ' di ronde ini (jeda antar-babak).');
+    }
+    return { comp: compKey, stage: stageLabel, matches: matches,
+      note: notes.join(' ') || null };
   };
 
   // ---- Klasemen grup & kualifikasi knockout ----------------------------

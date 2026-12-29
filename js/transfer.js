@@ -183,6 +183,19 @@
     var loyaltyCut = p.unhappy || p.transferRequest ? -0.08
       : p.loyalty >= 80 ? 0.10 : p.loyalty >= 65 ? 0.04 : 0;
     var mult = 1.05 + style.wagePush + loyaltyCut - destBoost;
+    // V2.9.5 tuntutan gaji dinamis: menit + statistik musim berjalan.
+    // Jarang main = tuntutan turun (lebih mau pindah/gaji lebih kecil),
+    // inti produktif = tuntutan naik.
+    var tm = 0;
+    if (state && state.clubs) {
+      Object.keys(state.clubs).forEach(function (cid) {
+        var sq = state.clubs[cid].squad || [];
+        if (sq.some(function (x) { return x.id === p.id; }))
+          tm = MG.teamMatchesPlayed ? MG.teamMatchesPlayed(sq) : 0;
+      });
+    }
+    if (MG.wagePerformanceFactor)
+      mult = clamp(mult + (MG.wagePerformanceFactor(p, tm) - 1), 0.82, 1.5);
     return Math.max(1e6, Math.round((p.wage || 1e6) * mult / 1e6) * 1e6);
   };
 
