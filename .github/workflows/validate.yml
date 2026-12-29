@@ -101,5 +101,6 @@ jobs:
         run: node tests/v294.js
       - name: Tes sistem dinamis V2.9.5 (nilai/gaji, target dewan, skema tim, kondisi, substitusi)
         run: node tests/v295.js
+          node tests/v296.js
       - name: Check patch whitespace
         run: git diff --check
