@@ -1250,6 +1250,41 @@ auto zoom".
   dilengkapi. Cache-bust `20261229-35`, cache SW
   `manajer-garuda-v3-32`, test baru `tests/v295.js`.
 
+## Manajer Garuda V2.9.6 (Staff per negara, timnas banyak negara, taktik klik/swipe)
+
+- **Staff nama sesuai negara klub**: tim staff klub luar mayoritas
+  negara klub itu plus beberapa asing sewilayah/dunia — bukan nama
+  Indonesia lagi, kecuali Anda sengaja merekrut orang Indonesia.
+  Klub liga Indonesia mayoritas lokal dan boleh campuran asing.
+  Marketplace Staff campuran kewarganegaraan (lokal, asing, dan
+  kandidat Indonesia di klub luar) dengan bendera + negara asal di
+  kartu dan modal rekrut; nama selalu dari pool negara asalnya.
+  Save lama: staff klub luar yang bernama/berasal Indonesia diganti
+  deterministik jadi staff negara klub tanpa mengubah
+  rating/gaji/peran, berita migrasi sekali.
+- **Undangan melatih timnas banyak negara**: bukan hanya Indonesia.
+  Syarat rating mengikuti peringkat FIFA (elite ranking ≤10 butuh
+  rating 82+, ranking ≤25: 78, ≤50: 72, ≤80: 66, ≤120: 60, negara
+  kecil 55; Garuda tetap 62 atau 58+trofi/target). Maks 4 undangan
+  sekaligus (Indonesia bila layak, negara terkuat terjangkau, pilihan
+  sewilayah), bisa terima/tolak satu per satu. Timnas yang diterima
+  dimainkan penuh: 8 jendela FIFA, kualifikasi Piala Dunia, piala
+  benua sesuai konfederasi (Euro/Copa América/Piala Asia/Gold Cup
+  dll), kualifikasi piala benua, dan Piala Dunia 32 tim bila lolos.
+  Pool pemain dari katalog negara itu (klub terinstansiasi + katalog
+  klub terkuat berlabel asli/generated); negara tanpa katalog klub
+  poolnya terbatas dan dilabeli jujur, sisanya generated berlabel.
+- **Taktik klik + swipe di pitch** (permintaan screenshot user):
+  dropdown "Pilih Pemain per Posisi" di bawah pitch dihapus. Klik
+  card pemain di lapangan membuka panel slot: ganti pemain (hanya
+  yang memang fit posisi itu, darurat berlabel) dan ganti posisi
+  slot (RW→SS, DMF→CMF, kiper terkunci). Geser/swipe card kiri/
+  kanan siklus pemain fit berikutnya/sebelumnya tanpa mengganggu
+  scroll vertikal dan tanpa auto-zoom. Berlaku skema Tim A/B/C.
+  Header Starting XI dirapikan agar judul tidak ketumpuk teks lain.
+- Cache-bust `20261229-36`, cache SW `manajer-garuda-v3-33`, test
+  baru `tests/v296.js`.
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -1317,7 +1352,7 @@ pekerjaan bertahap:
 | V2.9.3.1 | Hotfix Messi save lama: deploy menyalin data/ ke production (us-mls.js 404), loader data retry + cache-bust, label skuad parsial jujur | selesai |
 | V2.9.4 | Kompetisi kontinental penuh dimainkan (UCL/UEL/UECL/ACL Elite/Two/ACC/Libertadores/Sudamericana/Concacaf/CWC: jadwal, grup/bracket, klasemen, top skor/assist/kartu/clean sheet, halaman sendiri + dropdown kompetisi lain) + audit promosi-degradasi semua wilayah + koefisien liga dinamis memengaruhi slot | selesai |
 | V2.9.5 | Sistem dinamis: nilai pasar & gaji dari menit bermain/statistik, target dewan dinamis per kompetisi mengikuti capaian/kekuatan/dana klub, skema Tim A/B/C per kompetisi (moral/stamina/menit), kondisi pemain berikon status & substitusi dinamis + rekomendasi live, fix pratinjau jadwal kontinental | selesai |
-| V2.9.6 | Nama staff sesuai negara klub (rekrut lintas negara tetap bisa) + undangan melatih timnas banyak negara sesuai rating manajer & peringkat FIFA | berikutnya |
+| V2.9.6 | Nama staff sesuai negara klub + marketplace campuran berbendera, undangan melatih timnas banyak negara sesuai rating & peringkat FIFA (pool katalog berlabel), taktik klik/swipe card pitch + panel slot (dropdown bawah dihapus) | selesai |
 | V2.9.7 | Sponsor redesign: slot komersial berkartu berbatas jelas + sponsor lebih banyak | berikutnya |
 | V2.9.8 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | berikutnya |
 | V2.9.9 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran di skuad, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan | berikutnya |
