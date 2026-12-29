@@ -1186,3 +1186,13 @@ textarea{font-size:16px;border-radius:var(--ctl-radius)}
 .sponsor-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .sponsor-actions .btn{flex:1 1 130px;width:auto}
 .sponsor-incoming-title{margin:16px 0 6px}
+
+/* ---- V2.9.8: tab bracket + jelajah kompetisi negara ---- */
+.bracket-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.bracket-tabs .btn{flex:1 1 120px;width:auto}
+.jelajah-selects{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+.jelajah-selects label{display:block;margin-bottom:6px}
+@media(min-width:700px){.jelajah-selects{grid-template-columns:1fr 1fr}}
+.tbd-row{opacity:.75;border-style:dashed}
+.comp-stat-club{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.group-mini-row .grow>b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
