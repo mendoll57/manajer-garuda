@@ -93,10 +93,10 @@ test('Beranda ringkas: aksi cepat + panduan langkah berikutnya', () => {
   assert.match(ui, /state\.news\.slice\(0, 2\)/);
 });
 
-test('versi rilis v31 / SW v3-31 / cache-bust 20261229-34', () => {
+test('versi rilis v31 / SW v3-31 / cache-bust 20261229-35', () => {
   assert.ok(!index.includes('20261228-28'), 'cache-bust lama masih ada');
-  assert.ok((index.match(/20261229-34/g) || []).length >= 20);
-  assert.match(sw, /manajer-garuda-v3-31/);
+  assert.ok((index.match(/20261229-35/g) || []).length >= 20);
+  assert.match(sw, /manajer-garuda-v3-32/);
 });
 
 console.log('\nv290: ' + passed + '/' + passed + ' lulus');

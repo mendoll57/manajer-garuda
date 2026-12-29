@@ -193,14 +193,14 @@ test('pilih pemain dropdown: cocok diterima, tak cocok ditolak', () => {
   assert.equal(MG.setLineupPlayer(s, stIdx, keeper.id).ok, false);
 });
 
-test('nol form angka + versi rilis v31 / SW v3-31 / cache-bust 20261229-34', () => {
+test('nol form angka + versi rilis v31 / SW v3-31 / cache-bust 20261229-35', () => {
   const jsFiles = fs.readdirSync(path.join(root, 'js')).filter((f) => f.endsWith('.js'));
   jsFiles.forEach((f) => {
     assert.ok(!/type\s*=\s*["']number["']/.test(read('js/' + f)), f + ' punya input number');
   });
   const index = read('index.html');
-  assert.ok((index.match(/20261229-34/g) || []).length >= 20);
-  assert.match(read('sw.js'), /manajer-garuda-v3-31/);
+  assert.ok((index.match(/20261229-35/g) || []).length >= 20);
+  assert.match(read('sw.js'), /manajer-garuda-v3-32/);
   assert.match(read('.github/workflows/validate.yml'), /node tests\/v292\.js/);
 });
 
