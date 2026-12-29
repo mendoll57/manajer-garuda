@@ -43,7 +43,13 @@
     var s;
     if (v >= 1e12) s = 'Rp ' + dec(v / 1e12) + (en ? ' trillion' : ' Triliun');
     else if (v >= 1e9) s = 'Rp ' + dec(v / 1e9) + (en ? ' billion' : ' Miliar');
-    else if (v >= 1e6) s = 'Rp ' + Math.round(v / 1e6) + (en ? ' million' : ' Juta');
+    else if (v >= 1e6) {
+      var jt = v / 1e6;
+      s = 'Rp ' + (Math.abs(jt - Math.round(jt)) < 0.01
+        ? Math.round(jt)
+        : jt.toFixed(1).replace('.', en ? '.' : ',')) +
+        (en ? ' million' : ' Juta');
+    }
     else if (v >= 1e3) s = 'Rp ' + Math.round(v / 1e3) + (en ? ' thousand' : ' Ribu');
     else s = 'Rp ' + Math.round(v);
     return (neg ? '-' : '') + s;

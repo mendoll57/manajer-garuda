@@ -979,7 +979,7 @@
       '<main class="splash-main">' + splashArtHtml() +
       '<p class="splash-kicker">Simulasi Manajer Sepak Bola</p>' +
       '<h1 class="splash-title">Manajer<br>Garuda</h1>' +
-      '<p class="splash-version">Versi 3.2</p>' +
+      '<p class="splash-version">Versi 3.2.1</p>' +
       '<p class="splash-tagline">Simulasi manajer klub Indonesia, ASEAN, Asia, Eropa &amp; Amerika Selatan.</p>' +
       '<div class="splash-actions">' +
       (saved.length
@@ -2898,9 +2898,11 @@
       return x.id === id;
     }) || null;
   }
+  function wageUnit(p) { return (p.wage || 0) < 5000000 ? 500000 : 1000000; }
   function openContractModal(p, academy) {
+    var unit = wageUnit(p);
     extDraft = { id: p.id, academy: !!academy, years: 2,
-      wageOffer: Math.max(1000000, Math.round((p.wage || 0) * 1.15 / 1000000) * 1000000),
+      wageOffer: Math.max(unit, Math.round((p.wage || 0) * 1.15 / unit) * unit),
       round: 1, feedback: '', feedbackKind: '', counter: null, done: false };
     renderContractModal();
   }
@@ -2909,8 +2911,9 @@
     if (!p) { modal = null; return; }
     var d = extDraft;
     var mults = [0.95, 1, 1.05, 1.1, 1.15, 1.25, 1.4];
+    var unit = wageUnit(p);
     var wageChips = mults.map(function (m) {
-      var v = Math.max(1000000, Math.round((p.wage || 0) * m / 1000000) * 1000000);
+      var v = Math.max(unit, Math.round((p.wage || 0) * m / unit) * unit);
       return '<button type="button" class="chip' +
         (d.wageOffer === v ? ' active' : '') +
         '" data-act="ext-wage" data-id="' + v + '" aria-pressed="' +
@@ -2964,21 +2967,16 @@
       d.counter = null;
     }
     var res = null;
-    if (MG.negotiateContractExtension && !d.academy) {
+    if (MG.negotiateContractExtension) {
       try {
         res = MG.negotiateContractExtension(state, d.id,
           { years: d.years, wageOffer: d.wageOffer, round: d.round });
       } catch (e) { res = { ok: false, msg: 'Negosiasi gagal: ' + e.message }; }
     }
     if (!res) {
-      // Fallback sebelum backend V3.2 tersedia: hanya jalur lama
-      // +2 musim yang benar-benar diterapkan, sisanya ditolak jujur.
-      if (d.years === 2 && d.academy && MG.extendAcademyContract)
-        res = MG.extendAcademyContract(state, d.id);
-      else if (d.years === 2 && MG.extendContract)
-        res = MG.extendContract(state, d.id);
-      else res = { ok: false, rejected: true,
-        msg: 'Negosiasi ' + d.years + ' musim belum tersedia; jalur lama hanya +2 musim.' };
+      // Fallback bila backend negosiasi tidak termuat.
+      res = { ok: false, rejected: true,
+        msg: 'Negosiasi kontrak tidak tersedia saat ini.' };
     }
     res = res || {};
     var status = String(res.status || res.result || res.state || '').toLowerCase();
@@ -6663,8 +6661,13 @@
         renderContractModal(); render(); }
     } else if (act === 'ext-wage-step') {
       if (extDraft) {
-        extDraft.wageOffer = Math.max(1000000, Math.round(
-          extDraft.wageOffer * (1 + (Number(id) || 0) / 100) / 1000000) * 1000000);
+        var stepUnit = extDraft.wageOffer < 5000000 ? 500000 : 1000000;
+        var stepped = Math.max(stepUnit, Math.round(
+          extDraft.wageOffer * (1 + (Number(id) || 0) / 100) / stepUnit) * stepUnit);
+        if (stepped === extDraft.wageOffer)
+          stepped = Math.max(stepUnit,
+            extDraft.wageOffer + Math.sign(Number(id) || 1) * stepUnit);
+        extDraft.wageOffer = stepped;
         renderContractModal(); render();
       }
     } else if (act === 'ext-submit') {

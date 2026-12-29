@@ -1529,6 +1529,26 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.2.1 (Hotfix Update PWA + Kontrak Akademi)
+
+- **Hotfix service worker anti-nyangkut**: returning user tidak lagi
+  tertahan versi lama. Akar masalah: precache `cache.addAll()` atomik
+  + HTTP cache bisa menggagalkan install/meracuni cache baru, dan
+  fetch cache-first `ignoreSearch` memasangkan index baru dengan JS
+  lama. Sekarang precache per aset `cache:'reload'` (satu aset gagal
+  tidak memblokir), `skipWaiting` selalu, app shell network-first
+  dengan query versi persis, precache memuat semua script index
+  (termasuk `data-fifa`/`data-league-rules`), cleanup cache lama +
+  `clients.claim` + broadcast `SW_UPDATED`. Registrasi segera (bukan
+  menunggu load), worker waiting/`updatefound` diaktifkan otomatis,
+  `controllerchange` reload sekali dengan penjaga anti-loop, cek
+  update saat tab kembali terlihat.
+- **Kontrak akademi 1-5 musim** dengan negosiasi yang sama seperti
+  senior: accept/counter/reject maks 3 putaran, tanpa fee agen, gaji
+  dibulatkan 500rb, premi potensi tinggi; jalur lama +2 musim tetap.
+- Entry v50, SW v3-47, cache-bust 20261230-50, test baru
+  `tests/v321.js` (simulasi SW lama v3-46 -> baru v3-47).
+
 ## Manajer Garuda V3.2 (Atribut, Regulasi & Hadiah)
 
 - **Atribut berwarna** hijau (tinggi) / kuning (tengah) / merah
@@ -1877,6 +1897,7 @@ pekerjaan bertahap:
 | V3.0 | Identitas pelatih: avatar bisa dipilih & di-customise, kewarganegaraan, tier lisensi pelatih, Story Mode mulai di negara pilihan, drama story diperbanyak, cutscene penyambutan dewan/suporter sesuai rating/lisensi/pamor, cutscene tanda tangan kontrak, kartu pelatih share sosmed seperti KTP + lisensi + riwayat achievement | selesai |
 | V3.1 | Keuangan pribadi + aset manajer (motor/mobil/sawah/kost/ruko/akademi/saham klub/klub sendiri) + logo sponsor vektor prosedural 313 brand | selesai |
 | V3.2 | Atribut berwarna + latihan +/-, kontrak 1-5 musim nego, regulasi skuad/asing 37 liga, chart nilai/rating/gaji, list pemain ringkas + tidak dijual, reset XI berbasis kebutuhan, Musim Selesai redesign, hadiah partisipasi/babak/peringkat/penghargaan | selesai |
+| V3.2.1 | Hotfix update PWA anti-nyangkut (precache reload per aset, shell network-first seversi, update otomatis reload sekali) + kontrak akademi 1-5 musim nego seperti senior | selesai |
 | V3.3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari

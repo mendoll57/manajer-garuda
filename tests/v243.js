@@ -106,7 +106,7 @@ test('guard CSS anti-overlap V2.4.3', () => {
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   assert.match(ui, /kontrak habis/, 'baris kontrak habis ada di Skuat (panduan UI)');
   assert.match(ui, /Sudah diperpanjang/, 'status sudah diperpanjang di modal');
-  assert.match(ui, /MG\.extendContract/, 'UI memakai logika extendContract bersama');
+  assert.match(ui, /MG\.negotiateContractExtension/, 'UI memakai negosiasi kontrak bersama senior+akademi');
   assert.match(ui, /class="nav-label"/, 'label nav terpisah dari badge');
 });
 

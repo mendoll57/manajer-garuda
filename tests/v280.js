@@ -211,8 +211,8 @@ test('ekonomi representatif: musim pasif slot terisi tetap tidak minus dalam', (
 });
 
 test('guard file V2.8.0: cache-bust 24, SW v3-21, workflow', () => {
-  assert.match(read('index.html'), /js\/commercial\.js\?v=20261229-49/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-46/);
+  assert.match(read('index.html'), /js\/commercial\.js\?v=20261230-50/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-47/);
   assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
 });
 

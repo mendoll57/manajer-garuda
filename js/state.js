@@ -390,8 +390,17 @@
       : years === 1 ? 0.02 : 0;
     if ((player.morale || 60) < 45) wageMult += 0.04;
     if (player.transferRequest) wageMult += 0.05;
-    var demand = Math.max(1e6,
-      Math.round((player.wage || 1e6) * wageMult / 1e6) * 1e6);
+    var isAcademy = !!(player.youth || player.academyLevel);
+    if (isAcademy) {
+      // Akademi seperti senior (counter/tolak/deal) tetapi tanpa fee
+      // agen dan gaji dibulatkan 500rb; potensi tinggi minta premi.
+      agentFee = 0;
+      if ((player.potential || 0) >= 85) wageMult += 0.08;
+      else if ((player.potential || 0) >= 80) wageMult += 0.04;
+    }
+    var demand = isAcademy
+      ? Math.max(500e3, Math.round((player.wage || 500e3) * wageMult / 500e3) * 500e3)
+      : Math.max(1e6, Math.round((player.wage || 1e6) * wageMult / 1e6) * 1e6);
     // Durasi maksimum yang mau ditandatangani pemain tua.
     var maxYears = player.age >= 36 ? 1 : player.age >= 34 ? 2
       : player.age >= 32 ? 3 : 5;
@@ -400,15 +409,22 @@
   };
   MG.negotiateContractExtension = function (state, playerId, opts) {
     opts = opts || {};
+    // Senior + akademi (U19/U23) memakai negosiasi yang sama.
+    var found = MG.findOwnPlayer ? MG.findOwnPlayer(state, playerId) : null;
     var squad = (state.clubs[state.userClubId] || {}).squad || [];
-    var p = squad.find(function (x) { return x.id === playerId; });
+    var p = found ? found.player
+      : squad.find(function (x) { return x.id === playerId; });
     if (!p) return { ok: false, status: 'rejected',
-      msg: 'Pemain tidak ditemukan di skuat.' };
+      msg: 'Pemain tidak ditemukan di skuat/akademi.' };
+    var isAcademy = !!(found && found.where !== 'utama') ||
+      !!(p.youth || p.academyLevel);
     var years = clamp(Math.round(Number(opts.years) || 2), 1, 5);
     var round = Math.max(1, Math.round(Number(opts.round) || 1));
     var demand = MG.contractExtensionDemand(state, p, years);
     var wageOffer = Number(opts.wageOffer) || 0;
-    if (!wageOffer) wageOffer = Math.round((p.wage || 1e6) * 1.1 / 1e6) * 1e6;
+    if (!wageOffer) wageOffer = isAcademy
+      ? Math.round((p.wage || 500e3) * 1.1 / 500e3) * 500e3
+      : Math.round((p.wage || 1e6) * 1.1 / 1e6) * 1e6;
     function counter(counterYears, counterWage, reason) {
       p.morale = clamp((p.morale || 60) - 1, 5, 99);
       return { ok: false, status: 'counter', accepted: false, player: p,
@@ -458,7 +474,9 @@
     }
     // Diterima: baru di sini kontrak/gaji diterapkan.
     p.contract = (p.contract || 0) + years;
-    p.wage = Math.max(1e6, Math.round(wageOffer / 1e6) * 1e6);
+    p.wage = isAcademy
+      ? Math.max(500e3, Math.round(wageOffer / 500e3) * 500e3)
+      : Math.max(1e6, Math.round(wageOffer / 1e6) * 1e6);
     p.morale = Math.min(99, (p.morale || 60) + 6);
     if (p.loyalty != null) p.loyalty = clamp(p.loyalty + 6, 5, 98);
     p.unhappy = false; p.transferRequest = false;
@@ -474,7 +492,10 @@
       ' musim. Kontrak baru: ' + p.contract + ' musim, gaji ' +
       MG.fmtRp(p.wage) + '/bulan' +
       (demand.agentFee ? ', fee agen ' + MG.fmtRp(demand.agentFee) : '') + '.';
-    if (MG.addNews) MG.addNews(state, msg, 'good');
+    if (MG.addNews) MG.addNews(state, isAcademy ? {
+      cat: 'akademi', kind: 'good',
+      title: 'Kontrak akademi ' + p.name + ' diperpanjang', body: msg
+    } : msg, 'good');
     return { ok: true, status: 'accepted', accepted: true, player: p,
       round: round, years: years, wage: p.wage, demand: demand.wage,
       agentFee: demand.agentFee, counter: null, msg: msg };

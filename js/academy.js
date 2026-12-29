@@ -392,22 +392,21 @@
     });
     return { ok: true, msg: p.name + ' dipinjamkan ke ' + MG.clubData(destId).name + '.', player: p };
   };
-  MG.extendAcademyContract = function (state, playerId) {
+  // V3.2.1: kontrak akademi 1-5 musim dengan negosiasi yang sama
+  // seperti senior (accept/counter/reject). Tanpa opts = jalur lama
+  // sekali klik +2 musim pada gaji tuntutan.
+  MG.extendAcademyContract = function (state, playerId, opts) {
     var found = MG.findOwnPlayer(state, playerId);
     if (!found || found.where === 'utama') return { ok: false, msg: 'Pemain akademi tidak ditemukan.' };
     var p = found.player;
     if (p.contract > 2) return { ok: false, msg: 'Kontrak ' + p.name + ' masih aman (' + p.contract + ' musim).' };
-    p.contract += 2;
-    p.wage = Math.round((p.wage || 0) * 1.2 / 500e3) * 500e3;
-    p.contractRenewedSeason = state.season;
-    p.morale = clamp((p.morale || 65) + 5, 5, 99);
-    if (MG.addNews) MG.addNews(state, {
-      cat: 'akademi', kind: 'good',
-      title: 'Kontrak akademi ' + p.name + ' diperpanjang',
-      body: 'Kontrak ' + p.name + ' di akademi ' + MG.ACADEMY_LABEL[found.where] +
-        ' diperpanjang, sekarang tersisa ' + p.contract + ' musim.'
+    opts = opts || {};
+    if (!opts.wageOffer && MG.contractExtensionDemand)
+      opts.wageOffer = MG.contractExtensionDemand(state, p, opts.years || 2).wage;
+    return MG.negotiateContractExtension(state, playerId, {
+      years: opts.years || 2, wageOffer: opts.wageOffer,
+      round: opts.round || 1
     });
-    return { ok: true, msg: 'Kontrak ' + p.name + ' diperpanjang, sekarang ' + p.contract + ' musim.', player: p };
   };
   MG.academyExpiring = function (state) {
     var ac = MG.ensureAcademy(state);
