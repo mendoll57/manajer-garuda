@@ -21,10 +21,10 @@ function career(opts) {
     gameMode: 'normal', seed: 3001 }, opts || {}));
 }
 
-test('versi v47 / SW v3-44 / cache-bust 20261230-50', () => {
-  assert.ok(read('index.html').includes('js/ui.js?v=20261230-50'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-47'));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-50'"));
+test('versi v47 / SW v3-44 / cache-bust 20261230-51', () => {
+  assert.ok(read('index.html').includes('js/ui.js?v=20261230-51'));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-48'));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-51'"));
 });
 
 test('avatar preset + customise SVG prosedural tersimpan', () => {
@@ -50,7 +50,7 @@ test('kewarganegaraan 211 FIFA dan pemetaan Story katalog', () => {
   assert.equal(MG.catalogCountryForNationality('CAN'), null);
   const ui = read('js/ui.js');
   assert.ok(ui.includes("draft.gameMode === 'story'"));
-  assert.ok(ui.includes('Terkunci Story'));
+  assert.ok(ui.includes('Terkunci'));
   assert.ok(ui.includes('Story perlu kewarganegaraan negara katalog'));
 });
 
@@ -99,7 +99,7 @@ test('teks lisensi konsisten: rating awal vs syarat diskon kursus', () => {
   assert.equal(notYet.ok, false);
   assert.ok(notYet.reason.includes('bisa diambil kapan saja'));
   assert.ok(notYet.reason.includes('rating ≥ 66'));
-  assert.ok(read('js/ui.js').includes('<span>Rating awal '));
+  assert.ok(read('js/ui.js').includes('<span>Rating '));
 });
 
 test('cutscene sambutan + tanda tangan semua mode dan keramaian diskalakan', () => {
@@ -132,6 +132,8 @@ test('pindah klub dan perpanjang kontrak memicu cutscene tanda tangan', () => {
   assert.ok(s.cutsceneQueue.some((x) => x.type === 'signing'));
   s.cutsceneQueue = [];
   s.confidence = 80;
+  s.managerIdentity.contract.untilSeason = s.season;
+  assert.ok(MG.ensureBoardContractOffer(s));
   assert.equal(MG.renewManagerContract(s).ok, true);
   assert.equal(s.cutsceneQueue[0].type, 'signing');
   assert.equal(s.cutsceneQueue[0].renewal, true);

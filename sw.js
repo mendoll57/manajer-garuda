@@ -10,15 +10,15 @@
 // 3) precache sekarang memuat SEMUA script index (termasuk data-fifa dan
 //    data-league-rules) dengan query versi yang sama persis.
 // Naikkan VERSION + CACHE setiap rilis.
-var VERSION = '20261230-50';
-var CACHE = 'manajer-garuda-v3-47';
+var VERSION = '20261230-51';
+var CACHE = 'manajer-garuda-v3-48';
 var SHELL = [
   'index.html', 'manifest.webmanifest', 'icon.svg', 'css/style.css',
   'js/utils.js', 'js/i18n.js', 'js/data-clubs.js', 'js/data-expansion.js',
   'js/data-indonesia-tiers.js', 'js/data-real.js', 'js/icons.js',
   'js/data-world.js', 'js/data-lower.js', 'js/data-southamerica.js',
   'js/data-liga4.js', 'js/generate.js', 'js/engine.js', 'js/state.js',
-  'js/crud.js', 'js/world.js', 'js/live.js', 'js/manager.js',
+  'js/crud.js', 'js/world.js', 'js/live.js', 'js/avatar-openpeeps.js', 'js/manager.js',
   'js/commercial.js', 'js/academy.js', 'js/transfer.js',
   'js/data-fifa.js', 'js/data-league-rules.js', 'js/national.js',
   'js/media.js', 'js/continental.js', 'js/storage.js', 'js/feedback.js',

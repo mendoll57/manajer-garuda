@@ -6,9 +6,9 @@
   var clamp = MG.clamp || function (v, a, b) { return Math.max(a, Math.min(b, v)); };
 
   MG.GAME_MODES = {
-    sandbox: { id:'sandbox', label:'Sandbox', desc:'Bebas bereksperimen: tidak bisa dipecat, dana awal besar dan bisa ditambah, Editor Data tanpa batas. Rating tetap dicatat, tawaran klub hanya opsional.' },
-    normal: { id:'normal', label:'Normal', desc:'Karier standar: tekanan dewan dan pemecatan berlaku. Rating manajer naik-turun mengikuti hasil dan menentukan kualitas tawaran klub.' },
-    story: { id:'story', label:'Story', desc:'Karier dengan bab tujuan berurutan (bertahan, promosi/kualifikasi, piala, dinasti), event media/dewan, reward milestone, dan ayunan rating lebih besar.' }
+    sandbox: { id:'sandbox', label:'Sandbox', desc:'Bebas bereksperimen: tidak bisa dipecat, dana awal besar dan bisa ditambah, Editor Data tanpa batas. Rating tetap dicatat, tawaran klub hanya opsional.', short:'Tanpa pemecatan • dana besar • editor bebas' },
+    normal: { id:'normal', label:'Normal', desc:'Karier standar: tekanan dewan dan pemecatan berlaku. Rating manajer naik-turun mengikuti hasil dan menentukan kualitas tawaran klub.', short:'Tekanan dewan • bisa dipecat • rating dari hasil' },
+    story: { id:'story', label:'Story', desc:'Karier dengan bab tujuan berurutan (bertahan, promosi/kualifikasi, piala, dinasti), event media/dewan, reward milestone, dan ayunan rating lebih besar.', short:'Bab tujuan • drama media/dewan • mulai Lisensi D' }
   };
 
   MG.managerGrade = function (rating) {
@@ -326,6 +326,34 @@
   MG.avatarSVG = function (identity, size) {
     var a = MG.normalizeAvatar(identity && identity.avatar ? identity.avatar : identity);
     var s = size || 96;
+    // V3.2.2 avatar dari aset berlisensi bebas vendored lokal:
+    // DiceBear Core (MIT) + Open Peeps by Pablo Stanley (CC0 1.0).
+    // Preset/customise lama dipetakan ke komponen Open Peeps.
+    var OP = (typeof window !== 'undefined' ? window : globalThis).MGOpenPeeps;
+    if (OP && OP.createAvatar) {
+      var headMap = { pendek:'short1', spike:'mohawk', keriting:'afro',
+        panjang:'long', botak:'noHair1', hijab:'hijab' };
+      var faceMap = { oval:'smile', bulat:'smileBig', kotak:'serious' };
+      var head = a.accessory === 'topi' && a.hair !== 'hijab'
+        ? 'hatHip' : (headMap[a.hair] || 'short1');
+      var bgMap = { jas:'dcefe2', blazer:'fde8d7', tracksuit:'dbeafe',
+        kemeja:'fef3c7' };
+      try {
+        return OP.createAvatar(OP.style, {
+          seed: a.preset + '-' + a.hair + '-' + a.face,
+          size: s, radius: 50, scale: 128, translateY: 12,
+          head: [head], face: [faceMap[a.face] || 'smile'],
+          skinColor: [a.skin.replace('#', '')],
+          clothingColor: [a.color.replace('#', '')],
+          backgroundColor: [bgMap[a.outfit] || 'dcefe2'],
+          accessories: a.accessory === 'kacamata' ? ['glasses']
+            : a.accessory === 'anting' ? ['glasses2'] : ['glasses'],
+          accessoriesProbability: (a.accessory === 'kacamata' ||
+            a.accessory === 'anting') ? 100 : 0,
+          facialHairProbability: 0, maskProbability: 0
+        }).toString().replace('<svg ', '<svg class="coach-avatar-svg" role="img" aria-label="Avatar pelatih" ');
+      } catch (e) { /* fallback prosedural lama di bawah */ }
+    }
     var skinShade = { '#f1c6a5':'#dfa87e', '#e0ac82':'#c98d5f',
       '#c68863':'#a96f4c', '#8d5524':'#71431c', '#6f4428':'#57331d' }[a.skin] || '#a96f4c';
     var hairColor = a.hair === 'hijab' ? a.color : '#2b211b';
@@ -430,15 +458,80 @@
       untilSeason:idn.contract.untilSeason, renewal:!!opts.renewal });
     return idn.contract;
   };
-  MG.renewManagerContract = function (state) {
+  // V3.2.2 perpanjangan kontrak pelatih urusan dewan: user tidak bisa
+  // memperpanjang semau sendiri. Dewan menilai kepercayaan + capaian
+  // vs target; cocok -> tawaran kontrak baru (cutscene klausul).
+  MG.boardContractAssessment = function (state) {
     var idn = MG.ensureManagerIdentity(state);
-    if ((state.confidence || 0) < 45 && state.gameMode !== 'sandbox')
-      return { ok:false, msg:'Dewan belum mau memperpanjang kontrak; naikkan kepercayaan dulu.' };
-    var club = MG.clubData ? MG.clubData(state.userClubId) : null;
-    var oldSalary = idn.contract ? idn.contract.salary : 0;
+    var contract = idn.contract || {};
+    var conf = Math.round(state.confidence || 0);
+    var target = state.board && state.board.targetPos;
+    var pos = null;
+    if (MG.computeTable && state.leagueIds && state.results) {
+      var table = MG.computeTable(state.leagueIds,
+        state.results.filter(function (r) { return r.type === 'liga'; }),
+        state.leagueId);
+      var idx = table.findIndex(function (r) {
+        return (r.clubId || r.id) === state.userClubId; });
+      if (idx >= 0 && table[idx].p > 0) pos = idx + 1;
+    }
+    var expiring = (contract.untilSeason || state.season) <= state.season + 1;
+    var onTarget = pos == null || target == null || pos <= target + 2;
+    var cocok = state.gameMode === 'sandbox' || (conf >= 65 && onTarget);
+    return { confidence:conf, position:pos, targetPos:target,
+      expiring:expiring, onTarget:onTarget, cocok:cocok,
+      untilSeason:contract.untilSeason };
+  };
+  MG.ensureBoardContractOffer = function (state) {
+    var a = MG.boardContractAssessment(state);
+    if (state.boardContractOffer &&
+        state.boardContractOffer.clubId !== state.userClubId)
+      state.boardContractOffer = null;
+    if (!state.boardContractOffer && a.expiring && a.cocok &&
+        !(state.boardContractCooldownUntil > state.season)) {
+      var club = MG.clubData ? MG.clubData(state.userClubId) : null;
+      var idn = MG.ensureManagerIdentity(state);
+      var oldSalary = idn.contract ? idn.contract.salary : 0;
+      state.boardContractOffer = {
+        clubId: state.userClubId, season: state.season,
+        seasons: 3,
+        salary: Math.max(Math.round(oldSalary * 1.12),
+          MG.managerSalaryFor(state, club)),
+        reason: 'Kepercayaan dewan ' + a.confidence + '%' +
+          (a.position ? ', posisi ' + a.position +
+            ' (target ' + a.targetPos + ')' : '') +
+          ' — penilaian dewan cocok.'
+      };
+      if (MG.addNews) MG.addNews(state, { cat:'dewan',
+        importance:'penting', clubId:state.userClubId,
+        title:'Dewan menawarkan kontrak baru',
+        body:'Penilaian dewan cocok. ' + state.boardContractOffer.reason +
+          ' Tawaran kontrak 3 musim gaji ' +
+          MG.fmtRp(state.boardContractOffer.salary) +
+          '/bulan menunggu keputusan di menu Karier.' });
+    }
+    return state.boardContractOffer || null;
+  };
+  MG.rejectBoardContractOffer = function (state) {
+    if (!state.boardContractOffer)
+      return { ok:false, msg:'Tidak ada tawaran kontrak dari dewan.' };
+    state.boardContractOffer = null;
+    state.boardContractCooldownUntil = state.season + 1;
+    if (MG.applyConfidence)
+      MG.applyConfidence(state, -3, 'Menolak tawaran kontrak dewan');
+    return { ok:true, msg:'Tawaran kontrak dewan ditolak.' };
+  };
+  MG.renewManagerContract = function (state) {
+    var offer = MG.ensureBoardContractOffer(state);
+    if (!offer)
+      return { ok:false, msg:'Dewan belum menawarkan kontrak baru. ' +
+        'Perpanjangan adalah keputusan dewan setelah penilaian ' +
+        'kepercayaan dan capaian target.' };
+    state.boardContractOffer = null;
     var contract = MG.signManagerContract(state, {
-      seasons:3, renewal:true, key:'renew-' + state.season + '-' + state.matchdayIndex,
-      salary: Math.max(oldSalary * 1.12, MG.managerSalaryFor(state, club))
+      seasons:offer.seasons, renewal:true,
+      key:'renew-' + state.season + '-' + state.matchdayIndex,
+      salary: offer.salary
     });
     if (MG.applyConfidence) MG.applyConfidence(state, 2, 'Kontrak pelatih diperpanjang');
     if (MG.addNews) MG.addNews(state, { cat:'dewan', importance:'penting',
@@ -512,28 +605,28 @@
   // mendirikan klub puluhan miliar — gaji awal tidak bisa langsung
   // membeli klub. Nilai aset bergerak deterministik per musim.
   MG.ASSET_CATALOG = [
-    { id:'motor', label:'Motor', icon:'bike', price:28e6, incomeMonthly:0,
+    { id:'motor', img:'assets/aset/motor.jpg', label:'Motor', icon:'bike', price:28e6, incomeMonthly:0,
       upkeepMonthly:350e3, growth:-0.08, fame:1, max:3,
       desc:'Motor harian. Nyaman, tapi nilai turun tiap musim.' },
-    { id:'mobil', label:'Mobil', icon:'car', price:380e6, incomeMonthly:0,
+    { id:'mobil', img:'assets/aset/mobil.jpg', label:'Mobil', icon:'car', price:380e6, incomeMonthly:0,
       upkeepMonthly:3.5e6, growth:-0.10, fame:3, max:3,
       desc:'Mobil keluarga. Pamor naik, perawatan jalan terus.' },
-    { id:'sawah', label:'Sawah / Tanah', icon:'sprout', price:650e6,
+    { id:'sawah', img:'assets/aset/sawah.jpg', label:'Sawah / Tanah', icon:'sprout', price:650e6,
       incomeMonthly:4.5e6, upkeepMonthly:600e3, growth:0.04, fame:1, max:5,
       desc:'Sawah produktif: panen berkala, harga tanah naik pelan.' },
-    { id:'kost', label:'Rumah Kost', icon:'home', price:2.6e9,
+    { id:'kost', img:'assets/aset/kost.jpg', label:'Rumah Kost', icon:'home', price:2.6e9,
       incomeMonthly:19e6, upkeepMonthly:2.5e6, growth:0.05, fame:4, max:4,
       desc:'Kost dekat kampus/stadion. Sewa bulanan stabil.' },
-    { id:'ruko', label:'Ruko', icon:'store', price:4.2e9,
+    { id:'ruko', img:'assets/aset/ruko.jpg', label:'Ruko', icon:'store', price:4.2e9,
       incomeMonthly:30e6, upkeepMonthly:3.5e6, growth:0.05, fame:5, max:4,
       desc:'Ruko disewakan ke retail. Arus kas lebih besar dari kost.' },
-    { id:'akademi', label:'Akademi Sepak Bola', icon:'academy', price:16e9,
+    { id:'akademi', img:'assets/aset/akademi.jpg', label:'Akademi Sepak Bola', icon:'academy', price:16e9,
       incomeMonthly:105e6, upkeepMonthly:38e6, growth:0.06, fame:9, max:2,
       desc:'Akademi sendiri: SPP + sponsor lokal, afiliasi pembinaan.' },
     { id:'saham', label:'Saham Klub', icon:'chart', price:0,
       incomeMonthly:0, upkeepMonthly:0, growth:0, fame:6, max:10,
       desc:'Persen kepemilikan klub pilihan. Dividen + nilai ikut performa.' },
-    { id:'klub', label:'Dirikan Klub Sendiri', icon:'shield', price:85e9,
+    { id:'klub', img:'assets/aset/klub.jpg', label:'Dirikan Klub Sendiri', icon:'shield', price:85e9,
       incomeMonthly:320e6, upkeepMonthly:240e6, growth:0.07, fame:16, max:1,
       desc:'Klub tier bawah milik sendiri: nama + warna pilihan, bisa dilatih nanti.' }
   ];
@@ -590,6 +683,31 @@
     // Valuasi model: klub kecil puluhan miliar, elite ratusan miliar+.
     return Math.round((Math.pow(Math.max(0, strength - 45), 2) * 55e6 +
       fan * 220e6) * Math.max(0.35, Math.min(2.5, state.financeScale || 1)));
+  };
+  MG.shareTicker = function (clubId) {
+    var club = MG.clubData ? MG.clubData(clubId) : null;
+    var base = (club && (club.short || club.name)) || clubId || 'MG';
+    return String(base).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4) +
+      '.MG';
+  };
+  // Harga saham per 1% + riwayat deterministik (seed klub+musim),
+  // titik terakhir = harga kini dari valuasi klub.
+  MG.sharePriceHistory = function (state, clubId) {
+    var price = Math.max(1, Math.round(MG.clubValuation(state, clubId) / 100));
+    var seedStr = clubId + '|' + state.season;
+    var h = 2166136261;
+    for (var i = 0; i < seedStr.length; i++) {
+      h ^= seedStr.charCodeAt(i); h = Math.imul(h, 16777619);
+    }
+    var pts = [], v = price;
+    for (var k = 23; k >= 0; k--) {
+      pts.unshift({ label:'P' + (24 - k), value:Math.round(v) });
+      h = Math.imul(h ^ (h >>> 13), 16777619);
+      var drift = ((h >>> 0) % 1000) / 1000 - 0.48;
+      v = v / (1 + drift * 0.06);
+    }
+    pts[pts.length - 1].value = price;
+    return pts;
   };
   MG.assetPrice = function (state, catalogId, opts) {
     opts = opts || {};

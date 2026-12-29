@@ -324,3 +324,29 @@ atau PSSI.
 - Bendera Amerika Serikat digambar prosedural (`v293-assets.zip`).
 - Rating megabintang dunia (Mbappe, Haaland, Messi, Ronaldo, dll)
   adalah kalibrasi game deterministik, bukan rating resmi.
+
+## V3.2.2 — Avatar pelatih Open Peeps (30 Des 2026)
+
+- Avatar pelatih memakai aset ilustrasi **Open Peeps** karya
+  **Pablo Stanley** (https://www.openpeeps.com/), lisensi
+  **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/),
+  remix melalui **DiceBear** style `@dicebear/open-peeps` 9.4.3 dan
+  `@dicebear/core` 9.4.3 (kode MIT, Florian Körner,
+  https://www.dicebear.com/). Keduanya di-vendored lokal sebagai
+  `js/avatar-openpeeps.js`; tidak ada CDN dan tidak ada gambar stok
+  berwatermark yang disalin. Preset/customise game dipetakan ke
+  komponen Open Peeps (rambut/hijab/topi, wajah, kulit, warna pakaian,
+  kacamata).
+
+## V3.2.2 — Foto aset (Wikimedia Commons, 30 Des 2026)
+
+Foto realistis katalog aset di `assets/aset/` (640x360, terkompres),
+dari Wikimedia Commons: motor "Motorcycle-1698615" oleh paulbr75
+(CC0); mobil "2022 Toyota Avanza (PH)" oleh Ethan Llamas (CC BY-SA 4.0);
+sawah "Rice Terrace in Ubud" oleh Rarioj (public domain); kost
+"Campbell Apartment Building 01" oleh Patricia Duncan (public domain);
+ruko "Shophouse, Smith Street, Singapore, 2025 (01)" oleh Bahnfrend
+(CC BY-SA 4.0); akademi "Youth training at a football field 01" oleh
+Alameen khalid200 (CC BY-SA 4.0); klub "Aerial view of Westmoor High
+School and football stadium in Daly City" (CC0). Lisensi CC BY-SA
+berlaku untuk foto tersebut; crop/resize/kompresi untuk PWA.

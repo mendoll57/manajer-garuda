@@ -1529,6 +1529,25 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.2.2 (Onboarding Compact)
+
+- Kartu mode Sandbox/Normal/Story jadi baris ringkas (judul + deskripsi
+  pendek maks 2 baris), semua langkah onboarding dipadatkan: identitas
+  avatar 72px + preset/options kecil + kewarganegaraan/umur sejajar +
+  lisensi satu baris, negara/klub tile 3 kolom, liga baris ringkas,
+  ringkasan padat, impor save dilipat. Target satu langkah muat satu
+  layar mobile 360x740. Entry v51, SW v3-48, cache-bust 20261230-51,
+  test baru `tests/v322.js`. Avatar pelatih kini aset
+  Open Peeps (Pablo Stanley, CC0) via DiceBear (MIT) vendored lokal
+  `js/avatar-openpeeps.js`, preset/customise dipetakan ke komponennya. Halaman Karier
+  dipecah: Saham (chart harga, ticker, logo klub), Toko Aset, dan
+  Keuangan Pribadi ringkas halaman sendiri. Button Perpanjang Kontrak
+  pelatih dihapus — perpanjangan tawaran dewan setelah penilaian cocok. Blueprint redesign disetujui diterapkan fondasinya:
+  token dark charcoal/pitch green, spacing 4-32, mobile bottom nav
+  4 item (Beranda/Skuat/Taktik/Lainnya), desktop sidebar permanen
+  232px. Foto aset realistis Wikimedia Commons terkompres + tanda
+  tangan kursif beranimasi goresan di cutscene kontrak.
+
 ## Manajer Garuda V3.2.1 (Hotfix Update PWA + Kontrak Akademi)
 
 - **Hotfix service worker anti-nyangkut**: returning user tidak lagi
@@ -1898,6 +1917,7 @@ pekerjaan bertahap:
 | V3.1 | Keuangan pribadi + aset manajer (motor/mobil/sawah/kost/ruko/akademi/saham klub/klub sendiri) + logo sponsor vektor prosedural 313 brand | selesai |
 | V3.2 | Atribut berwarna + latihan +/-, kontrak 1-5 musim nego, regulasi skuad/asing 37 liga, chart nilai/rating/gaji, list pemain ringkas + tidak dijual, reset XI berbasis kebutuhan, Musim Selesai redesign, hadiah partisipasi/babak/peringkat/penghargaan | selesai |
 | V3.2.1 | Hotfix update PWA anti-nyangkut (precache reload per aset, shell network-first seversi, update otomatis reload sekali) + kontrak akademi 1-5 musim nego seperti senior | selesai |
+| V3.2.2 | Onboarding compact semua langkah, kartu mode ringkas 2 baris, muat satu layar mobile | selesai |
 | V3.3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
