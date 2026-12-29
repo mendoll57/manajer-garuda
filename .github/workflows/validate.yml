@@ -97,5 +97,7 @@ jobs:
         run: node tests/v293.js
       - name: Run V2.9.3.1 tests (hotfix data MLS sampai production, Messi save lama)
         run: node tests/v2931.js
+      - name: Tes kompetisi kontinental V2.9.4
+        run: node tests/v294.js
       - name: Check patch whitespace
         run: git diff --check
