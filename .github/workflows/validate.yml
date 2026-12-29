@@ -107,5 +107,7 @@ jobs:
         run: node tests/v297.js
       - name: Tes jelajah kompetisi semua negara + bracket V2.9.8
         run: node tests/v298.js
+      - name: Tes tutorial, pencarian global, autosave, sim cepat V2.9.9
+        run: node tests/v299.js
       - name: Check patch whitespace
         run: git diff --check
