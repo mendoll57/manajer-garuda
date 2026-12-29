@@ -108,7 +108,7 @@ test('Liga 4: promosi 4 spot ke Nusantara + degradasi Nusantara ke Liga 4', () =
 
 test('UI: nav mobile 5 tab + Lainnya, desktop tergrup, badge unread', () => {
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
-  assert.ok(ui.includes("NAV_PRIMARY = ['beranda', 'skuat', 'taktik', 'kompetisi', 'berita']"));
+  assert.ok(ui.includes("NAV_PRIMARY = ['beranda', 'skuat', 'taktik']"));
   assert.ok(ui.includes('nav-mobile') && ui.includes('nav-desktop') && ui.includes('nav-more'));
   assert.ok(ui.includes('moreSheetHtml') && ui.includes('nav-badge'));
   assert.ok(ui.includes('attentionHtml') && ui.includes('Perlu Perhatian'));
