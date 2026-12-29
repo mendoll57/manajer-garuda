@@ -201,7 +201,7 @@ test('save ringkas: worldComp di bawah 250KB', () => {
   console.log('  ukuran worldComp semusim:', kb + 'KB');
 });
 
-test('guard UI jelajah + bracket + versi v39', () => {
+test('guard UI jelajah + bracket + versi v40', () => {
   const ui = read('js/ui.js');
   ['Jelajah Negara (Klasemen, Cup, Super Cup)', 'jelajah-country',
    'jelajah-comp', 'bracket-tab', 'Belum diundi', 'simulasi latar',
@@ -210,10 +210,10 @@ test('guard UI jelajah + bracket + versi v39', () => {
   assert.ok(!ui.includes('Klasemen penuh liga ini tidak disimulasikan'),
     'teks lama liga lain tidak disimulasikan sudah hilang');
   const index = read('index.html');
-  assert.ok((index.match(/20261229-39/g) || []).length >= 20,
+  assert.ok((index.match(/20261229-40/g) || []).length >= 20,
     'cache-bust 39 di semua aset');
-  assert.match(read('sw.js'), /manajer-garuda-v3-36/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-39'/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-37/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-40'/);
   assert.match(read('.github/workflows/validate.yml'), /tests\/v298\.js/);
 });
 

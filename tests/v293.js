@@ -216,7 +216,7 @@ test('label bintang & wonderkid: ambang jelas', () => {
   assert.match(ui, /wonder-badge/);
   assert.match(read('js/icons.js'), /sparkles:/);
   // saleBadges sentral dipakai skuad/marketplace/browse/transfer/detail.
-  assert.match(ui, /function saleBadges\(p\) \{\s*var out = tierBadges\(p\);/);
+  assert.match(ui, /function saleBadges\(p, opts\) \{\s*var out = tierBadges\(p\);/);
 });
 
 test('nama agen sesuai liga: Eropa bukan Indonesia, Indonesia fleksibel, save lama diperbaiki', () => {
@@ -288,10 +288,10 @@ test('migrasi save lama: nilai dihitung ulang sekali, saldo utuh, idempoten', ()
   assert.equal(mb3.value, valueAfter, 'idempoten');
 });
 
-test('versi V2.9.3: cache-bust 20261229-39, SW v3-31, workflow zip+test', () => {
-  assert.match(read('index.html'), /20261229-39/);
+test('versi V2.9.3: cache-bust 20261229-40, SW v3-31, workflow zip+test', () => {
+  assert.match(read('index.html'), /20261229-40/);
   assert.ok(!read('index.html').includes('20261229-31'));
-  assert.match(read('sw.js'), /manajer-garuda-v3-36/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-37/);
   assert.match(read('.github/workflows/validate.yml'), /v293-assets\.zip/);
   assert.match(read('.github/workflows/validate.yml'), /node tests\/v293\.js/);
   assert.match(read('.github/workflows/deploy.yml'), /v293-assets\.zip/);

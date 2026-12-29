@@ -82,12 +82,13 @@ test('pitch ringkas: chip kecil berkoordinat, dropdown di bawah pitch', () => {
     'landscape pitch lebih pendek lagi');
 });
 
-test('ikon Penghargaan & Karier ada dan berbeda', () => {
+test('ikon award & Karier ada; Penghargaan gabung Karier (V2.9.10)', () => {
   assert.ok(MG.icon('award', 20).includes('<svg'), 'ikon award ter-render');
   assert.ok(MG.icon('career', 20).includes('<svg'), 'ikon career ter-render');
   assert.notEqual(MG.icon('award', 20), MG.icon('career', 20), 'ikon berbeda');
   const ui = read('js/ui.js');
-  assert.match(ui, /\['penghargaan', 'award', 'Penghargaan'\]/);
+  assert.ok(!ui.includes("['penghargaan', 'award', 'Penghargaan']"), 'menu Penghargaan terpisah dihapus');
+  assert.match(ui, /penghargaan: viewKarier/);
   assert.match(ui, /\['karier', 'career', 'Karier'\]/);
   // Semua ikon NAV benar-benar ada (tidak ada tab tanpa ikon lagi).
   const navBlock = ui.slice(ui.indexOf('var NAV = ['), ui.indexOf('var NAV_PRIMARY'));
@@ -100,7 +101,7 @@ test('timnas tidak di awal: onboarding tanpa toggle, newCareer mengabaikan opsi'
   const ui = read('js/ui.js');
   assert.ok(!/toggle-draft-national/.test(ui), 'toggle onboarding dihapus');
   assert.ok(!/Juga latih Timnas Indonesia/.test(ui), 'label toggle dihapus');
-  assert.match(ui, /Tidak dipilih di awal karier/, 'syarat tawaran dijelaskan di onboarding');
+  assert.match(ui, /Undangan timnas datang selama karier/, 'syarat tawaran dijelaskan di onboarding');
   const s = career(2821, { nationalTeam: true });
   assert.equal(s.national.coach, false, 'tidak langsung melatih Garuda');
   assert.equal(s.national.offer, null, 'tidak ada tawaran di awal');
@@ -137,7 +138,7 @@ test('tawaran timnas hanya tengah karier berbasis rating', () => {
 
 test('badge Dijual muncul di skuad/modal/bench dan hilang saat batal', () => {
   const ui = read('js/ui.js'), css = read('css/style.css');
-  assert.match(ui, /function saleBadges\(p\)/, 'helper badge ada');
+  assert.match(ui, /function saleBadges\(p, opts\)/, 'helper badge ada');
   assert.match(ui, /Dijual<\/span>/, 'badge Dijual');
   assert.match(ui, /Minta Dijual/, 'badge minta dijual');
   assert.match(ui, /esc\(p\.name\) \+ '<\/b>' \+ saleBadges\(p\)/, 'badge di tabel skuad');
@@ -160,8 +161,8 @@ test('spacing Berita & global konsisten, anti-zoom utuh, guard file', () => {
   assert.match(css, /\.listrow\{padding:var\(--pad-row\) 0/, 'baris daftar standar');
   assert.match(css, /input,select,textarea\{font-size:16px\}/, 'form tetap 16px anti-zoom');
   assert.match(read('index.html'), /maximum-scale=1/, 'viewport terkunci');
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-39/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-36/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-40/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-37/);
   assert.match(read('.github/workflows/validate.yml'), /node tests\/v282\.js/);
 });
 

@@ -124,6 +124,12 @@ test('dana tidak cukup: rekrut ditolak, saldo dan staff utuh', () => {
 
 test('fokus tugas mengubah efek nyata sesuai label kartu', () => {
   const s = career();
+  // V2.9.10: fokus 'seimbang' berefek nol dihapus; baseline = fokus
+  // berefek lain, trade-off dibuktikan dua arah.
+  MG.setStaffFocus(s, 'commercial', 'merch');
+  MG.setStaffFocus(s, 'headcoach', 'hasil');
+  MG.setStaffFocus(s, 'scout', 'potensi');
+  MG.setStaffFocus(s, 'ops', 'perjalanan');
   const base = MG.staffEffects(s);
   assert.equal(MG.setStaffFocus(s, 'commercial', 'sponsor').ok, true);
   let fx = MG.staffEffects(s);
@@ -132,7 +138,7 @@ test('fokus tugas mengubah efek nyata sesuai label kartu', () => {
   MG.setStaffFocus(s, 'headcoach', 'pengembangan');
   fx = MG.staffEffects(s);
   assert.ok(fx.devMult > base.devMult, 'fokus pengembangan menaikkan dev');
-  assert.equal(fx.coach, base.coach - 2);
+  assert.equal(fx.coach, base.coach - 4);
   MG.setStaffFocus(s, 'scout', 'akurat');
   assert.ok(MG.staffEffects(s).scoutError <= base.scoutError);
   MG.setStaffFocus(s, 'ops', 'hemat');
@@ -140,7 +146,7 @@ test('fokus tugas mengubah efek nyata sesuai label kartu', () => {
   assert.equal(MG.setStaffFocus(s, 'ops', 'ngawur').ok, false);
   assert.equal(MG.staffFocusOf(s, 'ops'), 'hemat');
   // Semua peran punya opsi fokus + ikon kartu di UI.
-  MG.STAFF_ROLES.forEach((r) => assert.ok(MG.STAFF_FOCUS[r.key].length >= 3, r.key));
+  MG.STAFF_ROLES.forEach((r) => assert.ok(MG.STAFF_FOCUS[r.key].length >= 2 && !MG.STAFF_FOCUS[r.key].some((o) => o.key === 'seimbang'), r.key));
   const ui = read('js/ui.js');
   assert.match(ui, /STAFF_ROLE_ICON/);
   assert.match(ui, /Efek saat ini/);
@@ -158,7 +164,7 @@ test('marketplace berputar per fase musim, idempoten dalam fase sama', () => {
   assert.equal(MG.ensureStaffMarket(s), false);
 });
 
-test('save lama: staff utuh, marketplace terisi, fokus default seimbang', () => {
+test('save lama: staff utuh, marketplace terisi, fokus default berefek', () => {
   const s = career();
   const staffIds = Object.values(s.staff).map((st) => st.id).join(',');
   const raw = JSON.parse(JSON.stringify(s));
@@ -169,8 +175,8 @@ test('save lama: staff utuh, marketplace terisi, fokus default seimbang', () => 
   assert.ok(migrated, 'migrasi berhasil');
   assert.equal(Object.values(migrated.staff).map((st) => st.id).join(','), staffIds,
     'staff existing tidak berubah');
-  assert.deepEqual(migrated.staffFocus, {});
-  assert.equal(MG.staffFocusOf(migrated, 'scout'), 'seimbang');
+  assert.equal(MG.staffFocusOf(migrated, 'scout'),
+    MG.STAFF_FOCUS.scout[0].key);
   MG.ensureStaffMarket(migrated);
   assert.ok(migrated.staffMarket.length >= MG.STAFF_ROLES.length * 3,
     'marketplace terisi saat pertama dibuka');
@@ -192,10 +198,10 @@ test('sim representatif: musim Persija selesai, ekonomi tidak meledak oleh staff
 });
 
 test('guard: cache-bust 28, SW v3-25, anti-zoom & form 16px utuh', () => {
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-39/);
-  assert.match(read('index.html'), /css\/style\.css\?v=20261229-39/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-40/);
+  assert.match(read('index.html'), /css\/style\.css\?v=20261229-40/);
   assert.match(read('index.html'), /maximum-scale=1/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-36/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-37/);
   const css = read('css/style.css');
   assert.match(css, /\.staff-grid/);
   assert.match(css, /touch-action:manipulation/);

@@ -292,8 +292,8 @@ test('guard file V2.6.2: cache-bust 23, SW v3-20, UI Piala Dunia & split, font',
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   const national = fs.readFileSync(path.join(root, 'js/national.js'), 'utf8');
   const validate = fs.readFileSync(path.join(root, '.github/workflows/validate.yml'), 'utf8');
-  assert.match(index, /js\/national\.js\?v=20261229-39/, 'cache-bust 23');
-  assert.match(sw, /manajer-garuda-v3-36/, 'SW v3-20');
+  assert.match(index, /js\/national\.js\?v=20261229-40/, 'cache-bust 23');
+  assert.match(sw, /manajer-garuda-v3-37/, 'SW v3-20');
   assert.match(ui, /function worldCupHtml/, 'UI Piala Dunia ada');
   assert.match(ui, /function splitSeasonHtml/, 'UI Apertura/Clausura ada');
   assert.match(national, /WORLD_CUP_SLOTS/, 'jatah konfederasi terdokumentasi di kode');
