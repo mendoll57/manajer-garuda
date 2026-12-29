@@ -1143,6 +1143,62 @@ auto zoom".
   baru `tests/v2931.js` (simulasi build situs production dari
   workflow deploy + save lama cari Messi/Ronaldo + browse AS 30 klub).
 
+## Manajer Garuda V2.9.4 (Kompetisi kontinental penuh + koefisien + audit promosi/degradasi)
+
+- **Semua kompetisi kontinental katalog kini benar-benar dimainkan**,
+  bukan dunia latar: Liga Champions (UCL) 24 klub 6 grup, Liga Europa
+  (UEL) 16 klub 4 grup, Liga Konferensi (UECL) 8 klub 2 grup,
+  ACL Elite 16, ACL Two 16, ASEAN Club Championship (ACC) 12
+  (8 slot koefisien + 4 undangan AFF berlabel adaptasi), Copa
+  Libertadores 32, Copa Sudamericana 32 (peringkat 3 Libertadores
+  turun ke playoff Sudamericana), Concacaf Champions Cup 16
+  (adaptasi katalog: hanya MLS), dan Piala Dunia Antarklub (CWC)
+  8 juara kontinental musim sebelumnya, knockout satu leg tempat
+  netral di awal musim. Grup kandang-tandang, knockout dua leg,
+  final netral, 14 ronde tengah pekan masuk kalender klub user;
+  laga user dimainkan live/sim seperti liga, laga lain hasil latar
+  dengan statistik pencetak gol/assist/kartu/clean sheet. Hadiah
+  partisipasi/menang/naik babak/juara per tier kompetisi.
+- **Kualifikasi dari posisi klasemen musim sebelumnya** (+ juara
+  bertahan, juara tier bawah naik tier, juara piala domestik negara
+  user ke tier terendah wilayahnya): finis zona UCL berarti musim
+  depan benar-benar ada jadwal UCL. Save lama di tengah musim
+  di-seed musim berjalan dari klasemen/standing saat ini, sisa ronde
+  disisipkan ke jadwal, diumumkan berita, turnamen
+  Libertadores/Sudamericana lama dipertahankan.
+- **Halaman Kompetisi satu dropdown** untuk memilih Kompetisi Saya,
+  tiap kompetisi kontinental, Koefisien & Slot, Piala Dunia, atau
+  Liga Negara Lain. Tiap kompetisi halaman sendiri: klasemen grup,
+  bracket knockout, jadwal/hasil, top skor, top assist, kartu
+  kuning, clean sheet kiper.
+- **Koefisien liga/negara dinamis** pola UEFA/AFC (adaptasi game,
+  bukan tabel resmi): poin menang 2/imbang 1 berbobot tier + bonus
+  babak, dirata-rata per peserta, digulirkan ke koefisien negara.
+  Peringkat koefisien menentukan template slot musim berikutnya —
+  makin bagus slot bertambah/naik tier, makin jelek berkurang,
+  total peserta tiap kompetisi tetap. Slot awal: Inggris/Spanyol/
+  Italia/Jerman UCL 4/UEL 2/UECL 1, Prancis 3/2/1, Belanda/Portugal
+  2/2/1, Belgia 1/2/1; Arab Saudi ACL Elite 4/Two 1, Jepang/Korea
+  3/2, Australia 2/1, Thailand/Indonesia/Malaysia/Vietnam
+  Elite 1/Two 2/ACC 1, Singapura/Filipina Two 1/ACC 2;
+  Brasil/Argentina Libertadores 8/Sudamericana 7, Kolombia 6/6,
+  Uruguay/Chile 5/6; AS Concacaf 16. Zona warna klasemen mengikuti
+  slot koefisien aktual; perubahan diumumkan berita akhir musim.
+- **Audit promosi/degradasi semua piramida katalog**: Indonesia
+  semua batas bertukar tiap musim (Liga 1↔2: 3, 2↔3: 3, 3↔4: 4
+  juara grup Liga 4 — sebelumnya hanya batas tier user), Eropa
+  8 negara tier 1↔2: 3, Brasil 4, Argentina 2; tim B/Jong/reserve
+  tidak promosi ke divisi induk; negara satu liga di katalog
+  dilabeli tanpa promosi/degradasi (divisi bawahnya belum ada di
+  katalog, tidak dikarang). Ukuran pool terbukti invariant dan
+  tanpa klub dobel/hilang di simulasi multi-musim.
+- Adaptasi jujur: format bukan format resmi (jumlah peserta dari
+  negara katalog), nama pencetak gol latar bisa generated bila data
+  skuad asli klub itu belum termuat, juara piala negara lain tidak
+  disimulasikan, klasemen penuh liga negara lain tetap kartu katalog.
+- Cache-bust `20261229-34`, cache SW `manajer-garuda-v3-31`, test
+  baru `tests/v294.js`.
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -1208,7 +1264,7 @@ pekerjaan bertahap:
 | V2.9.2 | Perbaikan bug: heatmap peta panas visual tanpa angka kotak, pencetak gol realistis per posisi (FW>>MF>>DF>GK~0), taktik tanpa drag-and-drop dengan dropdown pemain sesuai posisi + posisi slot formasi bisa diubah kecuali GK | selesai |
 | V2.9.3 | Database dunia (MLS/Messi, pencarian Ronaldo/Messi seluruh katalog) + fix negosiasi bertumpuk + harga bintang realistis + label bintang/wonderkid + nama agen sesuai liga | selesai |
 | V2.9.3.1 | Hotfix Messi save lama: deploy menyalin data/ ke production (us-mls.js 404), loader data retry + cache-bust, label skuad parsial jujur | selesai |
-| V2.9.4 | Kompetisi kontinental penuh dimainkan (UCL/UEL/UECL/ACL/ASEAN/CWC: jadwal, grup/bracket, klasemen, top skor/assist, halaman sendiri + dropdown kompetisi lain) + audit promosi-degradasi semua wilayah + koefisien liga dinamis memengaruhi slot | berikutnya |
+| V2.9.4 | Kompetisi kontinental penuh dimainkan (UCL/UEL/UECL/ACL Elite/Two/ACC/Libertadores/Sudamericana/Concacaf/CWC: jadwal, grup/bracket, klasemen, top skor/assist/kartu/clean sheet, halaman sendiri + dropdown kompetisi lain) + audit promosi-degradasi semua wilayah + koefisien liga dinamis memengaruhi slot | selesai |
 | V2.9.5 | Sistem dinamis: nilai pasar & gaji dari menit bermain/statistik, target dewan dinamis mengikuti kondisi klub, skema Tim A/B/C per kompetisi (moral/stamina/menit), kondisi pemain & substitusi dinamis | berikutnya |
 | V2.9.6 | Nama staff sesuai negara klub (rekrut lintas negara tetap bisa) + undangan melatih timnas banyak negara sesuai rating manajer & peringkat FIFA | berikutnya |
 | V2.9.7 | Sponsor redesign: slot komersial berkartu berbatas jelas + sponsor lebih banyak | berikutnya |
