@@ -232,10 +232,10 @@ test('UI taktik: klik card + swipe, dropdown bawah dihapus, header aman', () => 
 });
 
 test('guard versi v36 / SW v3-33 / data version', () => {
-  assert.ok(read('index.html').includes('?v=20261229-38'));
+  assert.ok(read('index.html').includes('?v=20261229-39'));
   assert.ok(!read('index.html').includes('20261229-35'));
-  assert.ok(read('sw.js').includes("manajer-garuda-v3-35"));
-  assert.equal(MG.DATA_VERSION, '20261229-38');
+  assert.ok(read('sw.js').includes("manajer-garuda-v3-36"));
+  assert.equal(MG.DATA_VERSION, '20261229-39');
   assert.ok(read('.github/workflows/validate.yml').includes('tests/v296.js'));
 });
 

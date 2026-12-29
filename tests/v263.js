@@ -94,10 +94,10 @@ test('tipografi padat ala game manajer, ringan tanpa aset baru', () => {
 });
 
 test('guard file V2.6.3: cache-bust 23, SW v3-20, README, workflow', () => {
-  assert.match(index, /css\/style\.css\?v=20261229-38/, 'CSS cache-bust 23');
-  assert.match(index, /js\/ui\.js\?v=20261229-38/, 'ui.js cache-bust 23');
+  assert.match(index, /css\/style\.css\?v=20261229-39/, 'CSS cache-bust 23');
+  assert.match(index, /js\/ui\.js\?v=20261229-39/, 'ui.js cache-bust 23');
   assert.ok(!/20261228-21/.test(index), 'tidak ada cache-bust lama');
-  assert.match(sw, /manajer-garuda-v3-35/, 'SW v3-20');
+  assert.match(sw, /manajer-garuda-v3-36/, 'SW v3-20');
   const readme = read('README.md');
   assert.match(readme, /V2\.6\.3 \(Redesign Total Hybrid/, 'README seksi V2.6.3');
   assert.match(readme, /teks ga harus 16px/, 'README mencatat aturan baru user');

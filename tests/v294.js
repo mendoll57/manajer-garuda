@@ -240,9 +240,9 @@ test('guard UI/file V2.9.4: dropdown, koefisien, statistik, versi v34', () => {
   assert.ok(!ui.includes('dunia latar (klub Anda tidak lolos)'),
     'label latar lama hilang');
   assert.ok(css.includes('.comp-stats') && css.includes('.comp-select'), 'css kompetisi');
-  assert.match(read('index.html'), /js\/continental\.js\?v=20261229-38/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-35/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-38'/);
+  assert.match(read('index.html'), /js\/continental\.js\?v=20261229-39/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-36/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-39'/);
   assert.match(read('.github/workflows/validate.yml'), /node tests\/v294\.js/);
   assert.match(read('README.md'), /V2\.9\.4/);
 });

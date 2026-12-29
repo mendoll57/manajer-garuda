@@ -156,8 +156,8 @@ test('karier Liga 4 klub skuad baru: pemain asli terinstansiasi', () => {
 });
 
 test('guard file V2.7: cache-bust 23, SW v3-20, zip & workflow', () => {
-  assert.match(read('index.html'), /js\/generate\.js\?v=20261229-38/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-35/);
+  assert.match(read('index.html'), /js\/generate\.js\?v=20261229-39/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-36/);
   assert.ok(fs.existsSync(path.join(root, 'v27-assets.zip')), 'v27-assets.zip ada');
   assert.match(read('.github/workflows/validate.yml'), /v27-assets\.zip/);
   assert.match(read('.github/workflows/validate.yml'), /node tests\/v27\.js/);
