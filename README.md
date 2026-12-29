@@ -1355,6 +1355,33 @@ auto zoom".
   ini, berita sekali, idempoten. Cache-bust `20261229-38`, cache SW
   `manajer-garuda-v3-35`, test baru `tests/v298.js`.
 
+## Manajer Garuda V2.9.9 (Tutorial, pencarian global, autosave, sim cepat)
+
+- **Tutorial awal 1 menit** untuk karier baru: 5 langkah singkat
+  (mode/pilih klub, lineup klik/swipe, main pekan, transfer/scouting,
+  kesehatan klub), bisa dilewati, tiap langkah punya button menuju
+  halaman terkait, dan bisa dibuka lagi dari menu Lainnya atau kartu
+  Save & Bantuan di Beranda. Save lama tidak dipaksa melihatnya.
+- **Pencarian global satu kotak** di topbar: pemain, klub, negara,
+  dan kompetisi dalam hasil berkelompok. Pemain memakai pool aktif +
+  bebas transfer + katalog lazy-load yang sama dengan Marketplace,
+  jadi bintang dunia seperti Messi/Ronaldo ketemu dari karier mana
+  pun; klik pemain membuka detail (klub sendiri) atau negosiasi Bid,
+  klub/negara membuka Jelajahi Negara, kompetisi membuka halaman
+  Kompetisi/Jelajah Negara yang tepat.
+- **Indikator autosave jelas**: pill status di topbar dan Beranda
+  menampilkan Menyimpan… / Tersimpan + jam simpan terakhir / Gagal
+  menyimpan, tanpa toast spam (toast hanya sekali per kegagalan
+  beruntun, seperti sebelumnya).
+- **Sim cepat 1 pekan / 4 pekan** di Beranda memakai mesin matchday
+  yang sama dengan Main Laga, lalu menampilkan ringkasan hasil laga,
+  berita penting, cedera baru, dan perubahan saldo. Sim berhenti
+  sebelum pekan berikutnya bila muncul keputusan penting: negosiasi/
+  tawaran transfer, undangan timnas, tawaran kerja, kontrak pemain
+  inti kritis, musim selesai, atau karier berakhir — dengan button
+  menuju halaman penanganannya. Cache-bust `20261229-39`, cache SW
+  `manajer-garuda-v3-36`, test baru `tests/v299.js`.
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -1425,7 +1452,7 @@ pekerjaan bertahap:
 | V2.9.6 | Nama staff sesuai negara klub + marketplace campuran berbendera, undangan melatih timnas banyak negara sesuai rating & peringkat FIFA (pool katalog berlabel), taktik klik/swipe card pitch + panel slot (dropdown bawah dihapus) | selesai |
 | V2.9.7 | Sponsor redesign: slot komersial berkartu berbatas jelas + button Perpanjang/Nego/Ganti/Lihat Penawaran, katalog 313 brand parodi 17 industri, penawaran masuk berkala mengikuti reputasi, review prestasi naik/turun/batal | selesai |
 | V2.9.8 | Jelajah kompetisi semua negara (klasemen liga/cup/piala liga/super cup simulasi latar bergerak) + bracket knockout per babak semua kompetisi termasuk slot belum diundi | selesai |
-| V2.9.9 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | berikutnya |
+| V2.9.9 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | selesai |
 | V2.9.10 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran di skuad, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan | berikutnya |
 | V2.9.11 | Bahasa Inggris opsional | berikutnya |
 | V3.0 | Identitas pelatih: avatar bisa dipilih & di-customise, kewarganegaraan, tier lisensi pelatih, Story Mode mulai di negara pilihan, drama story diperbanyak, cutscene penyambutan dewan/suporter sesuai rating/lisensi/pamor, cutscene tanda tangan kontrak, kartu pelatih share sosmed seperti KTP + lisensi + riwayat achievement | berikutnya |
