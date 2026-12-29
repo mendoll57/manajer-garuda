@@ -46,7 +46,7 @@ test('kualifikasi: jatah per negara 32 + 32, zona posisi akurat', () => {
   assert.equal(MG.continentalZone('BR', 16), null);
   assert.equal(MG.continentalZone('UY', 5), 'lib');
   assert.equal(MG.continentalZone('UY', 11), 'suda');
-  assert.equal(MG.continentalZone('ID', 1), null, 'Indonesia bukan CONMEBOL');
+  assert.equal(MG.continentalZone('ID', 1), 'acl-elite', 'Indonesia zona ACL Elite V2.9.4');
   // Semua peserta dari tier-1 negaranya.
   qual.lib.concat(qual.suda).forEach((id) => {
     const club = MG.clubData(id);
@@ -71,28 +71,28 @@ test('undian grup: 8 grup isi 4, sesama negara dihindari', () => {
     assert.equal(seen.size, 32);
     assert.ok(conflicts <= 2, key + ' konflik sesama negara minimal: ' + conflicts);
   }
-  assert.equal(s.continental.userComp, 'lib', 'Flamengo (terkuat Brasil) lolos Libertadores');
-  assert.equal(s.fixtures.filter((f) => f.type === 'kontinental').length, 14,
-    '14 ronde kontinental tengah pekan tersisip di kalender');
-  assert.ok(s.news.some((n) => /Undian Copa Libertadores/.test(n.title)), 'berita undian');
-  assert.ok(s.financeLog.some((f) => /partisipasi fase grup/.test(f.label)), 'hadiah partisipasi dibayar');
+  assert.ok(s.continental.userComps.includes('lib'), 'Flamengo (terkuat Brasil) lolos Libertadores');
+  assert.ok(s.fixtures.filter((f) => f.type === 'kontinental').length >= 14,
+    '14 ronde kontinental + CWC tengah pekan tersisip di kalender');
+  assert.ok(s.news.some((n) => /Copa Libertadores: .* di Grup/.test(n.title)), 'berita undian');
+  assert.ok(s.financeLog.some((f) => /Hadiah partisipasi/.test(f.label)), 'hadiah partisipasi dibayar');
 });
 
 test('klub Sudamericana: lolos tier kedua, kalender kontinental ada', () => {
   const sudaClub = MG.strengthRankedSA('BR')[8]; // peringkat 9 Brasil
   const s = career(sudaClub, 2602);
-  assert.equal(s.continental.userComp, 'suda', sudaClub + ' di Sudamericana');
-  assert.equal(s.fixtures.filter((f) => f.type === 'kontinental').length, 14);
+  assert.ok(s.continental.userComps.includes('suda'), sudaClub + ' di Sudamericana');
+  assert.ok(s.fixtures.filter((f) => f.type === 'kontinental').length >= 14);
   const group = s.continental.suda.groups.find((g) => g.clubs.includes(sudaClub));
   assert.ok(group, 'klub user ada di grup Sudamericana');
 });
 
-test('dunia latar: klub Indonesia tanpa laga kontinental, juara tetap ada', () => {
+test('klub Indonesia kini main kontinental Asia; Lib/Suda latar tetap juara', () => {
   const s = career('persija', 2603);
-  assert.equal(s.continental.background, true);
-  assert.equal(s.continental.userComp, null);
-  assert.equal(s.fixtures.filter((f) => f.type === 'kontinental').length, 0,
-    'kalender Indonesia tidak dibebani');
+  // V2.9.4: Persija (peringkat kekuatan 2 Indonesia) lolos ACL Two.
+  assert.ok(s.continental.userComps.includes('acl-two'), 'Persija di ACL Two');
+  assert.equal(s.fixtures.filter((f) => f.type === 'kontinental').length, 14,
+    'jadwal kontinental tengah pekan ada');
   assert.ok(!s.clubs['br-flamengo'], 'peserta latar tidak diinstansiasi (save ramping)');
   MG.finishContinentalBackground(s, MG.rng(s));
   assert.ok(s.continental.lib.winner, 'juara Libertadores latar tercatat');
@@ -121,21 +121,23 @@ test('juara bertahan dapat jatah Libertadores musim depan', () => {
   assert.ok(next.lib.includes(weakCL), 'juara Sudamericana naik ke Libertadores');
 });
 
-test('migrasi save lama: pending musim ini, jalan musim depan', () => {
+test('migrasi save lama: kontinental di-seed musim berjalan (V2.9.4)', () => {
   const s = career('br-flamengo', 2605);
   const snapshot = JSON.parse(JSON.stringify(s));
   delete snapshot.continental;
   delete snapshot.continentalNext;
+  delete snapshot.continentalCoef;
   const migrated = MG.migrateSaveData(snapshot);
-  assert.ok(migrated.continental.pending, 'musim berjalan tidak disisipi di tengah jalan');
-  assert.ok(migrated.news.some((n) => /Libertadores & Sudamericana kini playable/.test(n.title)),
+  assert.equal(migrated.continental.pending, false, 'turnamen musim berjalan di-seed');
+  assert.ok(migrated.continental.comps.ucl, 'semua kompetisi ada');
+  assert.ok(migrated.news.some((n) => /Kompetisi kontinental kini dimainkan/.test(n.title)),
     'berita penjelasan migrasi');
   assert.equal(migrated.clubs['br-flamengo'].squad.length,
     s.clubs['br-flamengo'].squad.length, 'tidak ada pemain hilang');
+  assert.ok(migrated.continental.userComps.includes('lib'), 'Flamengo lolos Libertadores');
   MG.nextSeason(migrated);
   assert.equal(migrated.continental.pending, false, 'turnamen jalan musim berikutnya');
-  assert.equal(migrated.continental.userComp, 'lib');
-  assert.equal(migrated.fixtures.filter((f) => f.type === 'kontinental').length, 14);
+  assert.ok(migrated.fixtures.filter((f) => f.type === 'kontinental').length >= 14);
 });
 
 test('semusim Brasil + kontinental: grup, knockout dua leg, juara, hadiah, ekonomi', () => {
@@ -176,8 +178,8 @@ test('semusim Brasil + kontinental: grup, knockout dua leg, juara, hadiah, ekono
   // Musim berikutnya kualifikasi dari posisi liga, bukan kekuatan.
   MG.nextSeason(s);
   assert.match(s.continental.source, /posisi liga/);
-  assert.equal(s.fixtures.filter((f) => f.type === 'kontinental').length,
-    s.continental.userComp ? 14 : 0);
+  assert.ok(s.fixtures.filter((f) => f.type === 'kontinental').length >=
+    (s.continental.userComps.length ? 14 : 0));
 });
 
 test('hadiah Libertadores jauh lebih besar dari Sudamericana', () => {
@@ -196,15 +198,15 @@ test('guard file V2.6.0: script, cache-bust 23, SW v3-20, UI kontinental', () =>
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8');
-  assert.match(index, /js\/continental\.js\?v=20261229-33/, 'continental.js dimuat cache-bust 23');
+  assert.match(index, /js\/continental\.js\?v=20261229-34/, 'continental.js dimuat cache-bust 23');
   assert.ok(!/20261228-19/.test(index), 'tidak ada cache-bust lama');
-  assert.match(sw, /manajer-garuda-v3-30/, 'SW v3-20');
+  assert.match(sw, /manajer-garuda-v3-31/, 'SW v3-20');
   assert.match(sw, /js\/continental\.js/, 'continental.js di precache SW');
   // V2.8.1: kartu kontinental dirender per tab (user di Kompetisi
   // Saya, non-user di Kompetisi Lain) lewat loop ['lib','suda'].
-  assert.match(ui, /\['lib', 'suda'\]/, 'kartu Libertadores+Sudamericana di Kompetisi');
-  assert.match(ui, /continentalCompHtml\(k\)/, 'render kartu kontinental per kunci');
-  assert.match(ui, /continentalCompHtml\(cont\.userComp\)/, 'kartu kontinental user di tab utama');
+  assert.match(ui, /CONTINENTAL_KEYS/, 'dropdown semua kompetisi kontinental');
+  assert.match(ui, /continentalCompHtml\(kompetisiView\.slice\(5\)\)/, 'halaman per kompetisi');
+  assert.match(ui, /cont\.userComps\.forEach/, 'kompetisi user di halaman utama');
   // V2.8.1: label zona kini dari MG.standingsZones (state.js) +
   // legenda marker di ui.js.
   const stateJs = fs.readFileSync(path.join(root, 'js/state.js'), 'utf8');

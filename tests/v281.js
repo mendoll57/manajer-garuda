@@ -33,14 +33,14 @@ test('GF/GA/GD: computeTable benar dari hasil laga', () => {
   assert.deepEqual(a.form, ['M', 'M']);
 });
 
-test('zona Inggris: UCL 1-4, UEL 5-6, UECL 7, degradasi 3 terbawah (latar berlabel)', () => {
+test('zona Inggris: UCL 1-4, UEL 5-6, UECL 7, degradasi 3 terbawah (dimainkan V2.9.4)', () => {
   const z = MG.standingsZones('EN', 1, 20);
   assert.deepEqual(keys(z).slice(0, 7),
     ['ucl', 'ucl', 'ucl', 'ucl', 'uel', 'uel', 'uecl']);
   assert.deepEqual(keys(z).slice(17), ['degradasi', 'degradasi', 'degradasi']);
   assert.equal(z.zones[10], null, 'tengah tabel tanpa marker');
   const labels = z.legend.map((l) => l.label).join(' ');
-  assert.match(labels, /Liga Champions \(UCL\) — dunia latar/);
+  assert.match(labels, /Liga Champions \(UCL\) \(dimainkan\)/);
   assert.match(labels, /Liga Europa \(UEL\)/);
   assert.match(labels, /Liga Konferensi \(UECL\)/);
   assert.ok(z.legend.every((l) => l.color && l.range), 'legenda warna+range');
@@ -52,10 +52,11 @@ test('zona Inggris: UCL 1-4, UEL 5-6, UECL 7, degradasi 3 terbawah (latar berlab
     ['promosi', 'promosi', 'promosi']);
 });
 
-test('zona Indonesia: ASEAN 4 besar dimainkan, promosi/degradasi piramida', () => {
+test('zona Indonesia: ACL Elite/Two + ACC 4 besar dimainkan, promosi/degradasi', () => {
   const z1 = MG.standingsZones('ID', 1, 18);
-  assert.deepEqual(keys(z1).slice(0, 4), ['asean', 'asean', 'asean', 'asean']);
-  assert.match(z1.legend[0].label, /ASEAN Cup \(dimainkan\)/);
+  // V2.9.4: slot koefisien awal ID = ACL Elite 1, ACL Two 2, ACC 1.
+  assert.deepEqual(keys(z1).slice(0, 4), ['acl-elite', 'acl-two', 'acl-two', 'acc']);
+  assert.match(z1.legend[0].label, /ACL Elite \(dimainkan\)/);
   assert.deepEqual(keys(z1).slice(15), ['degradasi', 'degradasi', 'degradasi']);
   assert.deepEqual(keys(MG.standingsZones('ID', 2, 20)).slice(0, 3),
     ['promosi', 'promosi', 'promosi']);
@@ -78,13 +79,14 @@ test('zona Brasil/Argentina: Libertadores/Sudamericana sesuai jatah turnamen', (
     /Copa Libertadores \(dimainkan\)/);
 });
 
-test('zona Asia/ASEAN lain: ACL Elite/Two + ASEAN Club Championship latar', () => {
-  assert.deepEqual(keys(MG.standingsZones('JP', 1, 20)).slice(0, 3),
-    ['acl-elite', 'acl-elite', 'acl-two']);
-  assert.deepEqual(keys(MG.standingsZones('MY', 1, 14)).slice(0, 3),
-    ['asean-acc', 'asean-acc', 'acl-two']);
+test('zona Asia/ASEAN lain: ACL Elite/Two + ACC dimainkan (slot koefisien)', () => {
+  // JP peringkat koefisien 2 Asia: Elite 3, Two 2. MY: Elite 1, Two 2, ACC 1.
+  assert.deepEqual(keys(MG.standingsZones('JP', 1, 20)).slice(0, 5),
+    ['acl-elite', 'acl-elite', 'acl-elite', 'acl-two', 'acl-two']);
+  assert.deepEqual(keys(MG.standingsZones('MY', 1, 14)).slice(0, 4),
+    ['acl-elite', 'acl-two', 'acl-two', 'acc']);
   const jp = MG.standingsZones('JP', 1, 20);
-  assert.match(jp.legend[0].label, /ACL Elite — dunia latar/);
+  assert.match(jp.legend[0].label, /ACL Elite \(dimainkan\)/);
 });
 
 test('UI klasemen: kolom GF/GA/GD + marker rectangle + legenda', () => {
@@ -98,22 +100,19 @@ test('UI klasemen: kolom GF/GA/GD + marker rectangle + legenda', () => {
   assert.ok(!ui.includes('<th>SG</th>'), 'kolom SG lama hilang');
 });
 
-test('tab Kompetisi Lain: non-user pindah, utama hanya kompetisi user', () => {
+test('dropdown Kompetisi: satu tombol pilih kompetisi (V2.9.4)', () => {
   const ui = read('js/ui.js');
-  assert.ok(ui.includes("kompetisiTab = 'saya'"), 'state tab');
-  assert.ok(ui.includes('data-act="kompetisi-tab"'), 'tombol tab');
-  assert.ok(ui.includes("'Kompetisi Lain'"), 'label tab lain');
+  assert.ok(ui.includes("kompetisiView = 'saya'"), 'state dropdown kompetisi');
+  assert.ok(ui.includes('id="kompetisi-sel"'), 'dropdown kompetisi');
+  assert.ok(ui.includes('kompetisiDropdownHtml'), 'render dropdown');
+  assert.ok(ui.includes('continentalCompHtml'), 'halaman per kompetisi');
+  assert.ok(ui.includes('coefficientHtml'), 'halaman koefisien');
   assert.ok(ui.includes('compCardHtml'), 'kartu rectangle kompetisi');
-  assert.ok(ui.includes('comp-head'), 'header berwarna kartu');
   assert.ok(ui.includes('otherLeaguesHtml'), 'kartu liga negara lain');
-  assert.ok(ui.includes('backgroundContinentalHtml'), 'kartu UCL/ACL latar');
-  assert.ok(ui.includes("if (cont.userComp !== k)"), 'kontinental non-user ke Lain');
-  assert.ok(ui.includes('if (cont && cont.userComp)'), 'kontinental user di utama');
-  assert.ok(ui.includes('state.asean.qualified'), 'ASEAN sesuai kualifikasi');
-  assert.ok(ui.includes('wcMine'), 'Piala Dunia sesuai lolos/tidak');
+  assert.ok(!ui.includes('backgroundContinentalHtml'), 'kartu latar lama hilang');
   const css = read('css/style.css');
-  ['.comp-card', '.comp-head', '.comp-status', '.group-mini']
-    .forEach((s) => assert.ok(css.includes(s), 'css ' + s));
+  ['.comp-card', '.comp-head', '.comp-status', '.group-mini', '.comp-stats']
+    .forEach((x) => assert.ok(css.includes(x), 'css ' + x));
 });
 
 test('Jadwal berkartu: logo, label kompetisi, status, filter, penanda user', () => {
@@ -131,9 +130,9 @@ test('Jadwal berkartu: logo, label kompetisi, status, filter, penanda user', () 
 });
 
 test('guard file V2.8.1: cache-bust 25, SW v3-22, workflow', () => {
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-33/);
-  assert.match(read('index.html'), /css\/style\.css\?v=20261229-33/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-30/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-34/);
+  assert.match(read('index.html'), /css\/style\.css\?v=20261229-34/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-31/);
   assert.match(read('.github/workflows/validate.yml'), /node tests\/v281\.js/);
   // Anti-zoom + form 16px tidak dilonggarkan.
   assert.match(read('index.html'), /maximum-scale=1/);
