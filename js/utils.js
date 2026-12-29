@@ -31,17 +31,27 @@
   MG.round1 = function (v) { return Math.round(v * 10) / 10; };
 
   // Satu satuan uang: rupiah penuh di state, format konsisten Miliar/Juta.
+  // V2.9.12: format mengikuti bahasa aktif (desimal koma + Miliar untuk
+  // Indonesia; desimal titik + billion untuk English).
   MG.fmtRp = function (v) {
+    var en = MG.language === 'en';
     var neg = v < 0; v = Math.abs(v);
+    function dec(x) {
+      var s = x.toFixed(2);
+      return en ? s : s.replace('.', ',');
+    }
     var s;
-    if (v >= 1e12) s = 'Rp ' + (v / 1e12).toFixed(2).replace('.', ',') + ' Triliun';
-    else if (v >= 1e9) s = 'Rp ' + (v / 1e9).toFixed(2).replace('.', ',') + ' Miliar';
-    else if (v >= 1e6) s = 'Rp ' + Math.round(v / 1e6) + ' Juta';
-    else if (v >= 1e3) s = 'Rp ' + Math.round(v / 1e3) + ' Ribu';
+    if (v >= 1e12) s = 'Rp ' + dec(v / 1e12) + (en ? ' trillion' : ' Triliun');
+    else if (v >= 1e9) s = 'Rp ' + dec(v / 1e9) + (en ? ' billion' : ' Miliar');
+    else if (v >= 1e6) s = 'Rp ' + Math.round(v / 1e6) + (en ? ' million' : ' Juta');
+    else if (v >= 1e3) s = 'Rp ' + Math.round(v / 1e3) + (en ? ' thousand' : ' Ribu');
     else s = 'Rp ' + Math.round(v);
     return (neg ? '-' : '') + s;
   };
-  MG.fmtNum = function (v) { return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+  MG.fmtNum = function (v) {
+    var sep = MG.language === 'en' ? ',' : '.';
+    return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+  };
 
   // Elo: ekspektasi hasil + update K dengan faktor margin gol.
   MG.eloExpected = function (eloA, eloB, homeAdv) {

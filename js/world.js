@@ -734,6 +734,22 @@
         action: { screen: 'dewan', label: 'Buka Target Dewan' }
       });
     }
+    // V2.9.12: bahasa Inggris opsional. Save lama mewarisi bahasa
+    // global perangkat; pilihan kemudian tersimpan per save.
+    if (!data.language) data.language = MG.language === 'en' ? 'en' : 'id';
+    if (data.language !== 'en') data.language = 'id';
+    if (!data.uxV2912) {
+      data.uxV2912 = true;
+      if (MG.addNews) MG.addNews(data, {
+        cat: 'klub', kind: 'info', importance: 'penting',
+        title: 'Bahasa Inggris opsional (V2.9.12)',
+        body: 'Bahasa game kini bisa diganti Indonesia/English di ' +
+          'Pengaturan dan layar awal. Pilihan tersimpan per save dan ' +
+          'di perangkat. Nama klub, pemain, dan kompetisi resmi ' +
+          'tetap apa adanya; progres kariermu tidak berubah.',
+        action: { screen: 'pengaturan', label: 'Buka Pengaturan' }
+      });
+    }
     if (MG.crud && MG.crud.applyClubOverrides) MG.crud.applyClubOverrides(data);
     return data;
   };

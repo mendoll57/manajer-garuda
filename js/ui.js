@@ -11,7 +11,7 @@
     ? Number(localStorage.getItem('manajer-garuda-active-slot')) : 1; } catch (e) { activeSlot = 1; }
   var state = null;
   var screen = 'beranda';
-  var draft = { step: 1, manager: '', difficulty: 'normal', gameMode: 'normal', countryId: 'ID', leagueId: 'id-super', clubId: 'persija', clubQ: '', slot: activeSlot, seed: '' };
+  var draft = { step: 1, manager: '', difficulty: 'normal', gameMode: 'normal', countryId: 'ID', leagueId: 'id-super', clubId: 'persija', clubQ: '', slot: activeSlot, seed: '', language: MG.getLanguage ? MG.getLanguage() : 'id' };
   var editorColl = 'players';
   var editorId = null;
   var editorQ = '';
@@ -193,6 +193,21 @@
   }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // V2.9.12: bahasa aktif dari save (fallback global perangkat).
+  function lang() { return MG.getLanguage ? MG.getLanguage(state) : 'id'; }
+  function trHtml(html) { return MG.translateHtml ? MG.translateHtml(html) : html; }
+  function trText(text) { return MG.translateText ? MG.translateText(text) : text; }
+  function confirmT(msg) { return confirm(trText(msg)); }
+  function languageToggleHtml() {
+    var cur = state ? lang() : (draft.language || lang());
+    return '<div class="card language-card"><h2>' + ic('globe',20) + ' Bahasa</h2>' +
+      '<div class="flex" role="group" aria-label="Bahasa">' +
+      (MG.LANGUAGES || [{id:'id',label:'Bahasa Indonesia'},{id:'en',label:'English'}]).map(function (l) {
+        return '<button class="btn ' + (cur === l.id ? 'active-outline' : 'secondary') +
+          '" data-act="set-language" data-id="' + l.id + '" aria-pressed="' +
+          (cur === l.id) + '">' + esc(l.label) + '</button>';
+      }).join('') + '</div></div>';
+  }
   // V2.9.0: TIDAK ada form angka mentah. Semua nilai angka dipilih lewat
   // rectangle nilai terformat + button stepper persen / preset. Nilai
   // disimpan di input hidden (tidak pernah diketik user).
@@ -278,7 +293,7 @@
   }
   function toast(msg, err) {
     var t = document.createElement('div');
-    t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg;
+    t.className = 'toast' + (err ? ' err' : ''); t.textContent = trText(msg);
     document.body.appendChild(t);
     setTimeout(function () { t.remove(); }, 3400);
   }
@@ -329,7 +344,7 @@
     var el = document.getElementById('save-status');
     if (el) {
       var tmp = document.createElement('div');
-      tmp.innerHTML = saveStatusHtml(true, el.classList.contains('autosave-icon'));
+      tmp.innerHTML = trHtml(saveStatusHtml(true, el.classList.contains('autosave-icon')));
       el.replaceWith(tmp.firstChild);
     }
   }
@@ -418,17 +433,14 @@
       try {
         var data = migrateSave(JSON.parse(text));
         if (!data) { toast('File save tidak valid atau klub pengguna tidak ditemukan.', true); return; }
-        state = data; screen = 'beranda'; modal = null; save(); render();
+        state = data; if (MG.ensureLanguage) MG.ensureLanguage(state); screen = 'beranda'; modal = null; save(); render();
         toast('Save berhasil diimpor ke slot ' + activeSlot + ' dan dimigrasi ke versi ' + data.version + '.');
       } catch (e) { toast('Impor gagal: ' + e.message, true); }
     });
   }
   function fmtDate(iso) {
-    if (!iso) return '-';
-    var d = new Date(iso + 'T00:00:00');
-    var days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
-    var months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-    return days[d.getDay()] + ', ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+    if (MG.fmtDateLocale) return MG.fmtDateLocale(iso);
+    return iso || '-';
   }
   function ratingBadge(r) {
     var cls = r >= 78 ? 'green' : r >= 70 ? 'gold' : '';
@@ -462,7 +474,7 @@
     var slots = listSlots();
     var saved = slots.some(function (x) { return !x.empty && !x.sacked; });
     var html = '<div class="wrap"><div class="hero"><div class="logo">' + ic('shield',44) + ic('ball',44) + '</div>' +
-      '<h1>Manajer Garuda</h1><p class="muted">Simulasi manajer klub Indonesia, ASEAN, Asia, Eropa &amp; Amerika Selatan.<br>Pilih mode, negara, liga, lalu klub Anda.</p></div>';
+      '<h1>Manajer Garuda</h1><p class="muted">Simulasi manajer klub Indonesia, ASEAN, Asia, Eropa &amp; Amerika Selatan.<br>Pilih mode, negara, liga, lalu klub Anda.</p></div>' + languageToggleHtml();
     if (saved && draft.step === 1) {
       html += '<div class="card"><h2>Karier tersimpan (3 slot)</h2>' + slots.map(function (x) {
         if (x.empty) return '<p class="small muted">Slot ' + x.slot + ' — kosong</p>';
@@ -565,7 +577,7 @@
     html += '<p class="small muted" style="text-align:center">Gratis, tanpa akun, tersimpan otomatis di perangkat ini. Bisa dipasang sebagai PWA dan dimainkan offline.</p></div>';
     var restore = captureScroll('draft:' + draft.step);
     app.className = '';
-    app.innerHTML = html;
+    app.innerHTML = trHtml(html);
     restore();
   }
 
@@ -624,7 +636,7 @@
     }
     var restore = captureScroll('screen:' + screen);
     app.className = 'has-shell';
-    app.innerHTML = html;
+    app.innerHTML = trHtml(html);
     restore();
   }
   function moreSheetHtml() {
@@ -871,7 +883,7 @@
   }
   // ---------- Pengaturan (baru) ----------
   function viewPengaturan() {
-    var html = feedbackSettingsHtml();
+    var html = languageToggleHtml() + feedbackSettingsHtml();
     html += '<div class="card"><h2>' + ic('save',20) + ' Save</h2>' +
       '<p class="small muted mb">Autosave slot ' + activeSlot + ' setiap aksi. Seed dunia: ' +
       esc(state.seed) + '.</p>' +
@@ -4909,7 +4921,8 @@
       ? String(draft.seed).split('').reduce(function (h, ch) { return (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0; }, 2166136261)
       : undefined;
     state = MG.newCareer({ manager: String(draft.manager).trim(), difficulty: draft.difficulty,
-      gameMode: draft.gameMode, clubId: draft.clubId, seed: seedNum });
+      gameMode: draft.gameMode, clubId: draft.clubId, seed: seedNum, language: draft.language });
+    if (MG.ensureLanguage) MG.ensureLanguage(state);
     screen = 'beranda'; save();
     if (MG.tutorialShouldShow(state)) tutorialModal(0);
     render();
@@ -4930,7 +4943,14 @@
       var sl = document.getElementById('in-slot');
       if (sl) draft.slot = Number(sl.value || draft.slot);
     }
-    if (act === 'pick-mode') { readDraftInputs(); draft.gameMode = id; render(); }
+    if (act === 'set-language') {
+      draft.language = id === 'en' ? 'en' : 'id';
+      if (MG.setLanguage) MG.setLanguage(draft.language, state);
+      if (state) save();
+      render();
+      toast(draft.language === 'en' ? 'Language set to English.' : 'Bahasa diatur ke Bahasa Indonesia.');
+    }
+    else if (act === 'pick-mode') { readDraftInputs(); draft.gameMode = id; render(); }
     else if (act === 'draft-next') {
       readDraftInputs();
       if (draft.step === 1 && !String(draft.manager || '').trim()) { toast('Isi nama manajer dulu, bos.', true); return; }
@@ -4967,7 +4987,7 @@
       activeSlot = Number(id || activeSlot);
       loadAsync(activeSlot).then(function (loaded) {
         if (!loaded) { toast('Save slot ' + activeSlot + ' tidak bisa dimuat.', true); return; }
-        state = loaded; screen = 'beranda'; modal = null;
+        state = loaded; if (MG.ensureLanguage) MG.ensureLanguage(state); screen = 'beranda'; modal = null;
         setSaveStatus('Tersimpan');
         if (MG.tutorialShouldShow(state)) tutorialModal(0);
         render();
@@ -4975,7 +4995,7 @@
     }
     else if (act === 'delete-save') {
       var delSlot = Number(id || activeSlot);
-      if (confirm('Hapus save slot ' + delSlot + '?')) {
+      if (confirmT('Hapus save slot ' + delSlot + '?')) {
         if (pendingSave && pendingSave.slot === delSlot) pendingSave = null;
         var done = function () {
           if (state && delSlot === activeSlot) state = null;
@@ -4989,7 +5009,7 @@
       toast('Karier sekarang tersimpan di slot ' + activeSlot + '.');
     }
     else if (act === 'new-game') {
-      if (confirm('Kembali ke menu utama? Karier tetap tersimpan di slot ' + activeSlot + '.')) {
+      if (confirmT('Kembali ke menu utama? Karier tetap tersimpan di slot ' + activeSlot + '.')) {
         stopLiveTimer(); live = null; save(); state = null; modal = null; render();
       }
     }
@@ -5130,7 +5150,7 @@
       editorQ = ((document.getElementById('editor-q') || {}).value || '').trim(); render();
     }
     else if (act === 'editor-delete') {
-      if (!confirm('Hapus data ini dari save?')) return;
+      if (!confirmT('Hapus data ini dari save?')) return;
       var dr = MG.crud.remove(state, editorColl, id);
       editorId = null;
       if (dr.ok) save();
@@ -5154,7 +5174,7 @@
       render();
       toast(result.ok ? 'Data tersimpan.' : 'Validasi gagal: ' + result.errors.join('; '), !result.ok);
     } else if (act === 'accept-job') {
-      if (!confirm('Terima tawaran ini dan pindah klub sekarang? Kalender musim dibangun ulang di klub tujuan.')) return;
+      if (!confirmT('Terima tawaran ini dan pindah klub sekarang? Kalender musim dibangun ulang di klub tujuan.')) return;
       var offerClub = club(id) || (state.jobOffers || []).map(function (o) { return club(o.clubId); })[0];
       var doAccept = function () {
         var jr = MG.acceptJobOffer(state, id);
@@ -5344,7 +5364,7 @@
       var nd = MG.declineNationalJob(state, id || undefined);
       save(); render(); toast(nd.msg, !nd.ok);
     } else if (act === 'national-resign') {
-      if (confirm('Mundur dari kursi pelatih Timnas ' + MG.nationalTeamName(state) + '? Pekerjaan klub tetap aman.')) {
+      if (confirmT('Mundur dari kursi pelatih Timnas ' + MG.nationalTeamName(state) + '? Pekerjaan klub tetap aman.')) {
         var nr = MG.resignNational(state);
         if (nr.ok) save();
         render(); toast(nr.msg, !nr.ok);
@@ -5420,7 +5440,7 @@
         });
     } else if (act === 'academy-release') {
       var relFound = MG.findOwnPlayer ? MG.findOwnPlayer(state, id) : null;
-      if (relFound && confirm('Lepas ' + relFound.player.name + ' dari akademi? Ia jadi bebas transfer.')) {
+      if (relFound && confirmT('Lepas ' + relFound.player.name + ' dari akademi? Ia jadi bebas transfer.')) {
         var rel = MG.releaseAcademyPlayer(state, id);
         if (rel.ok) { save(); modal = null; }
         render(); toast(rel.msg, !rel.ok);

@@ -1529,6 +1529,22 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V2.9.12 (Bahasa Inggris opsional)
+
+- Toggle **Bahasa Indonesia / English** di layar awal (onboarding)
+  dan menu **Pengaturan**; pilihan tersimpan per save
+  (`state.language`) dan global di perangkat, save lama mewarisi
+  bahasa global tanpa kehilangan progres.
+- UI utama, menu, button, label, tutorial, toast/konfirmasi, dan
+  template berita diterjemahkan lewat kamus frasa + pola dinamis
+  `js/i18n.js` (300+ frasa). Nama klub, pemain, dan kompetisi
+  resmi tidak diubah; string yang belum ada di kamus fallback
+  Bahasa Indonesia apa adanya.
+- Format mengikuti locale: uang `Rp 1,50 Miliar` (ID) vs
+  `Rp 1.50 billion` (EN), pemisah ribuan, dan nama hari/bulan.
+- Entry v44, SW v3-41, cache-bust 20261229-44, test baru
+  `tests/v2912.js`. Berikutnya **V3.0 Identitas Pelatih**.
+
 ## Manajer Garuda V2.9.11.2 (hotfix Validate, Berita koran, FIFA)
 
 - Guard shard CI diperbaiki: migrasi FIFA resmi dan redaksi berita juara kontinental.
@@ -1679,7 +1695,7 @@ pekerjaan bertahap:
 | V2.9.10 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran konsisten semua halaman pemain, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan, hapus pilihan efek nol | selesai |
 | V2.9.11 | Sponsor popup, badge ikon saja, chip keterangan pemain, jarak berita, pill=Cari, label pendek berikon, preview klasemen klik, ranking liga dunia + FIFA, halaman Target Dewan | selesai |
 | V2.9.11.1 | Validate CI 4 shard paralel, Target Dewan menu Lainnya, statistik bergaris, tutup eksploitasi sponsor, Fasilitas redesign, pencarian halus, FIFA 211 + SUM resmi, prioritas kualifikasi, aturan liga + zona kontinental | selesai |
-| V2.9.12 | Bahasa Inggris opsional | berikutnya |
+| V2.9.12 | Bahasa Inggris opsional (toggle onboarding/Pengaturan, tersimpan per save + global, format locale) | selesai |
 | V3.0 | Identitas pelatih: avatar bisa dipilih & di-customise, kewarganegaraan, tier lisensi pelatih, Story Mode mulai di negara pilihan, drama story diperbanyak, cutscene penyambutan dewan/suporter sesuai rating/lisensi/pamor, cutscene tanda tangan kontrak, kartu pelatih share sosmed seperti KTP + lisensi + riwayat achievement | berikutnya |
 | V3.1+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 

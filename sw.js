@@ -3,10 +3,10 @@
 // index.html/navigasi (cache hanya fallback offline), cache-first untuk aset
 // lain (logo/bendera/data pemain di-runtime-cache, tidak di-precache semua).
 // Naikkan versi CACHE setiap rilis.
-var CACHE = 'manajer-garuda-v3-40';
+var CACHE = 'manajer-garuda-v3-41';
 var ASSETS = [
   '.', 'index.html', 'manifest.webmanifest', 'icon.svg', 'css/style.css',
-  'js/utils.js', 'js/data-clubs.js', 'js/data-expansion.js',
+  'js/utils.js', 'js/i18n.js', 'js/data-clubs.js', 'js/data-expansion.js',
   'js/data-indonesia-tiers.js', 'js/data-real.js', 'js/icons.js',
   'js/data-world.js', 'js/data-lower.js', 'js/data-southamerica.js', 'js/data-liga4.js', 'js/generate.js', 'js/engine.js', 'js/state.js', 'js/crud.js',
   'js/world.js', 'js/live.js', 'js/manager.js', 'js/commercial.js', 'js/academy.js', 'js/transfer.js', 'js/national.js', 'js/media.js', 'js/continental.js', 'js/storage.js', 'js/feedback.js', 'js/ui.js', 'js/pwa.js',
