@@ -14,7 +14,7 @@ jobs:
   validate:
     name: JavaScript syntax and whitespace
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -99,5 +99,7 @@ jobs:
         run: node tests/v2931.js
       - name: Tes kompetisi kontinental V2.9.4
         run: node tests/v294.js
+      - name: Tes sistem dinamis V2.9.5 (nilai/gaji, target dewan, skema tim, kondisi, substitusi)
+        run: node tests/v295.js
       - name: Check patch whitespace
         run: git diff --check
