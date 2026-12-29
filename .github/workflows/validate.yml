@@ -10,11 +10,21 @@ on:
 permissions:
   contents: read
 
+# V2.9.11.1: run lama pada ref yang sama dibatalkan agar tidak antre
+# di belakang commit yang sudah digantikan.
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
-    name: JavaScript syntax and whitespace
+    name: Tes shard ${{ matrix.shard }} dari 4
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,88 +40,18 @@ jobs:
           unzip -o -q v27-assets.zip
           unzip -o -q v293-assets.zip
       - name: Check JavaScript syntax
+        if: matrix.shard == 0
         shell: bash
         run: |
           set -euo pipefail
-          for file in js/*.js; do
-            echo "Checking $file"
+          for file in js/*.js tests/*.js; do
             node --check "$file"
           done
-      - name: Run competition smoke tests
-        run: node tests/competition-smoke.js
-      - name: Run CRUD/world/PWA tests
-        run: node tests/crud-world.js
-      - name: Run season simulation tests
-        run: node tests/sim-season.js
-      - name: Run live match tests
-        run: node tests/live-match.js
-      - name: Run manager modes tests
-        run: node tests/manager-modes.js
-      - name: Run V2.3 data tests
-        run: node tests/v23-data.js
-      - name: Run V2.4 tests (Liga 4, UI nav, Berita, scouting)
-        run: node tests/v24.js
-      - name: Run V2.4.2 tests (font lantai 10px + form 16px, storage IndexedDB, kompaksi save)
-        run: node tests/v242.js
-      - name: Run V2.4.3 tests (kontrak akan habis, UI anti-overlap)
-        run: node tests/v243.js
-      - name: Run V2.5.0 tests (akademi U19/U23, latihan per atribut)
-        run: node tests/v250.js
-      - name: Run V2.5.1 tests (transfer lanjutan, klausul, agen, deadline day)
-        run: node tests/v251.js
-      - name: Run V2.5.2 tests (liga Amerika Selatan, scout region, ekonomi)
-        run: node tests/v252.js
-      - name: Run V2.5.3 tests (timnas Indonesia, pemanggilan, kualifikasi, turnamen)
-        run: node tests/v253.js
-      - name: Run V2.5.4 tests (konferensi pers, cuaca, lapangan, travel fatigue)
-        run: node tests/v254.js
-      - name: Run V2.5.5 tests (susunan taktik dropdown, suara/getaran, audit penutup)
-        run: node tests/v255.js
-      - name: Run V2.6.0 tests (Libertadores/Sudamericana playable)
-        run: node tests/v260.js
-      - name: Run V2.6.1 tests (UX mobile anti-zoom Safari, nav ramping)
-        run: node tests/v261.js
-      - name: Run V2.6.2 tests (Piala Dunia dimainkan, Apertura/Clausura)
-        run: node tests/v262.js
-      - name: Run V2.6.3 tests (redesign hybrid, scroll, anti-zoom)
-        run: node tests/v263.js
-      - name: Run V2.7 tests (data Liga 4, kalibrasi nilai pasar)
-        run: node tests/v27.js
-      - name: Run V2.8.0 tests (sponsor variatif, negosiasi tombol/dropdown)
-        run: node tests/v280.js
-      - name: Run V2.8.1 tests (klasemen detail, zona berwarna, Kompetisi Lain, Jadwal berkartu)
-        run: node tests/v281.js
-      - name: Run V2.8.2 tests (taktik ringkas, ikon tab, tawaran timnas, badge jual, spacing)
-        run: node tests/v282.js
-      - name: Run V2.8.3 tests (staff redesign, marketplace staff, fokus tugas)
-        run: node tests/v283.js
-      - name: Run V2.8.4 tests (jelajahi negara>klub>pemain, marketplace pemain)
-        run: node tests/v284.js
-      - name: Run V2.9.0 tests (tanpa form angka, button seragam, dropdown, beranda, berita)
-        run: node tests/v290.js
-      - name: Run V2.9.1 tests (scouting & marketplace halaman sendiri)
-        run: node tests/v291.js
-      - name: Run V2.9.2 tests (heatmap visual, gol per posisi, taktik dropdown + slot custom)
-        run: node tests/v292.js
-      - name: Run V2.9.3 tests (database MLS, negosiasi, harga bintang, label, agen)
-        run: node tests/v293.js
-      - name: Run V2.9.3.1 tests (hotfix data MLS sampai production, Messi save lama)
-        run: node tests/v2931.js
-      - name: Tes kompetisi kontinental V2.9.4
-        run: node tests/v294.js
-      - name: Tes sistem dinamis V2.9.5 (nilai/gaji, target dewan, skema tim, kondisi, substitusi)
-        run: node tests/v295.js
-      - name: Tes staff negara, timnas banyak negara, taktik klik/swipe V2.9.6
-        run: node tests/v296.js
-      - name: Tes sponsor berkartu V2.9.7 (katalog, penawaran berkala, perpanjang/ganti, review prestasi)
-        run: node tests/v297.js
-      - name: Tes jelajah kompetisi semua negara + bracket V2.9.8
-        run: node tests/v298.js
-      - name: Tes tutorial, pencarian global, autosave, sim cepat V2.9.9
-        run: node tests/v299.js
-      - name: Tes lemari trofi, ikon kondisi, berita ringkasan V2.9.10
-        run: node tests/v2910.js
-      - name: Tes sponsor popup, chip pemain, ranking dunia/FIFA, Target Dewan V2.9.11
-        run: node tests/v2911.js
+      # Semua suite tetap dijalankan, dibagi 4 shard paralel oleh
+      # tests/ci-run.js (greedy menurut ukuran file). Sebelumnya 38 suite
+      # sekuensial dalam satu job menembus timeout 10 menit.
+      - name: Run test shard
+        run: node tests/ci-run.js ${{ matrix.shard }} 4
       - name: Check patch whitespace
+        if: matrix.shard == 0
         run: git diff --check
