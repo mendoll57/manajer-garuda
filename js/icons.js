@@ -60,6 +60,9 @@
     thermo: '<path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0V4Z"/><circle cx="12" cy="17.5" r="1.6" fill="currentColor" stroke="none"/>',
     award: '<circle cx="12" cy="9" r="5.5"/><path d="m12 6.2 1 2 2.2.3-1.6 1.6.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.6 2.2-.3 1-2Z"/><path d="m8.8 13.5-2 7 5.2-2.7 5.2 2.7-2-7"/>',
     career: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="11" r="2.4"/><path d="M5.8 17c.6-1.7 1.8-2.5 3.2-2.5s2.6.8 3.2 2.5M15 9.5h3.5M15 13h3.5"/>',
+    bike: '<circle cx="6" cy="17" r="3.5"/><circle cx="18" cy="17" r="3.5"/><path d="M6 17 10 9h4l4 8M10 9H7.5M14 9l-2 8"/>',
+    car: '<path d="M4 16 6 9h12l2 7v3h-2.5M4 16v3h2.5M4 16h16M8.5 19h7"/><circle cx="7.5" cy="19" r="1.6"/><circle cx="16.5" cy="19" r="1.6"/>',
+    store: '<path d="M4 9 5.5 4h13L20 9a3.5 3.5 0 0 1-7 0 3.5 3.5 0 0 1-7 0 3.5 3.5 0 0 1-2 0Z"/><path d="M5.5 12.5V20h13v-7.5M9.5 20v-5h5v5"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>'
   };
 

@@ -21,10 +21,10 @@ function career(opts) {
     gameMode: 'normal', seed: 3001 }, opts || {}));
 }
 
-test('versi v47 / SW v3-44 / cache-bust 20261229-47', () => {
-  assert.ok(read('index.html').includes('js/ui.js?v=20261229-47'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-44'));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261229-47'"));
+test('versi v47 / SW v3-44 / cache-bust 20261229-48', () => {
+  assert.ok(read('index.html').includes('js/ui.js?v=20261229-48'));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-45'));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261229-48'"));
 });
 
 test('avatar preset + customise SVG prosedural tersimpan', () => {

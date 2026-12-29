@@ -20,10 +20,10 @@ const MG = globalThis.MG;
 const ui = read('js/ui.js');
 const css = read('css/style.css');
 
-test('versi v47 / SW v3-44 / cache-bust 20261229-47', () => {
-  assert.ok(read('index.html').includes('js/ui.js?v=20261229-47'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-44'));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261229-47'"));
+test('versi v47 / SW v3-44 / cache-bust 20261229-48', () => {
+  assert.ok(read('index.html').includes('js/ui.js?v=20261229-48'));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-45'));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261229-48'"));
 });
 
 test('splashscreen terpisah: judul, versi, tagline, Mulai/Lanjutkan', () => {
@@ -33,7 +33,7 @@ test('splashscreen terpisah: judul, versi, tagline, Mulai/Lanjutkan', () => {
   const splash = ui.slice(ui.indexOf('function renderSplash('),
     ui.indexOf('function renderStart()'));
   assert.ok(splash.includes('splash-title') && splash.includes('Manajer'));
-  assert.ok(splash.includes('Versi 3.0.1'));
+  assert.ok(splash.includes('Versi 3.1'));
   assert.ok(splash.includes('splash-tagline'));
   assert.ok(splash.includes('splashArtHtml()'), 'visual garuda/bola prosedural');
   assert.ok(splash.includes('data-act="splash-start"'));
@@ -120,9 +120,9 @@ test('avatar flat people-icon prosedural, tanpa gambar stok', () => {
 
 test('string splash/timnas diterjemahkan Inggris', () => {
   MG.setLanguage('en');
-  const out = MG.translateText('Versi 3.0.1 — Mulai — ' +
+  const out = MG.translateText('Versi 3.1 — Mulai — ' +
     'Anda belum melatih timnas');
-  assert.ok(out.includes('Version 3.0.1'), out);
+  assert.ok(out.includes('Version 3.1'), out);
   assert.ok(out.includes('Start'), out);
   assert.ok(!out.includes('belum melatih'), out);
   MG.setLanguage('id');

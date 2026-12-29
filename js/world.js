@@ -757,6 +757,7 @@
     // lisensi default dari nama+klub, bisa diatur tanpa reset.
     if (MG.ensureManager) MG.ensureManager(data);
     if (MG.ensureManagerIdentity) MG.ensureManagerIdentity(data);
+    if (MG.ensurePersonalFinance) MG.ensurePersonalFinance(data);
     data.identityV30 = true;
     if (MG.crud && MG.crud.applyClubOverrides) MG.crud.applyClubOverrides(data);
     return data;

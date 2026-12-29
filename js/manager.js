@@ -180,8 +180,11 @@
     var lic = MG.licenseTier(idn.licenseTier);
     var league = club && MG.leagueById ? MG.leagueById(club.leagueId) : null;
     var scale = league ? league.financeScale : (state.financeScale || 1);
+    // V3.1 gaji kini benar-benar dibayar kas klub tiap bulan, jadi
+    // skala liga harus terasa: Liga 4 (scale 0,08) gaji puluhan juta,
+    // bukan ratusan juta yang menghabiskan kas klub kecil.
     var base = offerSalary || (120e6 + Math.pow(p.rating || 55, 2) * 90000) *
-      Math.max(0.6, scale * 0.55);
+      Math.max(0.06, Math.min(2.2, Math.pow(Math.max(0.02, scale), 0.7) * 0.6));
     return Math.round(base * lic.salaryMult / 1e6) * 1e6;
   };
   MG.canManageClub = function (state, club) {
@@ -501,6 +504,288 @@
     };
   };
 
+  // ---- V3.1 Keuangan pribadi + aset manajer ---------------------------
+  // Saldo pribadi TERPISAH dari kas klub. Gaji kontrak masuk tiap bulan
+  // (4 matchday), bonus trofi akhir musim, aset memberi pemasukan pasif
+  // dikurangi perawatan. Harga mengikuti skala Indonesia real-life:
+  // motor puluhan juta, kost/ruko miliaran, akademi belasan miliar,
+  // mendirikan klub puluhan miliar — gaji awal tidak bisa langsung
+  // membeli klub. Nilai aset bergerak deterministik per musim.
+  MG.ASSET_CATALOG = [
+    { id:'motor', label:'Motor', icon:'bike', price:28e6, incomeMonthly:0,
+      upkeepMonthly:350e3, growth:-0.08, fame:1, max:3,
+      desc:'Motor harian. Nyaman, tapi nilai turun tiap musim.' },
+    { id:'mobil', label:'Mobil', icon:'car', price:380e6, incomeMonthly:0,
+      upkeepMonthly:3.5e6, growth:-0.10, fame:3, max:3,
+      desc:'Mobil keluarga. Pamor naik, perawatan jalan terus.' },
+    { id:'sawah', label:'Sawah / Tanah', icon:'sprout', price:650e6,
+      incomeMonthly:4.5e6, upkeepMonthly:600e3, growth:0.04, fame:1, max:5,
+      desc:'Sawah produktif: panen berkala, harga tanah naik pelan.' },
+    { id:'kost', label:'Rumah Kost', icon:'home', price:2.6e9,
+      incomeMonthly:19e6, upkeepMonthly:2.5e6, growth:0.05, fame:4, max:4,
+      desc:'Kost dekat kampus/stadion. Sewa bulanan stabil.' },
+    { id:'ruko', label:'Ruko', icon:'store', price:4.2e9,
+      incomeMonthly:30e6, upkeepMonthly:3.5e6, growth:0.05, fame:5, max:4,
+      desc:'Ruko disewakan ke retail. Arus kas lebih besar dari kost.' },
+    { id:'akademi', label:'Akademi Sepak Bola', icon:'academy', price:16e9,
+      incomeMonthly:105e6, upkeepMonthly:38e6, growth:0.06, fame:9, max:2,
+      desc:'Akademi sendiri: SPP + sponsor lokal, afiliasi pembinaan.' },
+    { id:'saham', label:'Saham Klub', icon:'chart', price:0,
+      incomeMonthly:0, upkeepMonthly:0, growth:0, fame:6, max:10,
+      desc:'Persen kepemilikan klub pilihan. Dividen + nilai ikut performa.' },
+    { id:'klub', label:'Dirikan Klub Sendiri', icon:'shield', price:85e9,
+      incomeMonthly:320e6, upkeepMonthly:240e6, growth:0.07, fame:16, max:1,
+      desc:'Klub tier bawah milik sendiri: nama + warna pilihan, bisa dilatih nanti.' }
+  ];
+  MG.assetCatalogItem = function (id) {
+    return MG.ASSET_CATALOG.find(function (x) { return x.id === id; }) || null;
+  };
+  function personalLog(state, label, amount) {
+    var pf = state.personalFinance;
+    pf.log.unshift({ label:label, amount:Math.round(amount),
+      season:state.season, md:state.matchdayIndex });
+    pf.log = pf.log.slice(0, 60);
+  }
+  MG.personalLog = personalLog;
+  MG.ensurePersonalFinance = function (state) {
+    if (!state) return null;
+    if (!state.personalFinance) {
+      var idn = MG.ensureManagerIdentity(state);
+      // Kontrak save lama diskalakan ulang sekali agar gaji klub
+      // kecil tidak menghabiskan kas (formula V3.1).
+      if (idn.contract && MG.managerSalaryFor) {
+        var club0 = MG.clubData ? MG.clubData(state.userClubId) : null;
+        idn.contract.salary = MG.managerSalaryFor(state, club0);
+      }
+      var salary = idn.contract ? idn.contract.salary : 0;
+      // Migrasi/awal: tabungan 3 bulan gaji (bukan dari kas klub),
+      // cukup untuk motor/mobil awal, jauh dari harga klub.
+      var start = Math.round(salary * 3 / 1e6) * 1e6;
+      state.personalFinance = { balance:start, assets:[], log:[],
+        totalSalary:0, totalBonus:0, totalPassive:0, seq:0,
+        lastSalaryKey:null, version:31 };
+      if (start > 0) personalLog(state,
+        'Tabungan awal (3 bulan gaji)', start);
+      if (MG.addNews && state.userClubId && state.matchdayIndex > 0 &&
+          !state.personalFinanceNews) {
+        state.personalFinanceNews = true;
+        MG.addNews(state, { cat:'story', importance:'penting',
+          clubId:state.userClubId,
+          title:'Keuangan pribadi & aset manajer aktif',
+          body:'Gaji pelatih kini masuk ke saldo pribadi terpisah dari kas ' +
+            'klub. Beli motor, sawah, kost, akademi, saham klub, sampai ' +
+            'mendirikan klub sendiri di menu Karier bagian Aset.' });
+      }
+    }
+    var pf = state.personalFinance;
+    pf.assets = pf.assets || []; pf.log = pf.log || [];
+    if (pf.balance == null) pf.balance = 0;
+    return pf;
+  };
+  MG.clubValuation = function (state, clubId) {
+    var club = MG.clubData ? MG.clubData(clubId) : null;
+    if (!club) return 0;
+    var strength = club.strength || 70;
+    var fan = club.fan || 50;
+    // Valuasi model: klub kecil puluhan miliar, elite ratusan miliar+.
+    return Math.round((Math.pow(Math.max(0, strength - 45), 2) * 55e6 +
+      fan * 220e6) * Math.max(0.35, Math.min(2.5, state.financeScale || 1)));
+  };
+  MG.assetPrice = function (state, catalogId, opts) {
+    opts = opts || {};
+    var item = MG.assetCatalogItem(catalogId);
+    if (!item) return 0;
+    if (catalogId === 'saham') {
+      var pct = [1, 5, 10, 25].indexOf(Number(opts.sharePct)) >= 0
+        ? Number(opts.sharePct) : 5;
+      return Math.round(MG.clubValuation(state,
+        opts.clubId || state.userClubId) * pct / 100);
+    }
+    return item.price;
+  };
+  MG.personalNetWorth = function (state) {
+    var pf = MG.ensurePersonalFinance(state);
+    return pf.balance + pf.assets.reduce(function (a, x) {
+      return a + (x.value || 0);
+    }, 0);
+  };
+  MG.personalMonthlyNet = function (state) {
+    var pf = MG.ensurePersonalFinance(state);
+    return pf.assets.reduce(function (a, x) {
+      var item = MG.assetCatalogItem(x.catalogId);
+      if (!item) return a;
+      if (x.catalogId === 'saham') {
+        // Dividen tahunan ~4% valuasi porsi, dibayar bulanan.
+        return a + Math.round((x.value || 0) * 0.04 / 12);
+      }
+      return a + item.incomeMonthly - item.upkeepMonthly;
+    }, 0);
+  };
+  MG.buyPersonalAsset = function (state, catalogId, opts) {
+    opts = opts || {};
+    var pf = MG.ensurePersonalFinance(state);
+    var item = MG.assetCatalogItem(catalogId);
+    if (!item) return { ok:false, msg:'Aset tidak ditemukan.' };
+    var owned = pf.assets.filter(function (x) {
+      return x.catalogId === catalogId;
+    }).length;
+    if (owned >= item.max)
+      return { ok:false, msg:'Batas kepemilikan ' + item.label +
+        ' tercapai (' + item.max + ').' };
+    var clubId = opts.clubId || state.userClubId;
+    if (catalogId === 'saham' && !MG.clubData(clubId))
+      return { ok:false, msg:'Klub saham tidak ditemukan.' };
+    var pct = [1, 5, 10, 25].indexOf(Number(opts.sharePct)) >= 0
+      ? Number(opts.sharePct) : 5;
+    if (catalogId === 'saham') {
+      var held = pf.assets.filter(function (x) {
+        return x.catalogId === 'saham' && x.clubId === clubId;
+      }).reduce(function (a, x) { return a + (x.sharePct || 0); }, 0);
+      if (held + pct > 49)
+        return { ok:false, msg:'Kepemilikan saham satu klub maks 49%.' };
+    }
+    var price = MG.assetPrice(state, catalogId,
+      { clubId:clubId, sharePct:pct });
+    if (pf.balance < price)
+      return { ok:false, msg:'Saldo pribadi tidak cukup untuk ' +
+        item.label + ' (' + MG.fmtRp(price) + ', saldo ' +
+        MG.fmtRp(pf.balance) + ').' };
+    pf.balance -= price;
+    pf.seq = (pf.seq || 0) + 1;
+    var club = MG.clubData(clubId);
+    var name = catalogId === 'saham'
+      ? 'Saham ' + (club ? club.name : clubId) + ' ' + pct + '%'
+      : catalogId === 'klub'
+        ? String(opts.name || 'Garuda Muda FC').trim().slice(0, 40) ||
+          'Garuda Muda FC'
+        : item.label;
+    var asset = { id:'aset-' + pf.seq, catalogId:catalogId, name:name,
+      value:price, paid:price, seasonBought:state.season,
+      clubId:catalogId === 'saham' ? clubId : null,
+      sharePct:catalogId === 'saham' ? pct : null,
+      color:catalogId === 'klub'
+        ? (opts.color || '#14532d') : null,
+      color2:catalogId === 'klub' ? (opts.color2 || '#facc15') : null,
+      tier:catalogId === 'klub' ? 'Tier bawah (Liga 4 adaptasi)' : null };
+    pf.assets.push(asset);
+    personalLog(state, 'Beli ' + name, -price);
+    if (item.fame && state.managerIdentity)
+      state.managerIdentity.fameBonus =
+        Math.min(20, (state.managerIdentity.fameBonus || 0) +
+          Math.round(item.fame / 4));
+    if (MG.addNews) MG.addNews(state, { cat:'story', importance:'penting',
+      clubId:state.userClubId,
+      title:catalogId === 'klub'
+        ? name + ' resmi didirikan'
+        : state.manager + ' membeli ' + name,
+      body:catalogId === 'klub'
+        ? 'Klub tier bawah milik ' + state.manager + ' berdiri dengan ' +
+          'warna pilihan sendiri. Akademi afiliasi dan peluang melatih ' +
+          'klub sendiri terbuka di masa depan.'
+        : 'Investasi pribadi senilai ' + MG.fmtRp(price) +
+          ' dari gaji pelatih, terpisah dari kas klub.' });
+    return { ok:true, asset:asset, price:price,
+      msg:name + ' dibeli seharga ' + MG.fmtRp(price) + '.' };
+  };
+  MG.sellPersonalAsset = function (state, assetId) {
+    var pf = MG.ensurePersonalFinance(state);
+    var idx = pf.assets.findIndex(function (x) { return x.id === assetId; });
+    if (idx < 0) return { ok:false, msg:'Aset tidak ditemukan.' };
+    var asset = pf.assets[idx];
+    // Biaya transaksi 3% agar beli-jual berulang tidak jadi mesin uang.
+    var proceeds = Math.round((asset.value || 0) * 0.97);
+    pf.assets.splice(idx, 1);
+    pf.balance += proceeds;
+    personalLog(state, 'Jual ' + asset.name, proceeds);
+    return { ok:true, proceeds:proceeds,
+      msg:asset.name + ' dijual ' + MG.fmtRp(proceeds) +
+        ' (setelah biaya transaksi 3%).' };
+  };
+  // Dipanggil tiap bulan (4 matchday) dari weeklyProcess: gaji pelatih
+  // dari kas klub ke saldo pribadi + arus pasif aset. Idempoten per
+  // kunci musim/md agar reload tidak menggandakan.
+  MG.personalMonthlyTick = function (state) {
+    var pf = MG.ensurePersonalFinance(state);
+    var key = state.season + ':' + state.matchdayIndex;
+    if (pf.lastSalaryKey === key) return null;
+    pf.lastSalaryKey = key;
+    var idn = MG.ensureManagerIdentity(state);
+    var salary = idn.contract ? idn.contract.salary : 0;
+    if (salary > 0) {
+      state.balance -= salary;
+      if (MG.logFinance) MG.logFinance(state,
+        'Gaji pelatih ' + state.manager, -salary);
+      pf.balance += salary;
+      pf.totalSalary = (pf.totalSalary || 0) + salary;
+      personalLog(state, 'Gaji pelatih ' +
+        (idn.contract.clubName || ''), salary);
+    }
+    var passive = MG.personalMonthlyNet(state);
+    if (passive !== 0) {
+      // Arus pasif tidak boleh membuat saldo pribadi minus tanpa batas:
+      // perawatan dipotong maksimal sampai saldo nol.
+      var applied = passive < 0 ? Math.max(passive, -pf.balance) : passive;
+      pf.balance += applied;
+      pf.totalPassive = (pf.totalPassive || 0) + applied;
+      personalLog(state, applied >= 0
+        ? 'Pemasukan pasif aset' : 'Perawatan aset', applied);
+    }
+    return { salary:salary, passive:passive };
+  };
+  // Akhir musim: bonus trofi ke pribadi + nilai aset bergerak.
+  // Saham ikut performa klubnya (posisi/trofi bila klub user, kekuatan
+  // katalog + variasi deterministik bila klub lain).
+  MG.personalSeasonEnd = function (state, summary) {
+    var pf = MG.ensurePersonalFinance(state);
+    var honours = summary && Array.isArray(summary.honours)
+      ? summary.honours.length : 0;
+    var idn = MG.ensureManagerIdentity(state);
+    var salary = idn.contract ? idn.contract.salary : 0;
+    var bonus = honours > 0
+      ? Math.round(salary * Math.min(6, 2 * honours)) : 0;
+    if (bonus > 0) {
+      pf.balance += bonus;
+      pf.totalBonus = (pf.totalBonus || 0) + bonus;
+      personalLog(state, 'Bonus trofi (' + honours + ' gelar)', bonus);
+      if (MG.addNews) MG.addNews(state, { cat:'story',
+        importance:'penting', clubId:state.userClubId,
+        title:'Bonus trofi masuk saldo pribadi',
+        body:state.manager + ' menerima bonus ' + MG.fmtRp(bonus) +
+          ' untuk ' + honours + ' gelar musim ini.' });
+    }
+    pf.assets.forEach(function (asset, i) {
+      var item = MG.assetCatalogItem(asset.catalogId);
+      if (!item) return;
+      var growth = item.growth;
+      if (asset.catalogId === 'saham') {
+        var club = MG.clubData(asset.clubId);
+        var perf = 0;
+        if (summary && asset.clubId === state.userClubId) {
+          perf = summary.position === 1 ? 0.18
+            : summary.position <= 4 ? 0.08
+            : summary.position >= 15 ? -0.10 : 0.02;
+          perf += honours * 0.04;
+        } else {
+          // Deterministik per klub/musim: -6%..+10%.
+          var h = 0, str = asset.clubId + ':' + state.season;
+          for (var j = 0; j < str.length; j++)
+            h = (h * 31 + str.charCodeAt(j)) >>> 0;
+          perf = ((h % 17) - 6) / 100;
+          if (club && club.strength >= 85) perf += 0.02;
+        }
+        growth = Math.max(-0.25, Math.min(0.35, perf));
+        asset.value = Math.round(MG.clubValuation(state, asset.clubId) *
+          (asset.sharePct || 0) / 100 * (1 + growth * 0.35));
+      } else {
+        asset.value = Math.max(Math.round(asset.paid * 0.25),
+          Math.round(asset.value * (1 + growth)));
+      }
+      void i;
+    });
+    return { bonus:bonus };
+  };
+
+
   MG.STORY_CHAPTERS = [
     { id:'bertahan', title:'Bab 1 — Bertahan', desc:'Selesaikan musim pertama tanpa finis di zona degradasi / 3 terbawah.', reward: 5e8 },
     { id:'naik-kelas', title:'Bab 2 — Naik Kelas', desc:'Promosi (Indonesia) atau finis 4 besar / lolos kompetisi kontinental (liga lain).', reward: 1.5e9 },
@@ -547,6 +832,7 @@
     }
     if (!state.jobOffers) state.jobOffers = state.jobOffer ? [state.jobOffer] : [];
     MG.ensureManagerIdentity(state, state.identityInput);
+    if (MG.ensurePersonalFinance) MG.ensurePersonalFinance(state);
     if (state.identityInput) delete state.identityInput;
     return p;
   };
@@ -640,6 +926,7 @@
       individualAwards: summary.individualAwards || []
     });
     p.history = p.history.slice(0, 30);
+    if (MG.personalSeasonEnd) MG.personalSeasonEnd(state, summary);
     if (state.gameMode === 'story') MG.storySeasonCheck(state, summary);
     MG.licenseAutoCheck(state, 'akhir musim');
     return delta;

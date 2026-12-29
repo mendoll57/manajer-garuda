@@ -210,10 +210,10 @@ test('guard UI jelajah + bracket + versi v41', () => {
   assert.ok(!ui.includes('Klasemen penuh liga ini tidak disimulasikan'),
     'teks lama liga lain tidak disimulasikan sudah hilang');
   const index = read('index.html');
-  assert.ok((index.match(/20261229-47/g) || []).length >= 20,
+  assert.ok((index.match(/20261229-48/g) || []).length >= 20,
     'cache-bust 39 di semua aset');
-  assert.match(read('sw.js'), /manajer-garuda-v3-44/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-47'/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-45/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-48'/);
   assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
 });
 

@@ -37,6 +37,117 @@
   MG.incomeScaleFor = function (scale) { return Math.pow(Math.max(0.02, scale || 1), 0.9); };
   MG.opsScaleFor = function (scale) { return Math.pow(Math.max(0.02, scale || 1), 0.85); };
 
+
+  // ---- V3.1 logo sponsor vektor prosedural ---------------------------
+  // Setiap brand parodi mendapat logo SVG deterministik: bentuk badge,
+  // simbol industri, palet warna, dan wordmark nama lengkap — bukan
+  // teks inisial. Hash nama memilih varian agar 313 brand berbeda
+  // tetapi stabil antar save/musim. Semua digambar sendiri di sini.
+  var SPONSOR_PALETTES = [
+    ['#14532d','#facc15','#ffffff'], ['#1d4ed8','#93c5fd','#ffffff'],
+    ['#b91c1c','#fecaca','#ffffff'], ['#111827','#f59e0b','#ffffff'],
+    ['#6d28d9','#ddd6fe','#ffffff'], ['#0f766e','#99f6e4','#ffffff'],
+    ['#be185d','#fbcfe8','#ffffff'], ['#0369a1','#bae6fd','#ffffff'],
+    ['#a16207','#fef08a','#1c1917'], ['#374151','#e5e7eb','#ffffff'],
+    ['#9a3412','#fed7aa','#ffffff'], ['#166534','#bbf7d0','#ffffff']
+  ];
+  var SPONSOR_CATEGORY_PALETTE = {
+    apparel:0, minuman:2, otomotif:3, 'bank/fintech':1,
+    telekomunikasi:7, maskapai:7, 'e-commerce':8, energi:3,
+    makanan:10, 'game/tech':4, kosmetik:6, ritel:8, asuransi:1,
+    kesehatan:5, logistik:10, properti:11, media:4
+  };
+  function sponsorHash(str) {
+    var h = 2166136261;
+    str = String(str || '');
+    for (var i = 0; i < str.length; i++)
+      h = Math.imul(h ^ str.charCodeAt(i), 16777619) >>> 0;
+    return h;
+  }
+  function sponsorSymbol(category, accent, ink) {
+    // Simbol industri sederhana dalam kotak 36x36 di (8,14).
+    var a = accent, w = ink;
+    switch (category) {
+      case 'apparel': return '<path d="M17 18l9-5 9 5 6 8-7 3v13H18V29l-7-3z" fill="' + a + '"/>';
+      case 'minuman': return '<path d="M18 14h16l-2 28H20z" fill="' + a + '"/><path d="M19 24h14" stroke="' + w + '" stroke-width="3"/>';
+      case 'otomotif': return '<path d="M10 34l5-12h22l5 12v6H10z" fill="' + a + '"/><circle cx="18" cy="40" r="4" fill="' + w + '"/><circle cx="34" cy="40" r="4" fill="' + w + '"/>';
+      case 'bank/fintech': return '<path d="M26 12l16 10H10z" fill="' + a + '"/><path d="M14 26v12M22 26v12M30 26v12M38 26v12M10 42h32" stroke="' + a + '" stroke-width="4"/>';
+      case 'telekomunikasi': return '<circle cx="26" cy="36" r="4" fill="' + a + '"/><path d="M15 28a16 16 0 0122 0M10 20a24 24 0 0132 0" fill="none" stroke="' + a + '" stroke-width="4" stroke-linecap="round"/>';
+      case 'maskapai': return '<path d="M8 38L44 14l-8 26-8-9-12 7 3-10z" fill="' + a + '"/>';
+      case 'e-commerce': return '<path d="M12 18h26l-3 18H16z" fill="' + a + '"/><circle cx="19" cy="42" r="3.5" fill="' + a + '"/><circle cx="34" cy="42" r="3.5" fill="' + a + '"/>';
+      case 'energi': return '<path d="M29 10L14 34h10l-3 12 17-26H27z" fill="' + a + '"/>';
+      case 'makanan': return '<path d="M12 30a14 10 0 0128 0z" fill="' + a + '"/><path d="M10 36h32M14 42h24" stroke="' + a + '" stroke-width="4" stroke-linecap="round"/>';
+      case 'game/tech': return '<rect x="10" y="18" width="32" height="22" rx="6" fill="' + a + '"/><path d="M19 25v8M15 29h8" stroke="' + w + '" stroke-width="3"/><circle cx="34" cy="27" r="2.4" fill="' + w + '"/><circle cx="38" cy="32" r="2.4" fill="' + w + '"/>';
+      case 'kosmetik': return '<circle cx="26" cy="24" r="9" fill="' + a + '"/><path d="M20 34h12l2 10H18z" fill="' + a + '"/>';
+      case 'ritel': return '<path d="M12 22l4-9h20l4 9a7 7 0 01-14 0 7 7 0 01-14 0z" fill="' + a + '"/><path d="M15 32h22v12H15z" fill="' + a + '"/>';
+      case 'asuransi': return '<path d="M26 10l16 6v12c0 10-7 15-16 18-9-3-16-8-16-18V16z" fill="' + a + '"/><path d="M18 27l6 6 11-12" fill="none" stroke="' + w + '" stroke-width="4"/>';
+      case 'kesehatan': return '<path d="M21 12h10v9h9v10h-9v11H21V31h-9V21h9z" fill="' + a + '"/>';
+      case 'logistik': return '<path d="M8 20h24v18H8zM32 27h7l5 6v5H32z" fill="' + a + '"/><circle cx="17" cy="41" r="4" fill="' + w + '"/><circle cx="37" cy="41" r="4" fill="' + w + '"/>';
+      case 'properti': return '<path d="M10 30L26 14l16 16v14H31V32H21v12H10z" fill="' + a + '"/>';
+      case 'media': return '<rect x="10" y="16" width="32" height="24" rx="5" fill="' + a + '"/><path d="M22 22l13 6-13 6z" fill="' + w + '"/>';
+      default: return '<circle cx="26" cy="28" r="15" fill="' + a + '"/><path d="M26 16l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="' + w + '"/>';
+    }
+  }
+  MG.sponsorLogoSignature = function (brand) {
+    var name = typeof brand === 'string' ? brand : (brand && brand.name) || '';
+    var category = typeof brand === 'object' && brand ? brand.category : null;
+    if (!category) {
+      var found = MG.SPONSOR_BRANDS.find(function (b) { return b.name === name; });
+      category = found ? found.category : 'media';
+    }
+    var h = sponsorHash(name + '|' + category);
+    var base = SPONSOR_CATEGORY_PALETTE[category] || 0;
+    return { name:name, category:category, hash:h,
+      palette:(base + (h % 5)) % SPONSOR_PALETTES.length,
+      shape:h % 4, stripe:(h >> 3) % 3, font:(h >> 5) % 3 };
+  };
+  MG.sponsorLogoSVG = function (brand, category, width) {
+    var name = typeof brand === 'string' ? brand : (brand && brand.name) || 'Sponsor';
+    var cat = category || (typeof brand === 'object' && brand
+      ? brand.category : null);
+    var sig = MG.sponsorLogoSignature({ name:name, category:cat });
+    var pal = SPONSOR_PALETTES[sig.palette];
+    var bg = pal[0], accent = pal[1], ink = pal[2];
+    var w = width || 132;
+    var escXml = String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    var words = String(name).split(/\s+/);
+    var line1 = words.slice(0, Math.ceil(words.length / 2)).join(' ');
+    var line2 = words.slice(Math.ceil(words.length / 2)).join(' ');
+    if (words.length === 1) { line1 = name; line2 = ''; }
+    var fontSize = Math.max(10, Math.min(17,
+      Math.floor(118 / Math.max(line1.length, line2.length, 6))));
+    var family = sig.font === 0 ? 'Arial, sans-serif'
+      : sig.font === 1 ? 'Georgia, serif' : 'Verdana, sans-serif';
+    var weight = sig.font === 1 ? 700 : 900;
+    var badge = sig.shape === 0
+      ? '<rect x="2" y="2" width="156" height="60" rx="14" fill="' + bg + '"/>'
+      : sig.shape === 1
+        ? '<rect x="2" y="2" width="156" height="60" rx="30" fill="' + bg + '"/>'
+        : sig.shape === 2
+          ? '<path d="M16 2h128l14 30-14 30H16L2 32z" fill="' + bg + '"/>'
+          : '<rect x="2" y="2" width="156" height="60" rx="8" fill="' + bg + '"/>' +
+            '<path d="M2 48h156v6a8 8 0 01-8 8H10a8 8 0 01-8-8z" fill="' + accent + '"/>';
+    var stripe = sig.stripe === 0
+      ? '<path d="M52 59c28-5 62-5 100 0" fill="none" stroke="' + accent + '" stroke-width="4" stroke-linecap="round"/>'
+      : sig.stripe === 1
+        ? '<circle cx="146" cy="14" r="7" fill="' + accent + '"/>'
+        : '<path d="M132 8l18 18M140 8l18 18" stroke="' + accent + '" stroke-width="4"/>';
+    return '<svg class="sponsor-logo-svg" width="' + w + '" height="' +
+      Math.round(w * 64 / 160) + '" viewBox="0 0 160 64" role="img" ' +
+      'aria-label="Logo ' + escXml + '" xmlns="http://www.w3.org/2000/svg">' +
+      badge + stripe + sponsorSymbol(sig.category, accent, bg) +
+      '<text x="52" y="' + (line2 ? 30 : 39) + '" font-family="' + family +
+      '" font-size="' + fontSize + '" font-weight="' + weight +
+      '" fill="' + ink + '">' +
+      String(line1).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text>' +
+      (line2 ? '<text x="52" y="48" font-family="' + family +
+        '" font-size="' + Math.max(9, fontSize - 2) + '" font-weight="' +
+        weight + '" fill="' + accent + '">' +
+        String(line2).replace(/&/g, '&amp;').replace(/</g, '&lt;') +
+        '</text>' : '') + '</svg>';
+  };
+
   MG.COMMERCIAL_SLOTS = [
     { key: 'main', label: 'Sponsor Utama (Depan Jersey)', factor: 1,
       desc: 'Logo terbesar di depan jersey. Pemasukan komersial terbesar klub.' },

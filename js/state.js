@@ -1710,6 +1710,8 @@
     if (md > 0 && md % 4 === 0) {
       var wages = MG.monthlyWageBill(state, state.userClubId);
       state.balance -= wages;
+      // V3.1 gaji pelatih kas klub -> saldo pribadi + aset pasif.
+      if (MG.personalMonthlyTick) MG.personalMonthlyTick(state);
       MG.logFinance(state, 'Gaji pemain + staff (bulanan)', -wages);
       var ops = MG.monthlyOpsCost ? MG.monthlyOpsCost(state) : 0;
       state.balance -= ops;

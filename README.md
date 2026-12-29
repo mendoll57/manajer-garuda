@@ -1529,6 +1529,35 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.1 (Keuangan Pribadi + Logo Sponsor)
+
+- **Keuangan pribadi manajer terpisah dari kas klub** (menu Karier
+  bagian Keuangan Pribadi & Aset): saldo pribadi, kekayaan bersih,
+  gaji pelatih masuk tiap bulan dari kas klub, bonus trofi akhir
+  musim, riwayat pribadi. Save lama bermigrasi dengan tabungan awal
+  3 bulan gaji tanpa reset.
+- **Katalog aset bertingkat harga real-life**: Motor Rp28 juta,
+  Mobil Rp380 juta, Sawah/Tanah Rp650 juta, Rumah Kost Rp2,6 M,
+  Ruko Rp4,2 M, Akademi Sepak Bola Rp16 M, Saham Klub (pilih klub +
+  porsi 1/5/10/25%, maks 49% per klub, dividen ~4%/tahun, nilai
+  ikut performa klub), dan **Dirikan Klub Sendiri** Rp85 M (nama +
+  warna pilihan, tier bawah, afiliasi akademi). Beli/jual dengan
+  konfirmasi uang dan biaya transaksi jual 3%, pemasukan pasif
+  bulanan dikurangi perawatan, depresiasi kendaraan, apresiasi
+  properti/akademi/klub, efek pamor. Sim 10 musim membuktikan
+  kekayaan tumbuh dari gaji+pasif tetapi belum bisa mendirikan klub
+  dan tidak ada infinite money.
+- **Logo sponsor vektor prosedural untuk 313 brand**: bentuk badge,
+  simbol 17 industri, palet warna, dan wordmark nama lengkap yang
+  deterministik unik per brand — bukan teks inisial lagi. Tampil di
+  slot sponsor aktif, popup penawaran, dan preview logo di jersey
+  sponsor utama.
+- Gap V3.0.1 ditutup: tombol Lanjutkan splash menampilkan slot,
+  nama manajer, dan nama klub penuh; berita "Kartu pelatih V3.0
+  aktif" diterjemahkan Inggris.
+- Entry v48, SW v3-45, cache-bust 20261229-48, test baru
+  `tests/v31.js`.
+
 ## Manajer Garuda V3.0.1 (Redesign onboarding + splashscreen)
 
 - **Splashscreen awal terpisah** sebelum onboarding: judul besar
@@ -1802,7 +1831,8 @@ pekerjaan bertahap:
 | V2.9.12.1 | Skuat tanpa card, nomor punggung editable unik, tutup gap terjemahan production | selesai |
 | V3.0.1 | Redesign onboarding: splashscreen judul+versi, toggle ID/EN header, timnas tidak default di awal, Story Lisensi D/Grassroots + lisensi auto-naik, avatar flat people-icon prosedural | selesai |
 | V3.0 | Identitas pelatih: avatar bisa dipilih & di-customise, kewarganegaraan, tier lisensi pelatih, Story Mode mulai di negara pilihan, drama story diperbanyak, cutscene penyambutan dewan/suporter sesuai rating/lisensi/pamor, cutscene tanda tangan kontrak, kartu pelatih share sosmed seperti KTP + lisensi + riwayat achievement | selesai |
-| V3.1+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
+| V3.1 | Keuangan pribadi + aset manajer (motor/mobil/sawah/kost/ruko/akademi/saham klub/klub sendiri) + logo sponsor vektor prosedural 313 brand | selesai |
+| V3.2+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
 Wikipedia dengan rating kalibrasi game; status `real/semi-real/generated`

@@ -1811,3 +1811,23 @@ button.skuat-no:hover,button.skuat-no:focus-visible{border-color:var(--accent);o
 .materai.stamped{animation:materai-stamp .45s ease both}
 @keyframes materai-stamp{from{transform:rotate(-6deg) scale(1.6);opacity:.3}to{transform:rotate(-6deg) scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.contract-initials,.materai.stamped,.onboarding-wrap .card{animation:none!important}}
+/* V3.1 logo sponsor vektor + jersey preview + aset pribadi */
+.sponsor-logo-svg{flex:none;width:132px;max-width:48%;height:auto;display:block}
+.sponsor-current{display:flex;gap:10px;align-items:center;margin:8px 0}
+.sponsor-current .grow{flex:1;min-width:0}
+.jersey-preview{display:flex;gap:12px;align-items:center;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface2)}
+.jersey-preview .grow{flex:1;min-width:0}
+.jersey-shirt{flex:none;width:150px;max-width:46%;min-height:104px;display:grid;place-items:center;padding:18px 10px 12px;border-radius:18px 18px 12px 12px;background:linear-gradient(160deg,var(--club),var(--club2));box-shadow:var(--shadow)}
+.jersey-shirt .sponsor-logo-svg{width:124px;max-width:100%}
+.asset-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+@media(min-width:900px){.asset-grid{grid-template-columns:1fr 1fr}}
+.asset-item{border:1.5px solid var(--line);border-radius:14px;padding:12px;background:var(--bg2);min-width:0;overflow-wrap:break-word}
+.asset-head{display:flex;gap:10px;align-items:flex-start}
+.asset-head .grow{flex:1;min-width:0}
+.asset-icon{flex:none;width:44px;height:44px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;color:var(--accent-ink);background:var(--accent)}
+.asset-buy{width:100%;margin-top:10px}
+.asset-owned{display:grid;gap:8px;margin-top:8px}
+.asset-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.asset-row .grow{flex:1;min-width:0}
+.asset-row .btn{flex:none;width:auto}
+.splash-btn{white-space:normal;overflow-wrap:anywhere}

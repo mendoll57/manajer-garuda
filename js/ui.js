@@ -768,15 +768,16 @@
       '<main class="splash-main">' + splashArtHtml() +
       '<p class="splash-kicker">Simulasi Manajer Sepak Bola</p>' +
       '<h1 class="splash-title">Manajer<br>Garuda</h1>' +
-      '<p class="splash-version">Versi 3.0.1</p>' +
+      '<p class="splash-version">Versi 3.1</p>' +
       '<p class="splash-tagline">Simulasi manajer klub Indonesia, ASEAN, Asia, Eropa &amp; Amerika Selatan.</p>' +
       '<div class="splash-actions">' +
       (saved.length
         ? saved.map(function (x, i) {
             return '<button class="btn ' + (i === 0 ? 'primary' : 'secondary') +
               ' splash-btn" data-act="continue" data-id="' + x.slot + '">' +
-              ic('play', 18) + ' Lanjutkan — ' +
-              esc(club(x.clubId) ? (club(x.clubId).short || club(x.clubId).name) : x.clubId) +
+              ic('play', 18) + ' Lanjutkan Slot ' + x.slot + ' — ' +
+              esc(x.manager || 'Manajer') + ' • ' +
+              esc(club(x.clubId) ? club(x.clubId).name : x.clubId) +
               '</button>';
           }).join('') +
           '<button class="btn secondary splash-btn" data-act="splash-start">' +
@@ -801,7 +802,7 @@
     var saved = slots.some(function (x) { return !x.empty && !x.sacked; });
     var html = '<div class="wrap onboarding-wrap"><header class="onboarding-head">' +
       '<button type="button" class="btn secondary onboarding-brand" data-act="splash-back" aria-label="Kembali ke layar judul">' +
-      ic('shield', 18) + ' Manajer Garuda <span class="onboarding-ver">V3.0.1</span></button>' +
+      ic('shield', 18) + ' Manajer Garuda <span class="onboarding-ver">V3.1</span></button>' +
       languageToggleHtml() + '</header>';
     if (saved && draft.step === 1) {
       html += '<div class="card"><h2>Karier tersimpan (3 slot)</h2>' + slots.map(function (x) {
@@ -1506,6 +1507,122 @@
       '</div>';
     return html;
   }
+
+  // V3.1 Keuangan pribadi + aset: saldo terpisah kas klub, katalog
+  // bertingkat, saham klub (klub+persen pilihan), dirikan klub
+  // (nama+warna pilihan). Semua aksi uang lewat moneyConfirm,
+  // button seragam, tanpa form angka mentah.
+  function personalAssetsHtml() {
+    if (!MG.ensurePersonalFinance) return '';
+    var pf = MG.ensurePersonalFinance(state);
+    var idn = MG.ensureManagerIdentity(state);
+    var salary = idn.contract ? idn.contract.salary : 0;
+    var passive = MG.personalMonthlyNet(state);
+    var html = '<div class="card asset-card"><h2>' + ic('wallet',20) +
+      ' Keuangan Pribadi &amp; Aset</h2>' +
+      '<p class="small muted">Saldo pribadi terpisah dari kas klub. ' +
+      'Gaji pelatih masuk tiap bulan, bonus trofi akhir musim, aset ' +
+      'memberi pemasukan pasif dikurangi perawatan.</p>' + kpi([
+        ['Saldo Pribadi', MG.fmtRp(pf.balance)],
+        ['Kekayaan Bersih', MG.fmtRp(MG.personalNetWorth(state))],
+        ['Gaji Pelatih', MG.fmtRp(salary) + '/bln'],
+        ['Arus Pasif', (passive >= 0 ? '+' : '') + MG.fmtRp(passive) + '/bln']
+      ]);
+    if (pf.assets.length) {
+      html += '<h3>Aset Dimiliki</h3><div class="asset-owned">' +
+        pf.assets.map(function (a) {
+          var item = MG.assetCatalogItem(a.catalogId);
+          return '<div class="asset-row">' +
+            '<span class="asset-icon" aria-hidden="true">' +
+            ic(item ? item.icon : 'wallet', 22) + '</span>' +
+            '<div class="grow"><b>' + esc(a.name) + '</b>' +
+            '<div class="small muted">Nilai ' + MG.fmtRp(a.value) +
+            ' • beli ' + MG.fmtRp(a.paid) + ' musim ' + a.seasonBought +
+            (a.tier ? ' • ' + esc(a.tier) : '') + '</div></div>' +
+            '<button class="btn secondary small" data-act="asset-sell" ' +
+            'data-id="' + esc(a.id) + '">Jual</button></div>';
+        }).join('') + '</div>';
+    } else {
+      html += '<p class="small muted mt">Belum punya aset. Mulai dari ' +
+        'motor/sawah, naik ke kost, akademi, saham, sampai klub sendiri.</p>';
+    }
+    var shareClubs = [state.userClubId].concat((state.leagueIds || [])
+      .filter(function (id) { return id !== state.userClubId; }).slice(0, 11));
+    html += '<h3>Katalog Aset</h3><div class="asset-grid">' +
+      MG.ASSET_CATALOG.map(function (item) {
+        var price = MG.assetPrice(state, item.id,
+          { clubId:state.userClubId, sharePct:5 });
+        var owned = pf.assets.filter(function (x) {
+          return x.catalogId === item.id;
+        }).length;
+        var afford = pf.balance >= price && owned < item.max;
+        var extra = '';
+        if (item.id === 'saham') {
+          extra = '<label>Klub saham</label><select id="asset-share-club">' +
+            shareClubs.map(function (id) {
+              var c = club(id);
+              return '<option value="' + esc(id) + '">' +
+                esc(c ? c.name : id) + ' — valuasi ' +
+                MG.fmtRp(MG.clubValuation(state, id)) + '</option>';
+            }).join('') + '</select>' +
+            '<label>Porsi saham</label><select id="asset-share-pct">' +
+            [1,5,10,25].map(function (pct) {
+              return '<option value="' + pct + '"' +
+                (pct === 5 ? ' selected' : '') + '>' + pct + '% — ' +
+                MG.fmtRp(MG.assetPrice(state, 'saham',
+                  { clubId:state.userClubId, sharePct:pct })) +
+                ' (klub Anda)</option>';
+            }).join('') + '</select>';
+        } else if (item.id === 'klub') {
+          extra = '<label>Nama klub sendiri</label>' +
+            '<input id="asset-club-name" maxlength="40" ' +
+            'placeholder="mis. Garuda Muda FC" value="Garuda Muda FC">' +
+            '<label>Warna klub</label><select id="asset-club-color">' +
+            [['#14532d','Hijau'],['#1d4ed8','Biru'],['#b91c1c','Merah'],
+             ['#111827','Hitam'],['#6d28d9','Ungu'],['#ca8a04','Emas']]
+            .map(function (c) {
+              return '<option value="' + c[0] + '">' + c[1] + '</option>';
+            }).join('') + '</select>';
+        }
+        return '<section class="asset-item"><div class="asset-head">' +
+          '<span class="asset-icon" aria-hidden="true">' +
+          ic(item.icon, 22) + '</span><div class="grow"><b>' +
+          esc(item.label) + '</b><div class="small muted">' +
+          esc(item.desc) + '</div></div></div>' +
+          '<div class="sponsor-facts">' +
+          '<div><span>Harga</span><b>' +
+          (item.id === 'saham' ? 'mulai ' : '') + MG.fmtRp(price) +
+          (item.id === 'saham' ? ' (5%)' : '') + '</b></div>' +
+          '<div><span>Arus / bln</span><b>' +
+          (item.id === 'saham' ? 'dividen ~4%/thn'
+            : (item.incomeMonthly - item.upkeepMonthly >= 0 ? '+' : '') +
+              MG.fmtRp(item.incomeMonthly - item.upkeepMonthly)) +
+          '</b></div>' +
+          '<div><span>Nilai / musim</span><b>' +
+          (item.id === 'saham' ? 'ikut performa klub'
+            : (item.growth >= 0 ? '+' : '') +
+              Math.round(item.growth * 100) + '%') + '</b></div>' +
+          '<div><span>Dimiliki</span><b>' + owned + '/' + item.max +
+          '</b></div></div>' + extra +
+          '<button class="btn asset-buy" data-act="asset-buy" data-id="' +
+          item.id + '"' + (afford ? '' : ' disabled') + '>' +
+          ic('wallet',16) + ' Beli ' + esc(item.label) + '</button>' +
+          (afford ? '' : '<p class="small muted">Saldo pribadi belum ' +
+            'cukup / batas tercapai.</p>') + '</section>';
+      }).join('') + '</div>';
+    if (pf.log.length) {
+      html += '<details class="info-details"><summary>Riwayat Pribadi</summary>' +
+        pf.log.slice(0, 12).map(function (f) {
+          return '<div class="flex" style="padding:7px 0;border-bottom:1px solid var(--line)">' +
+            '<div class="grow small">' + esc(f.label) +
+            ' <span class="muted">musim ' + f.season + '</span></div>' +
+            '<b class="' + (f.amount >= 0 ? 'good' : 'bad') + '">' +
+            (f.amount >= 0 ? '+' : '') + MG.fmtRp(f.amount) +
+            '</b></div>';
+        }).join('') + '</details>';
+    }
+    return html + '</div>';
+  }
   function viewKarier() {
     if (MG.ensureManager) MG.ensureManager(state);
     var p = state.managerProfile;
@@ -1522,7 +1639,7 @@
       boardSummaryHtml() +
       '<button class="btn secondary mt" data-act="nav" data-id="dewan">' +
       ic('target', 16) + ' Buka Target Dewan</button></div>';
-    var html = storyDramaHtml() + identityCardHtml() + boardHtml +
+    var html = storyDramaHtml() + identityCardHtml() + personalAssetsHtml() + boardHtml +
       '<div class="card"><h2>' + ic('award',20) + ' Profil Manajer</h2>' +
       '<div class="flex"><div class="rating-ring big" style="--pct:' + Math.round(p.rating) + '">' + Math.round(p.rating) + '</div>' +
       '<div class="grow"><b style="font-size:18px">' + esc(state.manager) + '</b> <span class="badge gold">' + esc(mode.label) + '</span>' +
@@ -3431,10 +3548,12 @@
   // tidak ter-acc. Tawaran terpilih ter-highlight; Terima/Nego/Tolak
   // menampilkan hasil jelas di banner popup + toast, slot langsung
   // terisi/berubah di halaman belakang popup.
-  function sponsorInitials(name) {
-    return esc(String(name || '?').split(/\s+/).map(function (w) {
-      return w.charAt(0);
-    }).join('').slice(0, 3).toUpperCase());
+  // V3.1 logo sponsor vektor prosedural (bentuk+simbol industri+
+  // wordmark), bukan teks inisial.
+  function sponsorLogoHtml(name, category) {
+    return MG.sponsorLogoSVG
+      ? MG.sponsorLogoSVG(name, category, 132)
+      : '<span class="sponsor-logo" aria-hidden="true">?</span>';
   }
   function sponsorOfferCardHtml(def, o, selected) {
     var current = o.currentValue || o.baseValue;
@@ -3445,8 +3564,8 @@
     var packs = MG.commercialPackages ? MG.commercialPackages(state, def.key, o) : [];
     return '<section class="sponsor-incoming-card' + (selected ? ' selected' : '') +
       '" aria-label="Penawaran ' + esc(o.name) + '">' +
-      '<div class="sponsor-brand"><span class="sponsor-logo" aria-hidden="true">' +
-      sponsorInitials(o.name) + '</span><div class="grow"><b>' + esc(o.name) + '</b>' +
+      '<div class="sponsor-brand">' + sponsorLogoHtml(o.name, o.category) +
+      '<div class="grow"><b>' + esc(o.name) + '</b>' +
       (selected ? ' <span class="badge green">' + ic('check', 12) + ' Dipilih</span>' : '') +
       '<div class="small muted">' + esc(o.tier || 'nasional') + ' • ' +
       esc(o.origin || '') + ' • ' + esc(o.category || '') + '</div></div></div>' +
@@ -3505,8 +3624,9 @@
         '<span>' + esc(notice.text) + '</span></div>';
     html += '<p class="small muted">' + esc(def.desc) + '</p>';
     if (active) {
-      html += '<div class="sponsor-current"><span class="sponsor-logo" aria-hidden="true">' +
-        sponsorInitials(contract.name) + '</span><div class="grow"><b>' +
+      html += '<div class="sponsor-current">' +
+        sponsorLogoHtml(contract.name, contract.category) +
+        '<div class="grow"><b>' +
         esc(contract.name) + '</b> <span class="badge green">Aktif</span>' +
         '<div class="small muted">' + MG.fmtRp(contract.perSeason) +
         '/musim • sisa ' + contract.years + ' musim • bonus ' +
@@ -3620,6 +3740,16 @@
           sum.reputation + ' • ' + esc(sum.reputationLabel) + '</b></div>' +
         '</div>';
     }
+    if (com && com.slots.main && com.slots.main.status === 'active') {
+      var mainSponsor = com.slots.main;
+      html += '<div class="jersey-preview" aria-label="Preview jersey sponsor utama">' +
+        '<span class="jersey-shirt" style="--club:' +
+        esc(c.color || '#14532d') + ';--club2:' + esc(c.color2 || '#facc15') +
+        '">' + sponsorLogoHtml(mainSponsor.name, mainSponsor.category) +
+        '</span><div class="grow"><b>Logo di Jersey</b>' +
+        '<div class="small muted">Sponsor utama ' + esc(mainSponsor.name) +
+        ' tampil di depan jersey dan papan iklan stadion.</div></div></div>';
+    }
     if (com && MG.COMMERCIAL_SLOTS) {
       html += '<div class="sponsor-grid">';
       MG.COMMERCIAL_SLOTS.forEach(function (def) {
@@ -3634,11 +3764,9 @@
           (active ? 'Aktif' : 'Kosong') + '</span></div>' +
           '<p class="small muted sponsor-slot-desc">' + esc(def.desc) + '</p>';
         if (active) {
-          var initials = esc(contract.name.split(/\s+/).map(function (w) {
-            return w.charAt(0);
-          }).join('').slice(0, 3).toUpperCase());
-          html += '<div class="sponsor-brand"><span class="sponsor-logo" ' +
-            'aria-hidden="true">' + initials + '</span><div class="grow"><b>' +
+          html += '<div class="sponsor-brand">' +
+            sponsorLogoHtml(contract.name, contract.category) +
+            '<div class="grow"><b>' +
             esc(contract.name) + '</b><div class="small muted">' +
             esc(contract.tier || 'nasional') + ' • ' + esc(contract.origin || '') +
             (contract.category ? ' • ' + esc(contract.category) : '') +
@@ -5540,6 +5668,42 @@
     }
     else if (act === 'coach-card-download') { downloadCoachCard(); }
     else if (act === 'coach-card-share') { shareCoachCard(); }
+    else if (act === 'asset-buy') {
+      var assetItem = MG.assetCatalogItem(id);
+      if (!assetItem) return;
+      var buyOpts = {};
+      if (id === 'saham') {
+        buyOpts.clubId = (document.getElementById('asset-share-club') || {}).value || state.userClubId;
+        buyOpts.sharePct = Number((document.getElementById('asset-share-pct') || {}).value || 5);
+      } else if (id === 'klub') {
+        buyOpts.name = (document.getElementById('asset-club-name') || {}).value || 'Garuda Muda FC';
+        buyOpts.color = (document.getElementById('asset-club-color') || {}).value || '#14532d';
+      }
+      var assetPrice = MG.assetPrice(state, id, buyOpts);
+      moneyConfirm('Beli ' + assetItem.label,
+        '<p>Beli <b>' + esc(assetItem.label) + '</b> seharga <b>' +
+        MG.fmtRp(assetPrice) + '</b> dari saldo pribadi?</p>' +
+        '<p class="small muted">Saldo pribadi sekarang ' +
+        MG.fmtRp(MG.ensurePersonalFinance(state).balance) +
+        '. Kas klub tidak disentuh.</p>', function () {
+          var res = MG.buyPersonalAsset(state, id, buyOpts);
+          if (res.ok) save();
+          modal = null; render(); toast(res.msg, !res.ok);
+        });
+    }
+    else if (act === 'asset-sell') {
+      var ownedAsset = MG.ensurePersonalFinance(state).assets
+        .find(function (x) { return x.id === id; });
+      if (!ownedAsset) return;
+      moneyConfirm('Jual Aset',
+        '<p>Jual <b>' + esc(ownedAsset.name) + '</b> senilai <b>' +
+        MG.fmtRp(Math.round(ownedAsset.value * 0.97)) +
+        '</b> ke saldo pribadi? Biaya transaksi 3%.</p>', function () {
+          var res = MG.sellPersonalAsset(state, id);
+          if (res.ok) save();
+          modal = null; render(); toast(res.msg, !res.ok);
+        });
+    }
     else if (act === 'pick-mode') { readDraftInputs(); draft.gameMode = id;
       if (id === 'story') draft.identity.licenseTier = 'grassroots';
       render(); }
