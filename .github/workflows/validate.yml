@@ -105,5 +105,7 @@ jobs:
         run: node tests/v296.js
       - name: Tes sponsor berkartu V2.9.7 (katalog, penawaran berkala, perpanjang/ganti, review prestasi)
         run: node tests/v297.js
+      - name: Tes jelajah kompetisi semua negara + bracket V2.9.8
+        run: node tests/v298.js
       - name: Check patch whitespace
         run: git diff --check
