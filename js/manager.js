@@ -113,13 +113,23 @@
     var p = MG.ensureManager(state);
     var swing = MG.modeRules(state).ratingSwing;
     var delta = 0, reasons = [];
-    if (summary.position === 1) { delta += 6; p.trophies++; reasons.push('juara liga'); }
+    if (summary.position === 1) { delta += 6; reasons.push('juara liga'); }
     else if (summary.targetMet) { delta += 2.5; reasons.push('target dewan tercapai'); }
     else { delta -= 3; reasons.push('target dewan gagal'); }
     var cupWon = summary.cupWinner === state.userClubId || summary.aseanWinner === state.userClubId;
-    if (cupWon) { delta += 3.5; p.trophies++; reasons.push('juara piala'); }
-    if (summary.libWinner === state.userClubId) { delta += 6; p.trophies++; reasons.push('juara Copa Libertadores'); }
-    if (summary.sudaWinner === state.userClubId) { delta += 4; p.trophies++; reasons.push('juara Copa Sudamericana'); }
+    if (cupWon) { delta += 3.5; reasons.push('juara piala'); }
+    if (summary.libWinner === state.userClubId) { delta += 6; reasons.push('juara Copa Libertadores'); }
+    if (summary.sudaWinner === state.userClubId) { delta += 4; reasons.push('juara Copa Sudamericana'); }
+    // V2.9.10: hitung SEMUA trofi tercatat (liga/piala/ASEAN/super cup/
+    // semua kontinental), bukan hanya sebagian seperti sebelumnya.
+    if (Array.isArray(summary.honours)) p.trophies += summary.honours.length;
+    else {
+      if (summary.position === 1) p.trophies++;
+      if (summary.cupWinner === state.userClubId) p.trophies++;
+      if (summary.aseanWinner === state.userClubId) p.trophies++;
+      if (summary.libWinner === state.userClubId) p.trophies++;
+      if (summary.sudaWinner === state.userClubId) p.trophies++;
+    }
     var promoted = (summary.promoted || []).indexOf(state.userClubId) >= 0;
     var relegated = (summary.relegated || []).indexOf(state.userClubId) >= 0;
     if (promoted) { delta += 4; p.promotions++; reasons.push('promosi'); }
@@ -136,11 +146,315 @@
       targetPos: summary.targetPos, targetMet: !!summary.targetMet,
       champion: summary.position === 1, cupWon: cupWon,
       libWon: summary.libWinner === state.userClubId, sudaWon: summary.sudaWinner === state.userClubId,
-      promoted: promoted, relegated: relegated, ratingAfter: p.rating
+      promoted: promoted, relegated: relegated, ratingAfter: p.rating,
+      leagueName: summary.leagueName || (MG.leagueNameOf ? MG.leagueNameOf(state) : null),
+      honours: summary.honours || [], runnerUps: summary.runnerUps || [],
+      individualAwards: summary.individualAwards || []
     });
     p.history = p.history.slice(0, 30);
     if (state.gameMode === 'story') MG.storySeasonCheck(state, summary);
     return delta;
+  };
+
+  // ---- V2.9.10 lemari trofi + riwayat karier visual ------------------
+  // Semua diturunkan dari data yang benar-benar tercatat: summary musim
+  // (state.history), riwayat manajer, arsip penghargaan, final musim
+  // berjalan, dan riwayat timnas. Runner-up lama yang tidak tercatat
+  // TIDAK dikarang; musim baru mencatatnya terstruktur di summary.
+  MG.AWARD_LABELS = {
+    club_champion: 'Juara Liga', golden_boot: 'Sepatu Emas (Top Skor)',
+    player_of_season: 'Pemain Terbaik Musim',
+    young_player: 'Pemain Muda Terbaik'
+  };
+  function cabinetClubName(id) {
+    var c = id && MG.clubData ? MG.clubData(id) : null;
+    return c ? c.name : (id || '-');
+  }
+  function honourItem(key, name, season, clubId, kind, icon) {
+    return { key: key, name: name, season: season, clubId: clubId || null,
+      clubName: clubId ? cabinetClubName(clubId) : null,
+      kind: kind || 'klub', icon: icon || 'trophy' };
+  }
+  function continentalName(key) {
+    return (MG.CONTINENTAL_NAMES && MG.CONTINENTAL_NAMES[key]) || key;
+  }
+  // Trofi + runner-up satu summary musim (dipakai endSeason agar
+  // tercatat terstruktur, dan cabinet untuk summary lama).
+  MG.seasonHonours = function (state, summary) {
+    var clubId = summary.userClubId || state.userClubId;
+    var season = summary.season, out = [], seen = {};
+    function add(key, name, icon) {
+      var k = season + '|' + key + '|' + clubId;
+      if (seen[k]) return; seen[k] = true;
+      out.push(honourItem(key, name, season, clubId, 'klub', icon));
+    }
+    if (summary.champion === clubId || summary.position === 1)
+      add('liga', summary.leagueName || 'Liga', 'trophy');
+    if (summary.aperturaChampion === clubId) add('apertura', 'Apertura', 'trophy');
+    if (summary.clausuraChampion === clubId) add('clausura', 'Clausura', 'trophy');
+    if (summary.cupWinner === clubId)
+      add('piala', summary.cupName || 'Piala Domestik', 'trophy');
+    if (summary.aseanWinner === clubId) add('asean', 'ASEAN Cup', 'globe');
+    if (summary.superCupWinner === clubId)
+      add('supercup', summary.superCupName || 'Super Cup', 'medal');
+    var winners = summary.continentalWinners || {};
+    Object.keys(winners).forEach(function (k) {
+      if (winners[k] === clubId) add('cont-' + k, continentalName(k), 'globe');
+    });
+    if (summary.libWinner === clubId) add('cont-lib', continentalName('lib'), 'globe');
+    if (summary.sudaWinner === clubId) add('cont-suda', continentalName('suda'), 'globe');
+    return out;
+  };
+  MG.seasonRunnerUps = function (state, summary) {
+    var clubId = summary.userClubId || state.userClubId;
+    var season = summary.season, out = [], seen = {};
+    function add(key, name, icon) {
+      var k = season + '|' + key + '|' + clubId;
+      if (seen[k]) return; seen[k] = true;
+      out.push(honourItem(key, name, season, clubId, 'klub', icon || 'medal'));
+    }
+    if (Array.isArray(summary.runnerUps)) {
+      summary.runnerUps.forEach(function (r) {
+        if (r && r.key) add(r.key, r.name || r.key, r.icon);
+      });
+      if (out.length) return out;
+    }
+    if (summary.position === 2 && summary.champion !== clubId)
+      add('liga', summary.leagueName || 'Liga', 'trophy');
+    // Final tercatat lewat evaluasi target: capai Final tapi bukan juara.
+    (summary.compTargets || []).forEach(function (ct) {
+      if (ct.reached !== 'Final') return;
+      var isCup = summary.cupName && ct.name === summary.cupName;
+      if (isCup && summary.cupWinner !== clubId) add('piala', ct.name);
+      else if (!isCup) {
+        var won = Object.keys(summary.continentalWinners || {}).some(function (k) {
+          return summary.continentalWinners[k] === clubId &&
+            continentalName(k) === ct.name;
+        });
+        if (!won) add('cont-' + ct.name, ct.name, 'globe');
+      }
+    });
+    return out;
+  };
+  function currentSeasonHonours(state) {
+    var out = [], runners = [], clubId = state.userClubId, season = state.season;
+    function add(list, key, name, icon) {
+      if (list.some(function (x) { return x.key === key; })) return;
+      list.push(honourItem(key, name, season, clubId, 'klub', icon));
+    }
+    if (state.cup && state.cup.winner === clubId)
+      add(out, 'piala', state.cup.name || 'Piala Domestik', 'trophy');
+    if (state.asean && state.asean.winner === clubId)
+      add(out, 'asean', 'ASEAN Cup', 'globe');
+    var cont = state.continental && state.continental.comps;
+    if (cont) Object.keys(cont).forEach(function (k) {
+      var comp = cont[k];
+      if (!comp) return;
+      if (comp.winner === clubId) add(out, 'cont-' + k, continentalName(k), 'globe');
+      var fin = (comp.ties || []).find(function (t) {
+        return t.stage === 'Final' && t.winner;
+      });
+      if (fin && fin.winner !== clubId &&
+          (fin.teamA === clubId || fin.teamB === clubId))
+        add(runners, 'cont-' + k, continentalName(k), 'globe');
+    });
+    var wc = state.worldComp && state.worldComp.superCups
+      ? state.worldComp.superCups[state.countryId] : null;
+    if (wc && wc.played && wc.winner) {
+      if (wc.winner === clubId) add(out, 'supercup', wc.name || 'Super Cup', 'medal');
+      else if (wc.homeId === clubId || wc.awayId === clubId)
+        add(runners, 'supercup', wc.name || 'Super Cup', 'medal');
+    }
+    if (state.splitSeason) {
+      if (state.splitSeason.aperturaChampion === clubId)
+        add(out, 'apertura', 'Apertura', 'trophy');
+      if (state.splitSeason.clausuraChampion === clubId)
+        add(out, 'clausura', 'Clausura', 'trophy');
+    }
+    [['piala', state.cup], ['asean', state.asean]].forEach(function (pair) {
+      var comp = pair[1];
+      if (!comp || !comp.winner || comp.winner === clubId) return;
+      var last = (comp.results || [])[comp.results.length - 1];
+      if (last && (last.homeId === clubId || last.awayId === clubId))
+        add(runners, pair[0], comp.name || pair[0], 'trophy');
+    });
+    return { trophies: out, runnerUps: runners };
+  }
+  MG.careerCabinet = function (state) {
+    var profile = MG.ensureManager ? MG.ensureManager(state) : (state.managerProfile || {});
+    var trophies = [], runnerUps = [], individual = [], seen = {};
+    function push(list, item) {
+      var k = item.season + '|' + item.key + '|' + (item.clubId || item.teamId || '') +
+        '|' + (item.winnerName || '');
+      if (seen[k]) return; seen[k] = true; list.push(item);
+    }
+    var managerBySeason = {};
+    (profile.history || []).forEach(function (h) { managerBySeason[h.season] = h; });
+    var seasonClub = {};
+    (state.history || []).forEach(function (summary) {
+      var mh = managerBySeason[summary.season];
+      var clubId = summary.userClubId || (mh && mh.clubId) || state.userClubId;
+      seasonClub[summary.season] = clubId;
+      var enriched = Object.assign({}, summary, { userClubId: clubId });
+      MG.seasonHonours(state, enriched).forEach(function (x) { push(trophies, x); });
+      MG.seasonRunnerUps(state, enriched).forEach(function (x) { push(runnerUps, x); });
+      (summary.awards || []).forEach(function (a) {
+        if (a.id !== 'club_champion' && a.clubId === clubId)
+          push(individual, { key: 'award-' + a.id,
+            name: MG.AWARD_LABELS[a.id] || a.id, season: summary.season,
+            clubId: clubId, clubName: cabinetClubName(clubId),
+            winnerName: a.winnerName, value: a.value || null,
+            kind: 'individu', icon: 'award' });
+      });
+    });
+    // Musim yang hanya ada di riwayat manajer (summary hilang/lama).
+    (profile.history || []).forEach(function (h) {
+      if ((state.history || []).some(function (x) { return x.season === h.season; })) return;
+      seasonClub[h.season] = h.clubId;
+      if (h.champion) push(trophies, honourItem('liga', h.leagueName || 'Liga', h.season, h.clubId, 'klub', 'trophy'));
+      if (h.cupWon) push(trophies, honourItem('piala', 'Piala Domestik', h.season, h.clubId, 'klub', 'trophy'));
+      if (h.libWon) push(trophies, honourItem('cont-lib', continentalName('lib'), h.season, h.clubId, 'klub', 'globe'));
+      if (h.sudaWon) push(trophies, honourItem('cont-suda', continentalName('suda'), h.season, h.clubId, 'klub', 'globe'));
+      (h.honours || []).forEach(function (x) { push(trophies, x); });
+      (h.runnerUps || []).forEach(function (x) { push(runnerUps, x); });
+    });
+    // Arsip penghargaan lintas musim (termasuk musim berjalan).
+    (state.awards || []).forEach(function (a) {
+      var clubId = seasonClub[a.season] ||
+        (a.season === state.season ? state.userClubId : null);
+      if (a.id === 'club_champion' || !clubId || a.clubId !== clubId) return;
+      push(individual, { key: 'award-' + a.id,
+        name: MG.AWARD_LABELS[a.id] || a.id, season: a.season,
+        clubId: clubId, clubName: cabinetClubName(clubId),
+        winnerName: a.winnerName, value: a.value || null,
+        kind: 'individu', icon: 'award' });
+    });
+    // Trofi musim berjalan yang sudah dimenangkan sebelum akhir musim.
+    var current = currentSeasonHonours(state);
+    current.trophies.forEach(function (x) { push(trophies, x); });
+    current.runnerUps.forEach(function (x) { push(runnerUps, x); });
+    // Timnas: juara/runner-up hanya bila tercatat di riwayat.
+    var nationalHistory = ((state.national && state.national.history) || [])
+      .map(function (h) {
+        var teamId = h.teamId || (state.national && state.national.teamId) || 'IDN';
+        var team = MG.nationalTeam ? MG.nationalTeam(teamId) : null;
+        var label = h.compLabel || h.summary || h.comp;
+        var isChampion = h.champion === teamId ||
+          /(^|\b)JUARA\b/.test(String(h.summary || ''));
+        var isRunner = h.runnerUp === teamId ||
+          /runner-up/i.test(String(h.summary || ''));
+        var entry = { season: h.season, comp: h.comp, label: label,
+          summary: h.summary, teamId: teamId,
+          teamName: team ? team.name : teamId,
+          champion: !!isChampion, runnerUp: !!isRunner };
+        if (isChampion) push(trophies, { key: 'nat-' + h.comp,
+          name: label, season: h.season, teamId: teamId,
+          clubName: entry.teamName, kind: 'timnas', icon: 'flag' });
+        else if (isRunner) push(runnerUps, { key: 'nat-' + h.comp,
+          name: label, season: h.season, teamId: teamId,
+          clubName: entry.teamName, kind: 'timnas', icon: 'flag' });
+        return entry;
+      });
+    var bySeasonDesc = function (a, b) {
+      return b.season - a.season || String(a.name).localeCompare(String(b.name));
+    };
+    trophies.sort(bySeasonDesc); runnerUps.sort(bySeasonDesc);
+    individual.sort(bySeasonDesc);
+    // Linimasa per musim: gabungan summary + riwayat manajer + musim ini.
+    var timelineMap = {};
+    (state.history || []).forEach(function (summary) {
+      var mh = managerBySeason[summary.season] || {};
+      timelineMap[summary.season] = {
+        season: summary.season, clubId: seasonClub[summary.season],
+        clubName: cabinetClubName(seasonClub[summary.season]),
+        leagueName: summary.leagueName || mh.leagueName || null,
+        position: summary.position, targetPos: summary.targetPos,
+        targetMet: !!summary.targetMet,
+        promoted: (summary.promoted || []).indexOf(seasonClub[summary.season]) >= 0,
+        relegated: (summary.relegated || []).indexOf(seasonClub[summary.season]) >= 0,
+        ratingAfter: mh.ratingAfter != null ? mh.ratingAfter : null,
+        current: false
+      };
+    });
+    (profile.history || []).forEach(function (h) {
+      if (timelineMap[h.season]) return;
+      timelineMap[h.season] = { season: h.season, clubId: h.clubId,
+        clubName: h.clubName || cabinetClubName(h.clubId),
+        leagueName: h.leagueName || null, position: h.position,
+        targetPos: h.targetPos, targetMet: !!h.targetMet,
+        promoted: !!h.promoted, relegated: !!h.relegated,
+        ratingAfter: h.ratingAfter, current: false };
+    });
+    if (!timelineMap[state.season] || !state.seasonOver) {
+      var cur = timelineMap[state.season] || {};
+      timelineMap[state.season] = Object.assign({}, cur, {
+        season: state.season, clubId: state.userClubId,
+        clubName: cabinetClubName(state.userClubId),
+        leagueName: MG.leagueNameOf ? MG.leagueNameOf(state) : cur.leagueName,
+        position: cur.position || null,
+        targetPos: state.board ? state.board.targetPos : cur.targetPos,
+        current: !state.seasonOver
+      });
+    }
+    var timeline = Object.keys(timelineMap).map(function (season) {
+      var row = timelineMap[season];
+      row.trophies = trophies.filter(function (x) {
+        return x.season === row.season && x.kind === 'klub';
+      });
+      row.runnerUps = runnerUps.filter(function (x) {
+        return x.season === row.season && x.kind === 'klub';
+      });
+      row.individual = individual.filter(function (x) {
+        return x.season === row.season;
+      });
+      row.national = nationalHistory.filter(function (x) {
+        return x.season === row.season;
+      });
+      return row;
+    }).sort(function (a, b) { return b.season - a.season; });
+    var clubsMap = {};
+    timeline.forEach(function (row) {
+      if (!row.clubId) return;
+      if (!clubsMap[row.clubId]) clubsMap[row.clubId] = {
+        clubId: row.clubId, clubName: row.clubName, seasons: 0,
+        firstSeason: row.season, lastSeason: row.season, trophies: 0
+      };
+      var c = clubsMap[row.clubId];
+      c.seasons++; c.firstSeason = Math.min(c.firstSeason, row.season);
+      c.lastSeason = Math.max(c.lastSeason, row.season);
+    });
+    trophies.forEach(function (x) {
+      if (x.clubId && clubsMap[x.clubId]) clubsMap[x.clubId].trophies++;
+    });
+    var clubs = Object.keys(clubsMap).map(function (k) { return clubsMap[k]; })
+      .sort(function (a, b) { return b.lastSeason - a.lastSeason; });
+    var nationalTeams = {};
+    nationalHistory.forEach(function (x) { nationalTeams[x.teamId] = x.teamName; });
+    if (state.national && state.national.coach) {
+      var tid = state.national.teamId || 'IDN';
+      var tt = MG.nationalTeam ? MG.nationalTeam(tid) : null;
+      nationalTeams[tid] = tt ? tt.name : tid;
+    }
+    var matches = profile.matches || 0;
+    return {
+      trophies: trophies, runnerUps: runnerUps, individual: individual,
+      timeline: timeline, clubs: clubs, nationalHistory: nationalHistory,
+      stats: {
+        rating: profile.rating, reputation: profile.reputation,
+        matches: matches, wins: profile.wins || 0, draws: profile.draws || 0,
+        losses: profile.losses || 0, points: profile.points || 0,
+        winPct: matches ? Math.round((profile.wins || 0) / matches * 100) : 0,
+        ppg: matches ? Math.round((profile.points || 0) / matches * 100) / 100 : 0,
+        trophies: trophies.length, runnerUps: runnerUps.length,
+        individual: individual.length,
+        promotions: profile.promotions || 0,
+        relegations: profile.relegations || 0,
+        sackings: profile.sackings || 0,
+        financeScore: profile.financeScore,
+        seasons: timeline.length, clubs: clubs.length,
+        nationalTeams: Object.keys(nationalTeams).length
+      }
+    };
   };
 
   // ---- Story ----

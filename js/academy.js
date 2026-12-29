@@ -515,8 +515,11 @@
         var minutes = g.where === 'utama' ? (p.minutes || 0)
           : ((p.youthStats && p.youthStats.minutes) || 0);
         var minutesMult = minutes > 600 ? 1.15 : minutes > 200 ? 1.05 : 0.92;
-        var teamFocusMult = state.trainingFocus === 'pemuda' && p.age <= 21 ? 1.25
-          : state.trainingFocus === 'fisik' && t.focus === 'fisik' ? 1.15 : 1;
+        var teamFocus = MG.trainingFocusOf ? MG.trainingFocusOf(state)
+          : state.trainingFocus;
+        var teamFocusMult = teamFocus === 'pemuda' && p.age <= 21 ? 1.25
+          : teamFocus === 'fisik' && t.focus === 'fisik' ? 1.15
+          : teamFocus === 'taktik' ? 0.94 : 1;
         var sponsorMult = g.where !== 'utama' && MG.academySponsorActive(state) ? 1.06 : 1;
         t.progress += ageBase * inten.mult * staffMult * mentorMult *
           minutesMult * teamFocusMult * sponsorMult * rng.range(0.85, 1.15);

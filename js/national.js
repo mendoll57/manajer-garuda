@@ -733,6 +733,9 @@
       : wc.champion === myId(state) ? myTeam(state).name.toUpperCase() + ' JUARA PIALA DUNIA!'
       : myTeam(state).name + ' terhenti di ' + wc.indonesiaStage + '.';
     nat.history.unshift({ season: state.season, comp: 'worldcup',
+      compLabel: 'Piala Dunia FIFA', teamId: myId(state),
+      champion: wc.champion,
+      runnerUp: final.winner === final.homeId ? final.awayId : final.homeId,
       summary: 'Piala Dunia: juara ' + champName + '. ' + idnSummary });
     nat.history = nat.history.slice(0, 30);
     if (wc.champion === myId(state)) {
@@ -1392,7 +1395,17 @@
     function finishComp(compKey, summary, qualified, champion) {
       var c = nat.comps[compKey];
       if (c) { c.finished = true; c.qualified = qualified; c.champion = champion || null; c.stage = 'Selesai'; }
-      nat.history.unshift({ season: state.season, comp: compKey, summary: summary });
+      // V2.9.10: riwayat terstruktur untuk lemari trofi Karier.
+      var teamId = myId(state);
+      var isChampion = champion === teamId || /(^|\b)JUARA\b/.test(summary);
+      var isRunner = /runner-up/i.test(summary);
+      nat.history.unshift({ season: state.season, comp: compKey,
+        compLabel: (c && c.label) ||
+          (MG.NATIONAL_COMP_LABEL && MG.NATIONAL_COMP_LABEL[compKey]) || compKey,
+        teamId: teamId,
+        champion: isChampion ? teamId : (champion || null),
+        runnerUp: isRunner ? teamId : null,
+        summary: summary });
       nat.history = nat.history.slice(0, 30);
     }
 

@@ -659,6 +659,30 @@
           'Tim B piala).'
       });
     }
+    // V2.9.10: lemari trofi di Karier (Penghargaan digabung), ikon
+    // kondisi konsisten, berita rutin jadi ringkasan mingguan, pilihan
+    // berefek nol dihapus. Arsip berita lama TIDAK dihapus/digabung
+    // paksa; ringkasan hanya berlaku untuk kabar rutin baru. Fokus
+    // staff/latihan 'seimbang' lama dipindah ke fokus berefek.
+    if (MG.trainingFocusOf) data.trainingFocus = MG.trainingFocusOf(data);
+    data.staffFocus = data.staffFocus || {};
+    if (MG.STAFF_ROLES && MG.staffFocusOf) MG.STAFF_ROLES.forEach(function (role) {
+      data.staffFocus[role.key] = MG.staffFocusOf(data, role.key);
+    });
+    if (!data.uxV2910) {
+      data.uxV2910 = true;
+      if (MG.addNews) MG.addNews(data, {
+        cat: 'klub', kind: 'info', importance: 'penting',
+        title: 'Lemari trofi & ringkasan mingguan (V2.9.10)',
+        body: 'Menu Penghargaan digabung ke Karier: ada lemari trofi ' +
+          'per kompetisi/musim, runner-up, penghargaan individu, ' +
+          'riwayat klub/timnas, dan statistik karier. Ikon kondisi ' +
+          'pemain kini konsisten di semua daftar. Berita rutin ' +
+          'diterbitkan sebagai satu ringkasan mingguan; berita penting ' +
+          'tetap langsung. Arsip berita lamamu tidak dihapus.',
+        action: { screen: 'karier', label: 'Lihat Lemari Trofi' }
+      });
+    }
     if (MG.crud && MG.crud.applyClubOverrides) MG.crud.applyClubOverrides(data);
     return data;
   };
@@ -1267,8 +1291,13 @@
       }
     }
     var newNews = (state.news || []).filter(function (n) {
-      return !beforeNews[fastSimNewsKey(n)];
+      return !beforeNews[fastSimNewsKey(n)] &&
+        (!MG.newsVisible || MG.newsVisible(n));
     });
+    var digestItems = newNews.reduce(function (sum, n) {
+      return sum + (n.cat === 'ringkasan' && n.digestItems
+        ? n.digestItems.length : 0);
+    }, 0);
     var important = newNews.filter(function (n) {
       return n.importance === 'penting' || n.kind === 'good' ||
         n.kind === 'warn' || n.cat === 'hasil' || n.cat === 'transfer' ||
@@ -1285,7 +1314,7 @@
     });
     return { requested: target, played: results.length, results: results,
       stopped: stopped, blockers: MG.fastSimBlockers(state),
-      news: important, newsCount: newNews.length, injuries: injuries,
+      news: important, newsCount: newNews.length, digestItems: digestItems, injuries: injuries,
       balanceBefore: beforeBalance, balanceAfter: state.balance || 0,
       balanceDelta: (state.balance || 0) - beforeBalance,
       matchdayIndex: state.matchdayIndex, seasonOver: !!state.seasonOver };

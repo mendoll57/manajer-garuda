@@ -559,13 +559,13 @@
       staff: null, staffMarket: [], freeAgents: [], news: [], history: [], retiredPlayers: [], awards: [],
       tactics: { formation: '4-3-3', pressing: 'sedang', tempo: 'sedang', line: 'sedang', width: 'sedang', mentality: 'seimbang', slotPositions: {} },
       lineupOverride: {}, teamSchemes: null, schemeByComp: null,
-      subInstruction: null, trainingFocus: 'seimbang', ticketPrice: 0,
+      subInstruction: null, trainingFocus: 'taktik', ticketPrice: 0,
       facilities: { training: 2, academy: 2, medical: 2, stadium: 2, commercial: 2 },
       facilityQueue: [], sponsor: null, sponsorOffers: [], apparel: null, board: null,
       financeLog: [], transferLog: [], seasonOver: false, sacked: false, jobOffer: null,
       youthMinutes: 0, lastReport: null, transferWindowNote: '',
       matchMode: 'key', liveSpeed: 1, setPieceTakers: null, economyV242: true, commercial: null, academy: null, national: null, media: null,
-      tutorial: { seen: false, step: 0, skipped: false }, uxV299: true,
+      tutorial: { seen: false, step: 0, skipped: false }, uxV299: true, uxV2910: true,
       worldLeagues: [], scouting: [], aiManagers: {}, clubOverrides: {}
     };
     var nextId = nextIdFactory(state);
@@ -676,7 +676,7 @@
 
   // ---- Berita v2 (V2.4): kategori, headline+body, logo klub, unread ----
   MG.NEWS_CATS = { hasil:'Hasil', transfer:'Transfer', dewan:'Dewan', media:'Media',
-    dunia:'Dunia', story:'Story', klub:'Klub', scout:'Scout', akademi:'Akademi', timnas:'Timnas' };
+    dunia:'Dunia', story:'Story', klub:'Klub', scout:'Scout', akademi:'Akademi', timnas:'Timnas', ringkasan:'Ringkasan Mingguan' };
   function newsCatGuess(text, kind) {
     var t = String(text || '').toLowerCase();
     if (kind === 'offer' || /tawaran kerja|pindah dari|resmi menjadi manajer/.test(t)) return 'transfer';
@@ -703,10 +703,80 @@
       kind: n.kind || 'info', title: title, body: text, text: text,
       clubId: n.clubId || null, playerId: n.playerId || null,
       importance: n.importance || (['warn','bad','offer'].indexOf(n.kind) >= 0 ? 'penting' : 'rutin'),
+      importanceExplicit: !!n.importance,
       read: n.read == null ? true : !!n.read,
       action: n.action || null,
-      season: n.season || state.season, md: n.md == null ? state.matchdayIndex : n.md
+      season: n.season || state.season, md: n.md == null ? state.matchdayIndex : n.md,
+      digestPending: !!n.digestPending, digested: !!n.digested,
+      digestId: n.digestId || null,
+      digestItems: Array.isArray(n.digestItems) ? n.digestItems : null,
+      digestCats: Array.isArray(n.digestCats) ? n.digestCats : null
     };
+  };
+  // V2.9.10: berita rutin tidak lagi membanjiri feed satu-satu. Item
+  // rutin tetap tersimpan (arsip tidak hilang) tetapi ditandai
+  // digestPending dan disembunyikan dari feed/unread sampai diterbitkan
+  // sebagai SATU ringkasan mingguan berkelompok di akhir pekan liga.
+  // Berita penting/butuh aksi tetap langsung. Klasifikasi eksplisit
+  // importance selalu menang; pola di bawah menangkap juara/final/
+  // promosi/degradasi/pemecatan/tawaran/undangan/cedera serius yang
+  // oleh pemanggil lama hanya diberi kind good/info.
+  MG.newsIsImportant = function (item) {
+    if (!item) return false;
+    if (item.importanceExplicit && item.importance === 'penting') return true;
+    if (item.importanceExplicit && item.importance === 'rutin') return false;
+    if (['warn', 'bad', 'offer'].indexOf(item.kind) >= 0) return true;
+    if (item.action) return true;
+    var t = ((item.title || '') + ' ' + (item.body || item.text || ''))
+      .toLowerCase();
+    if (/(^|\b)juara\b|menjuarai|runner-up|promosi!|degradasi:|dipecat|memecat|tawaran|undangan melatih|meminta dijual|deadline day|konferensi pers menunggu|bab selesai|lolos piala dunia|lolos ke .*musim depan|musim .* selesai|penghargaan .*:/.test(t))
+      return true;
+    if (item.cat === 'dewan' && /peringatan|dipecat|target|bonus|pinjaman/.test(t))
+      return true;
+    if (item.cat === 'timnas' && /juara|runner-up|lolos|gugur|dipecat|memecat|final/.test(t))
+      return true;
+    return false;
+  };
+  MG.newsVisible = function (n) {
+    return !!n && !n.digestPending && !n.digested;
+  };
+  MG.pendingDigestNews = function (state) {
+    return (state.news || []).filter(function (n) { return n.digestPending; });
+  };
+  // Terbitkan antrean rutin sebagai satu ringkasan. Idempoten: antrean
+  // kosong -> null, tidak ada ringkasan dobel untuk pekan yang sama
+  // karena item yang sudah digested tidak pernah masuk antrean lagi.
+  MG.flushWeeklyNewsDigest = function (state, label) {
+    var pending = MG.pendingDigestNews(state);
+    if (!pending.length) return null;
+    var items = pending.slice().reverse().map(function (n) {
+      return { cat: n.cat, kind: n.kind, title: n.title, body: n.body,
+        clubId: n.clubId || null, playerId: n.playerId || null,
+        season: n.season, md: n.md };
+    });
+    var cats = [];
+    items.forEach(function (x) { if (cats.indexOf(x.cat) < 0) cats.push(x.cat); });
+    var groups = cats.map(function (cat) {
+      var rows = items.filter(function (x) { return x.cat === cat; });
+      return (MG.NEWS_CATS[cat] || cat) + ' (' + rows.length + '): ' +
+        rows.map(function (x) { return x.title; }).join(' • ');
+    });
+    state.nextId = (state.nextId || 1) + 1;
+    var digest = MG.normalizeNewsItem(state, {
+      id: 'digest-' + state.nextId, cat: 'ringkasan', kind: 'info',
+      importance: 'rutin', read: false, clubId: state.userClubId,
+      title: 'Ringkasan mingguan: ' + items.length + ' kabar rutin' +
+        (label ? ' — ' + label : ''),
+      body: groups.join(' '), digestItems: items, digestCats: cats,
+      season: state.season, md: state.matchdayIndex
+    }, 0);
+    digest.read = false;
+    pending.forEach(function (n) {
+      n.digestPending = false; n.digested = true; n.digestId = digest.id;
+      n.read = true;
+    });
+    state.news.unshift(digest);
+    return digest;
   };
   // addNews(state, 'teks', 'warn') lama tetap jalan; addNews(state, {cat,title,body,...}) baru.
   MG.addNews = function (state, textOrObj, kind) {
@@ -721,25 +791,41 @@
     obj.id = obj.id || ('n' + state.nextId);
     var item = MG.normalizeNewsItem(state, obj, 0);
     item.read = false;
+    if (!MG.newsIsImportant(item) && item.cat !== 'ringkasan') {
+      item.importance = 'rutin';
+      item.digestPending = true;
+    } else if (MG.newsIsImportant(item)) {
+      item.importance = 'penting';
+    }
     state.news.unshift(item);
-    // Retensi 120; item penting dipertahankan lebih lama dari rutin.
-    if (state.news.length > 120) {
-      var important = state.news.filter(function (n) { return n.importance === 'penting'; });
-      var routine = state.news.filter(function (n) { return n.importance !== 'penting'; });
-      state.news = important.concat(routine).slice(0, 120)
+    // Retensi 160; penting + antrean ringkasan dipertahankan, arsip
+    // rutin lama yang sudah digested dibuang lebih dulu.
+    if (state.news.length > 160) {
+      var keep = state.news.filter(function (n) {
+        return n.importance === 'penting' || n.digestPending || n.cat === 'ringkasan';
+      });
+      var rest = state.news.filter(function (n) { return keep.indexOf(n) < 0; });
+      state.news = keep.concat(rest).slice(0, 160)
         .sort(function (a, b) { return (b.season - a.season) || (b.md - a.md); });
     }
     return item;
   };
   MG.newsUnreadCount = function (state) {
-    return (state.news || []).filter(function (n) { return !n.read; }).length;
+    return (state.news || []).filter(function (n) {
+      return MG.newsVisible(n) && !n.read;
+    }).length;
   };
   MG.filterNews = function (state, filter) {
-    var list = (state.news || []).map(function (n, i) { return MG.normalizeNewsItem(state, n, i); });
+    var list = (state.news || []).map(function (n, i) {
+      return MG.normalizeNewsItem(state, n, i);
+    }).filter(MG.newsVisible);
     if (!filter || filter === 'semua') return list;
     if (filter === 'penting') return list.filter(function (n) { return n.importance === 'penting'; });
     if (filter === 'belum') return list.filter(function (n) { return !n.read; });
-    return list.filter(function (n) { return n.cat === filter; });
+    return list.filter(function (n) {
+      return n.cat === filter ||
+        (n.cat === 'ringkasan' && (n.digestCats || []).indexOf(filter) >= 0);
+    });
   };
   MG.markNewsRead = function (state, id) {
     var n = (state.news || []).find(function (x) { return x.id === id; });
@@ -747,7 +833,9 @@
     return !!n;
   };
   MG.markAllNewsRead = function (state) {
-    (state.news || []).forEach(function (n) { n.read = true; });
+    (state.news || []).forEach(function (n) {
+      if (MG.newsVisible(n)) n.read = true;
+    });
   };
 
   MG.monthlyWageBill = function (state, clubId) {
@@ -871,60 +959,58 @@
   // adalah trade-off nyata dan transparan di MG.staffEffects (bukan label).
   MG.STAFF_FOCUS = {
     commercial: [
-      { key: 'seimbang', label: 'Seimbang', desc: 'Sponsor, tiket, dan merch berjalan normal.' },
       { key: 'sponsor', label: 'Fokus Sponsor', desc: 'Nilai sponsor +3%, merchandise -2%.' },
       { key: 'merch', label: 'Fokus Merchandise', desc: 'Merchandise +4%, nilai sponsor -2%.' }
     ],
     headcoach: [
-      { key: 'seimbang', label: 'Seimbang', desc: 'Latihan dan persiapan laga seimbang.' },
       { key: 'pengembangan', label: 'Fokus Pengembangan', desc: 'Perkembangan pemain +4%, bonus taktik laga sedikit turun.' },
       { key: 'hasil', label: 'Fokus Hasil Laga', desc: 'Bonus taktik laga naik, perkembangan pemain -3%.' }
     ],
     assistant: [
-      { key: 'seimbang', label: 'Seimbang', desc: 'Membantu latihan dan pemulihan secara normal.' },
       { key: 'latihan', label: 'Fokus Latihan', desc: 'Perkembangan pemain +2%.' },
       { key: 'pemulihan', label: 'Fokus Pemulihan', desc: 'Pemulihan stamina +0,5/pekan.' }
     ],
     gkcoach: [
-      { key: 'seimbang', label: 'Seimbang', desc: 'Latihan kiper normal.' },
       { key: 'pengembangan', label: 'Fokus Pengembangan', desc: 'Perkembangan kiper +4%.' },
       { key: 'laga', label: 'Fokus Hari Laga', desc: 'Bonus pertahanan dari kiper naik di laga.' }
     ],
     fitness: [
-      { key: 'seimbang', label: 'Seimbang', desc: 'Beban fisik normal.' },
       { key: 'pemulihan', label: 'Fokus Pemulihan', desc: 'Pemulihan stamina +1/pekan.' },
       { key: 'pencegahan', label: 'Fokus Pencegahan', desc: 'Risiko cedera -5%.' }
     ],
     physio: [
-      { key: 'seimbang', label: 'Seimbang', desc: 'Rehabilitasi dan pencegahan normal.' },
       { key: 'rehabilitasi', label: 'Fokus Rehabilitasi', desc: 'Cedera pulih 1 pekan lebih cepat (rating medis ≥70).' },
       { key: 'pencegahan', label: 'Fokus Pencegahan', desc: 'Risiko cedera -8%.' }
     ],
     scout: [
-      { key: 'seimbang', label: 'Seimbang', desc: 'Penilaian pemain normal.' },
       { key: 'akurat', label: 'Fokus Akurasi', desc: 'Kesalahan penilaian pemain berkurang 1 rating.' },
       { key: 'potensi', label: 'Fokus Potensi Muda', desc: 'Kualitas prospek akademi +1, penilaian pemain sedikit meleset.' }
     ],
     academy: [
-      { key: 'seimbang', label: 'Seimbang', desc: 'Pembinaan akademi normal.' },
       { key: 'kualitas', label: 'Fokus Kualitas', desc: 'Kualitas prospek akademi +2.' },
       { key: 'pengembangan', label: 'Fokus Pengembangan', desc: 'Perkembangan pemain muda +2% lewat latihan.' }
     ],
     analyst: [
-      { key: 'seimbang', label: 'Seimbang', desc: 'Analisis lawan normal.' },
       { key: 'serangan', label: 'Fokus Serangan', desc: 'Bonus serangan dari analisis lawan naik.' },
       { key: 'bertahan', label: 'Fokus Bertahan', desc: 'Bonus pertahanan dari analisis lawan naik.' }
     ],
     ops: [
-      { key: 'seimbang', label: 'Seimbang', desc: 'Operasional dan perjalanan normal.' },
       { key: 'hemat', label: 'Fokus Hemat', desc: 'Biaya operasional -5%, kelelahan perjalanan sedikit naik.' },
       { key: 'perjalanan', label: 'Fokus Perjalanan', desc: 'Kelelahan perjalanan -8%, biaya operasional sedikit naik.' }
     ]
   };
   MG.staffFocusOf = function (state, roleKey) {
+    var opts = MG.STAFF_FOCUS[roleKey] || [];
     var f = state.staffFocus && state.staffFocus[roleKey];
-    var valid = (MG.STAFF_FOCUS[roleKey] || []).some(function (o) { return o.key === f; });
-    return valid ? f : 'seimbang';
+    var valid = opts.some(function (o) { return o.key === f; });
+    // V2.9.10: fokus 'seimbang' berefek nol dihapus; save lama jatuh
+    // ke fokus berefek pertama peran itu.
+    return valid ? f : (opts[0] ? opts[0].key : null);
+  };
+  MG.TRAINING_FOCUS_KEYS = ['pemuda', 'fisik', 'taktik'];
+  MG.trainingFocusOf = function (state) {
+    return MG.TRAINING_FOCUS_KEYS.indexOf(state && state.trainingFocus) >= 0
+      ? state.trainingFocus : 'taktik';
   };
   MG.setStaffFocus = function (state, roleKey, focusKey) {
     var opts = MG.STAFF_FOCUS[roleKey] || [];
@@ -1123,6 +1209,11 @@
       var fx = MG.staffEffects(state);
       bonusAtt += (fx.coach - 60) * 0.02 + fx.analystBonus;
       bonusDef += (fx.coach - 60) * 0.015 + (fx.gk - 60) * 0.012 + (fx.analystDefBonus || 0);
+      // V2.9.10 fokus Taktik Tim kini berefek nyata (dulu label kosong):
+      // persiapan taktik menaikkan serangan+pertahanan laga.
+      if (MG.trainingFocusOf(state) === 'taktik') {
+        bonusAtt += 0.35; bonusDef += 0.35;
+      }
       injuryRisk = fx.injuryRisk;
     } else {
       bonusAtt += MG.DIFFICULTY[state.difficulty].aiBonus;
@@ -1368,7 +1459,8 @@
       var devChance = 0;
       if (p.age <= 23 && p.rating < p.potential) devChance = 0.10 * fx.devMult * (p.minutes > 300 ? 1.5 : 0.7);
       else if (p.age <= 27 && p.rating < p.potential) devChance = 0.035 * fx.devMult;
-      if (state.trainingFocus === 'pemuda' && p.age <= 21) devChance *= 1.7;
+      if (MG.trainingFocusOf(state) === 'pemuda' && p.age <= 21) devChance *= 1.7;
+      if (MG.trainingFocusOf(state) === 'taktik') devChance *= 0.92;
       if (p.pos === 'GK') devChance *= fx.gkDevMult / Math.max(fx.devMult, 0.1);
       if (MG.trainingTick) devChance *= 0.5; // sisanya lewat latihan per atribut
       if (rng.chance(devChance)) {
@@ -1520,6 +1612,11 @@
     if (MG.mediaWeeklyTick) MG.mediaWeeklyTick(state);
     // Dunia latar: transfer AI, scouting fog-of-war, dinamika liga dunia.
     if (MG.worldTick) MG.worldTick(state, rng);
+    // V2.9.10: satu ringkasan mingguan untuk semua kabar rutin pekan
+    // ini. Jalur tengah pekan kontinental return lebih awal di atas,
+    // jadi ringkasan tidak pernah dobel karena laga sisipan.
+    if (MG.flushWeeklyNewsDigest)
+      MG.flushWeeklyNewsDigest(state, 'pekan ' + state.matchdayIndex);
   };
 
   MG.generateIncomingOffer = function (state, rng) {
@@ -1775,9 +1872,18 @@
     add('player_of_season', best, best && best.rating + ' rating • ' + best.goals + ' gol • ' + best.assists + ' assist');
     add('young_player', young, young && young.goals + ' gol • ' + young.assists + ' assist');
     state.awards = state.awards || [];
-    awards.forEach(function (a) {
-      state.awards.unshift(a);
-      MG.addNews(state, 'Penghargaan ' + a.id.replace(/_/g,' ') + ': ' + a.winnerName + '.', 'good');
+    awards.forEach(function (a) { state.awards.unshift(a); });
+    // V2.9.10: satu berita penting akhir musim, bukan empat berita
+    // terpisah. Detail lengkap ada di lemari trofi menu Karier.
+    if (awards.length) MG.addNews(state, {
+      cat: 'hasil', kind: 'good', importance: 'penting',
+      title: 'Penghargaan musim ' + state.season + ' diumumkan',
+      body: awards.map(function (a) {
+        return ((MG.AWARD_LABELS && MG.AWARD_LABELS[a.id]) ||
+          a.id.replace(/_/g, ' ')) + ': ' + a.winnerName +
+          (a.value ? ' (' + a.value + ')' : '');
+      }).join(' • ') + '. Lihat lemari trofi di menu Karier.',
+      action: { screen: 'karier', label: 'Lihat Karier' }
     });
     return awards;
   };
@@ -1831,6 +1937,10 @@
       targetPos: state.board.targetPos, targetMet: targetMet, wageOk: wageOk, youthOk: youthOk,
       youthMinutes: state.youthMinutes, balance: state.balance, relegated: relegated,
       continental: continental, leagueId: state.leagueId || null, countryId: state.countryId || 'ID',
+      userClubId: state.userClubId,
+      clubName: MG.clubData(state.userClubId) ? MG.clubData(state.userClubId).name : state.userClubId,
+      leagueName: MG.leagueNameOf ? MG.leagueNameOf(state) : null,
+      cupName: state.cup ? state.cup.name : null,
       aperturaChampion: MG.splitSeasonActive && MG.splitSeasonActive(state) ? state.splitSeason.aperturaChampion : null,
       clausuraChampion: MG.splitSeasonActive && MG.splitSeasonActive(state) ? state.splitSeason.clausuraChampion : null,
       worldCupChampion: state.national && state.national.worldCup &&
@@ -1914,6 +2024,54 @@
           ') — ' + (ct.met ? 'tercapai' : 'belum tercapai') + '.';
       }).join(' ')
     });
+    // V2.9.10: catat trofi/runner-up/penghargaan musim ini terstruktur
+    // (termasuk super cup + final piala/kontinental) untuk lemari trofi.
+    var superRecEnd = state.worldComp && state.worldComp.superCups
+      ? state.worldComp.superCups[state.countryId] : null;
+    if (superRecEnd && superRecEnd.played && superRecEnd.winner) {
+      summary.superCupWinner = superRecEnd.winner;
+      summary.superCupName = superRecEnd.name || 'Super Cup';
+      summary.superCupRunnerUp = superRecEnd.winner === superRecEnd.homeId
+        ? superRecEnd.awayId : superRecEnd.homeId;
+    }
+    summary.individualAwards = (summary.awards || []).filter(function (a) {
+      return a.id !== 'club_champion' && a.clubId === state.userClubId;
+    });
+    summary.honours = MG.seasonHonours ? MG.seasonHonours(state, summary) : [];
+    var runnerList = MG.seasonRunnerUps ? MG.seasonRunnerUps(state, summary) : [];
+    function addRunner(key, name, icon) {
+      if (runnerList.some(function (x) { return x.key === key; })) return;
+      runnerList.push({ key: key, name: name, season: state.season,
+        clubId: state.userClubId,
+        clubName: MG.clubData(state.userClubId).name,
+        kind: 'klub', icon: icon || 'medal' });
+    }
+    if (summary.superCupRunnerUp === state.userClubId)
+      addRunner('supercup', summary.superCupName, 'medal');
+    [['piala', state.cup], ['asean', state.asean]].forEach(function (pair) {
+      var comp = pair[1];
+      if (!comp || !comp.winner || comp.winner === state.userClubId) return;
+      var last = (comp.results || [])[comp.results.length - 1];
+      if (last && (last.homeId === state.userClubId ||
+          last.awayId === state.userClubId))
+        addRunner(pair[0], comp.name || pair[0], 'trophy');
+    });
+    if (state.continental && state.continental.comps)
+      Object.keys(state.continental.comps).forEach(function (k) {
+        var comp = state.continental.comps[k];
+        var fin = comp && (comp.ties || []).find(function (t) {
+          return t.stage === 'Final' && t.winner;
+        });
+        if (fin && fin.winner !== state.userClubId &&
+            (fin.teamA === state.userClubId || fin.teamB === state.userClubId))
+          addRunner('cont-' + k, MG.CONTINENTAL_NAMES[k] || k, 'globe');
+      });
+    if (state.splitSeason && state.splitSeason.finalPlayed &&
+        state.splitSeason.champion !== state.userClubId &&
+        (state.splitSeason.aperturaChampion === state.userClubId ||
+         state.splitSeason.clausuraChampion === state.userClubId))
+      addRunner('final-liga', 'Final Liga', 'trophy');
+    summary.runnerUps = runnerList;
     if (!targetMet) state.failedSeasons++; else state.failedSeasons = 0;
     if (MG.managerSeasonEnd) MG.managerSeasonEnd(state, summary);
     if (state.failedSeasons >= 2) {
@@ -1948,6 +2106,8 @@
     MG.applyConfidence(state, wageOk ? 3 : -4, wageOk ? 'Gaji dalam anggaran' : 'Gaji melewati anggaran');
     MG.applyConfidence(state, youthOk ? 3 : -2, youthOk ? 'Target menit U-21 tercapai' : 'Target menit U-21 belum tercapai');
     MG.addNews(state, 'Musim ' + state.season + ' selesai: finis peringkat ' + pos + ' (target ' + state.board.targetPos + '), juara ' + (champion ? MG.clubData(champion).name : '-') + '.', targetMet ? 'good' : 'warn');
+    if (MG.flushWeeklyNewsDigest)
+      MG.flushWeeklyNewsDigest(state, 'akhir musim ' + state.season);
   };
 
   // Musim berikutnya: promosi/degradasi lintas tiga tier yang memiliki data peserta.
