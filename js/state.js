@@ -173,6 +173,19 @@
     var top = MG.countryLeagues(countryId).find(function (l) { return l.tier === 1; });
     return (top && top.relegationSpots) || 3;
   };
+  // Audit piramida (V2.9.4): daftar pasangan divisi + spot promosi/
+  // degradasi yang benar-benar berjalan untuk satu negara. Negara satu
+  // liga katalog tidak punya promosi/degradasi (divisi bawahnya tidak
+  // ada di katalog) dan dilabeli apa adanya di UI.
+  MG.pyramidAudit = function (countryId) {
+    if (countryId === 'ID') return [
+      { from: 1, to: 2, spots: 3 }, { from: 2, to: 3, spots: 3 },
+      { from: 3, to: 4, spots: 4 }
+    ];
+    if (MG.hasPyramid(countryId))
+      return [{ from: 1, to: 2, spots: MG.pyramidSpots(countryId) }];
+    return [];
+  };
   MG.leagueForTier = function (countryId, tier) {
     return MG.countryLeagues(countryId).find(function (l) { return l.tier === tier; }) || null;
   };
@@ -195,60 +208,30 @@
     }).sort(function (a, b) { return b.pts - a.pts; });
   };
 
-  // ---- Zona klasemen V2.8.1 -------------------------------------------
-  // Marker berwarna di pinggir nomor posisi + legenda. Jatah mengikuti
-  // model kualifikasi yang BENAR-BENAR berjalan di game: ASEAN Cup
-  // (Indonesia 4 besar, dimainkan) dan Libertadores/Sudamericana
-  // (dimainkan). Eropa (UCL/UEL/UECL) dan Asia (ACL Elite/ACL Two/
-  // ASEAN Club Championship negara ASEAN lain) belum dimainkan sebagai
-  // turnamen user, jadi zonanya dilabel jujur "dunia latar" — marker
-  // hanya menunjukkan slot yang secara model menjadi jatah negara itu.
-  // Promosi/degradasi mengikuti piramida yang berjalan; tidak ada
-  // playoff promosi yang dimodelkan, jadi tidak ditandai.
+  // ---- Zona klasemen V2.8.1 + koefisien dinamis V2.9.4 ----------------
+  // Marker berwarna + legenda. Sejak V2.9.4 semua kompetisi kontinental
+  // benar-benar dimainkan; jumlah slot tiap negara mengikuti peringkat
+  // koefisien wilayahnya (state bila diberikan, selain itu koefisien
+  // awal). Urutan zona = urutan tier kompetisi wilayah itu.
   var ZONE_DEFS = {
-    ucl: { label: 'Liga Champions (UCL) — dunia latar', color: '#2563eb' },
-    uel: { label: 'Liga Europa (UEL) — dunia latar', color: '#f97316' },
-    uecl: { label: 'Liga Konferensi (UECL) — dunia latar', color: '#14b8a6' },
-    'acl-elite': { label: 'ACL Elite — dunia latar', color: '#7c3aed' },
-    'acl-two': { label: 'ACL Two — dunia latar', color: '#c084fc' },
-    asean: { label: 'ASEAN Cup (dimainkan)', color: '#22c55e' },
-    'asean-acc': { label: 'ASEAN Club Championship — dunia latar', color: '#22c55e' },
+    ucl: { label: 'Liga Champions (UCL) (dimainkan)', color: '#2563eb' },
+    uel: { label: 'Liga Europa (UEL) (dimainkan)', color: '#f97316' },
+    uecl: { label: 'Liga Konferensi (UECL) (dimainkan)', color: '#14b8a6' },
+    'acl-elite': { label: 'ACL Elite (dimainkan)', color: '#7c3aed' },
+    'acl-two': { label: 'ACL Two (dimainkan)', color: '#c084fc' },
+    acc: { label: 'ASEAN Club Championship (dimainkan)', color: '#22c55e' },
     lib: { label: 'Copa Libertadores (dimainkan)', color: '#16a34a' },
     suda: { label: 'Copa Sudamericana (dimainkan)', color: '#38bdf8' },
+    concacaf: { label: 'Concacaf Champions Cup (dimainkan)', color: '#0ea5e9' },
     promosi: { label: 'Promosi', color: '#22c55e' },
     degradasi: { label: 'Degradasi', color: '#ef4444' }
   };
-  // Jatah kontinental tier-1 per negara: [kunci zona, jumlah slot]
-  // berurutan dari peringkat 1. Amerika Selatan dibaca dari
-  // CONTINENTAL_SLOTS agar selalu sama dengan turnamen yang berjalan.
-  var CONTINENTAL_ZONE_SLOTS = {
-    EN: [['ucl', 4], ['uel', 2], ['uecl', 1]],
-    ES: [['ucl', 4], ['uel', 2], ['uecl', 1]],
-    IT: [['ucl', 4], ['uel', 2], ['uecl', 1]],
-    DE: [['ucl', 4], ['uel', 2], ['uecl', 1]],
-    FR: [['ucl', 3], ['uel', 2], ['uecl', 1]],
-    NL: [['ucl', 2], ['uel', 1], ['uecl', 2]],
-    PT: [['ucl', 2], ['uel', 1], ['uecl', 2]],
-    BE: [['ucl', 2], ['uel', 1], ['uecl', 2]],
-    JP: [['acl-elite', 2], ['acl-two', 1]],
-    KR: [['acl-elite', 2], ['acl-two', 1]],
-    SA: [['acl-elite', 2], ['acl-two', 1]],
-    AU: [['acl-elite', 1], ['acl-two', 1]],
-    MY: [['asean-acc', 2], ['acl-two', 1]],
-    TH: [['asean-acc', 2], ['acl-two', 1]],
-    VN: [['asean-acc', 2], ['acl-two', 1]],
-    SG: [['asean-acc', 1], ['acl-two', 1]],
-    PH: [['asean-acc', 1], ['acl-two', 1]]
-  };
-  // Murni: negara + divisi + jumlah tim -> { zones, legend }.
-  // zones[i] = {key,label,color} untuk peringkat i+1 atau null.
-  // legend = [{key,label,color,range}] hanya zona yang benar-benar ada.
-  MG.standingsZones = function (countryId, division, count) {
+  MG.standingsZones = function (countryId, division, count, state) {
     var zones = new Array(Math.max(0, count || 0)).fill(null);
     var legend = [];
-    function paint(key, from, to) { // peringkat 1-based inklusif
+    function paint(key, from, to) {
       from = Math.max(1, from); to = Math.min(count, to);
-      if (to < from) return;
+      if (to < from || !ZONE_DEFS[key]) return;
       for (var p = from; p <= to; p++) {
         if (!zones[p - 1]) zones[p - 1] = { key: key, label: ZONE_DEFS[key].label, color: ZONE_DEFS[key].color };
       }
@@ -258,26 +241,19 @@
     if (!count) return { zones: zones, legend: legend };
     var div = division || 1;
     if (div === 1) {
-      if (countryId === 'ID') {
-        // Model berjalan: 4 besar lolos ASEAN Cup musim depan.
-        paint('asean', 1, 4);
-        paint('degradasi', count - 2, count);
-      } else if (MG.isSouthAmericaCountry && MG.isSouthAmericaCountry(countryId)) {
-        var slots = MG.CONTINENTAL_SLOTS || { lib: {}, suda: {} };
-        var libN = slots.lib[countryId] || 0, sudaN = slots.suda[countryId] || 0;
-        paint('lib', 1, libN);
-        paint('suda', libN + 1, libN + sudaN);
-        if (MG.hasPyramid(countryId)) paint('degradasi', count - MG.pyramidSpots(countryId) + 1, count);
-      } else {
+      var region = MG.continentalRegionOf ? MG.continentalRegionOf(countryId) : null;
+      if (region && MG.continentalSlotsForCountry) {
+        var slots = MG.continentalSlotsForCountry(state || null, countryId);
         var pos = 1;
-        (CONTINENTAL_ZONE_SLOTS[countryId] || []).forEach(function (s) {
-          paint(s[0], pos, pos + s[1] - 1); pos += s[1];
+        MG.CONTINENTAL_REGIONS[region].comps.forEach(function (comp) {
+          var n = slots[comp] || 0;
+          if (n > 0) { paint(comp, pos, pos + n - 1); pos += n; }
         });
-        if (MG.hasPyramid(countryId)) paint('degradasi', count - MG.pyramidSpots(countryId) + 1, count);
       }
+      if (countryId === 'ID') paint('degradasi', count - 2, count);
+      else if (MG.hasPyramid(countryId))
+        paint('degradasi', count - MG.pyramidSpots(countryId) + 1, count);
     } else if (countryId === 'ID') {
-      // Indonesia: divisi 2/3 tiga teratas promosi; Liga 4 juara grup
-      // promosi (tabel yang ditampilkan adalah grup user).
       paint('promosi', 1, div === 4 ? 1 : MG.promotionSpots(div));
       if (div === 2) paint('degradasi', count - 2, count);
       if (div === 3) paint('degradasi', count - 3, count);
@@ -710,21 +686,15 @@
       var after = Math.min(totalRounds - 1, Math.floor(totalRounds * (idx + 1) / (cupStages.length + 1)));
       fixtures.splice(after + 1 + idx, 0, { type: 'piala', round: idx + 1, label: cupName + ' ' + stage, date: fixtures[Math.min(after + idx, fixtures.length - 1)].date, matches: [], generated: false });
     });
-    // ASEAN Cup: hanya bila lolos (finis 4 besar musim lalu / klub kuat musim pertama).
-    var club = MG.allClubData()[state.userClubId];
-    var qualified = MG.isIndonesia(state) && state.division === 1 && (state.aseanQualified || club.strength >= 75);
-    state.asean = { name: 'ASEAN Cup', qualified: qualified, stage: 'Perempat Final', winner: null, results: [] };
-    if (qualified) {
-      var aseanAfter = [8, 15, 22];
-      var aseanLabels = ['ASEAN Cup Perempat Final', 'ASEAN Cup Semifinal', 'ASEAN Cup Final'];
-      aseanAfter.forEach(function (after, idx) {
-        var pos = Math.min(after + 1 + idx + 4, fixtures.length);
-        fixtures.splice(pos, 0, { type: 'asean', round: idx + 1, label: aseanLabels[idx], date: fixtures[Math.max(0, pos - 1)].date, matches: [], generated: false });
-      });
-    }
-    // Copa Libertadores/Sudamericana (V2.6.0): turnamen musim ini dibuat
-    // di sini; bila klub user lolos, 14 ronde tengah pekan disisipkan di
-    // sela jadwal liga. Bila tidak, berjalan sebagai dunia latar.
+    // V2.9.4: ASEAN Cup lama digantikan ASEAN Club Championship +
+    // ACL Elite/Two yang dimainkan sebagai kompetisi kontinental.
+    // state.asean dipertahankan hanya untuk kompatibilitas save/riwayat.
+    state.asean = { name: 'ASEAN Club Championship', qualified: false,
+      stage: null, winner: null, results: [] };
+    // Semua kompetisi kontinental (V2.9.4): turnamen musim ini dibuat
+    // di sini; bila klub user lolos salah satunya, 14 ronde tengah
+    // pekan (+3 ronde CWC) disisipkan di sela jadwal liga. Bila tidak,
+    // semuanya berjalan sebagai dunia latar berstatistik.
     if (MG.setupContinentalSeason) {
       var contEntries = MG.setupContinentalSeason(state, rng, fixtures) || [];
       contEntries.forEach(function (entry) { fixtures.push(entry); });
@@ -992,7 +962,15 @@
     match.played = true;
     // Fixture hanya menyimpan skor (detail ada di state.results/lastReport)
     // agar ukuran save tidak membengkak dua kali lipat.
-    match.result = { homeGoals: res.homeGoals, awayGoals: res.awayGoals, penalties: res.penalties || null };
+    match.result = { homeGoals: res.homeGoals, awayGoals: res.awayGoals,
+      penalties: res.penalties || null, penaltyWinner: res.penaltyWinner || null };
+    // Detail pencetak gol hanya untuk laga kontinental (statistik
+    // top skor/assist/kartu); laga lain cukup skor agar save ramping.
+    if (match.comp) {
+      match.result.scorers = res.scorers || [];
+      match.result.assists = res.assists || [];
+      match.result.cards = res.cards || [];
+    }
     return { homeClub: homeClub, awayClub: awayClub };
   }
 
@@ -1013,7 +991,7 @@
     var derby = club.rival === match.awayId;
     var compType = res.type || match.type || 'liga';
     var compLabel = compType === 'piala' ? 'Piala'
-      : compType === 'kontinental' ? (match.comp === 'suda' ? 'Copa Sudamericana' : 'Copa Libertadores')
+      : compType === 'kontinental' ? (MG.CONTINENTAL_NAMES[match.comp] || 'Kontinental')
       : compType === 'asean' ? 'ASEAN/Kontinental' : 'Liga';
     var ticketPrice = MG.ticketPriceFor ? MG.ticketPriceFor(state, compType) : state.ticketPrice;
     var referencePrice = club.ticket * (compType === 'piala' ? 0.9
@@ -1265,9 +1243,12 @@
     if (!md) { MG.endSeason(state, rng); MG.saveRng(state, rng); return null; }
 
     if (md.type === 'kontinental' && !md.generated) {
-      md.matches = MG.continentalRoundMatches ? MG.continentalRoundMatches(state, md.contRound) : [];
+      md.matches = md.cwcRound != null
+        ? (MG.cwcRoundMatches ? MG.cwcRoundMatches(state, md.cwcRound) : [])
+        : (MG.continentalRoundMatches ? MG.continentalRoundMatches(state, md.contRound) : []);
       md.generated = true;
-      if (MG.continentalRoundLabel) md.label = MG.continentalRoundLabel(state, md.contRound);
+      if (md.cwcRound == null && MG.continentalRoundLabel)
+        md.label = MG.continentalRoundLabel(state, md.contRound);
     }
     if (md.type === 'final-liga' && !md.generated) {
       md.matches = MG.splitSeasonFinalMatches ? MG.splitSeasonFinalMatches(state) : [];
@@ -1289,6 +1270,17 @@
     var winners = [];
     md.matches.forEach(function (match) {
       var isUser = match.homeId === state.userClubId || match.awayId === state.userClubId;
+      // Laga kontinental non-user: hasil latar berstatistik (pencetak
+      // gol/assist/kartu dari pratinjau skuad), tanpa instansiasi skuad.
+      if (match.background && MG.continentalBackgroundResult) {
+        var bgRes = MG.continentalBackgroundResult(state, rng, match);
+        match.result = bgRes; match.played = true;
+        // Tidak masuk state.results: hasil latar sudah tercatat di
+        // grup/bracket/statistik kompetisi (save tetap ramping).
+        if (match.knockout) winners.push(bgRes.penaltyWinner ||
+          (bgRes.homeGoals > bgRes.awayGoals ? match.homeId : match.awayId));
+        return;
+      }
       var home = teamForMatch(state, rng, match.homeId, match.homeId === state.userClubId, match.awayId);
       var away = teamForMatch(state, rng, match.awayId, match.awayId === state.userClubId, match.homeId);
       // Lingkungan laga (V2.5.4): cuaca, lapangan, perjalanan — angka yang
@@ -1324,8 +1316,10 @@
       if (isUser) state.results.push(res);
       else state.results.push({ homeId: res.homeId, awayId: res.awayId, homeGoals: res.homeGoals,
         awayGoals: res.awayGoals, type: res.type, label: res.label, date: res.date,
-        phase: res.phase || null,
-        scorers: res.scorers, assists: res.assists, penalties: res.penalties || null,
+        phase: res.phase || null, comp: match.comp || null, stage: match.stage || null,
+        scorers: match.comp ? res.scorers : [], assists: match.comp ? res.assists : [],
+        cards: match.comp ? (res.cards || []) : [],
+        penalties: res.penalties || null,
         penaltyWinner: res.penaltyWinner || null, stats: res.stats });
       if (match.knockout) winners.push(res.penaltyWinner || (res.homeGoals > res.awayGoals ? match.homeId : match.awayId));
       if (isUser) {
@@ -1334,7 +1328,7 @@
           // Final tempat netral: bagian tiket finalis, bukan tiket kandang.
           var finalShare = MG.continentalPrize ? MG.continentalPrize(state, match.comp, 'finalis') : 0;
           state.balance += finalShare;
-          MG.logFinance(state, 'Bagian tiket final ' + (match.comp === 'suda' ? 'Copa Sudamericana' : 'Copa Libertadores') + ' (tempat netral)', finalShare);
+          MG.logFinance(state, 'Bagian tiket final ' + (MG.CONTINENTAL_NAMES[match.comp] || 'kontinental') + ' (tempat netral)', finalShare);
           userReport.finance = { attendance: 0, occupancy: 0, ticketIncome: finalShare, merch: 0,
             opsCost: 0, net: finalShare, derby: false, compType: 'kontinental', neutral: true };
         }
@@ -1462,9 +1456,9 @@
     if (MG.splitSeasonActive && MG.splitSeasonActive(state) && state.division === 1) {
       zonePos = MG.splitSeasonRanking(state).indexOf(state.userClubId) + 1;
     }
-    var continentalZone = MG.continentalZone ? MG.continentalZone(state.countryId, state.division === 1 ? zonePos : 0) : null;
-    var continental = !isID && state.division === 1 &&
-      (MG.isSouthAmericaCountry && MG.isSouthAmericaCountry(state.countryId) ? !!continentalZone : pos <= 4);
+    var continentalZone = MG.continentalZone
+      ? MG.continentalZone(state.countryId, state.division === 1 ? zonePos : 0, state) : null;
+    var continental = state.division === 1 && !!continentalZone;
     var targetMet = pos <= state.board.targetPos;
     var wageOk = MG.monthlyWageBill(state, state.userClubId) <= state.board.wageBudget * 1.1;
     var youthOk = state.youthMinutes >= state.board.youthTarget;
@@ -1473,6 +1467,15 @@
       cupWinner: state.cup.winner, aseanWinner: state.asean.winner, promoted: promoted,
       libWinner: state.continental && state.continental.lib ? state.continental.lib.winner : null,
       sudaWinner: state.continental && state.continental.suda ? state.continental.suda.winner : null,
+      continentalWinners: (function () {
+        var out = {};
+        if (state.continental && state.continental.comps)
+          MG.CONTINENTAL_KEYS.forEach(function (k) {
+            out[k] = state.continental.comps[k] ? state.continental.comps[k].winner : null;
+          });
+        return out;
+      })(),
+      userContinental: MG.continentalUserComps ? MG.continentalUserComps(state) : [],
       continentalZone: continentalZone,
       targetPos: state.board.targetPos, targetMet: targetMet, wageOk: wageOk, youthOk: youthOk,
       youthMinutes: state.youthMinutes, balance: state.balance, relegated: relegated,
@@ -1519,10 +1522,21 @@
       }
     }
     if (MG.computeContinentalNext) MG.computeContinentalNext(state, rng);
-    if (continentalZone) MG.addNews(state, 'Finis peringkat ' + pos + ' tabel tahunan' +
-      (zonePos !== pos ? ' (antrean kualifikasi ' + zonePos + ' sebagai juara turnamen)' : '') + ': ' + MG.clubData(state.userClubId).name +
-      ' lolos ke ' + (continentalZone === 'lib' ? 'Copa Libertadores' : 'Copa Sudamericana') + ' musim depan!', 'good');
-    else if (continental) MG.addNews(state, 'Finis ' + pos + ' besar: ' + MG.clubData(state.userClubId).name + ' lolos ke kompetisi kontinental musim depan (label kualifikasi).', 'good');
+    // Kualifikasi nyata musim depan dari continentalNext (posisi liga +
+    // juara bertahan + juara piala), bukan sekadar label zona.
+    var nextComps = state.continentalNext && state.continentalNext.qualifiers
+      ? MG.CONTINENTAL_KEYS.filter(function (k) {
+          return (state.continentalNext.qualifiers[k] || []).indexOf(state.userClubId) >= 0;
+        }) : [];
+    summary.continentalNextComps = nextComps;
+    if (nextComps.length) MG.addNews(state, 'Finis peringkat ' + pos +
+      (zonePos !== pos ? ' (antrean kualifikasi ' + zonePos + ')' : '') + ': ' +
+      MG.clubData(state.userClubId).name + ' lolos ke ' +
+      nextComps.map(function (k) { return MG.CONTINENTAL_NAMES[k]; }).join(' + ') +
+      ' musim depan — jadwal tengah pekannya akan masuk kalender!', 'good');
+    else if (state.division === 1) MG.addNews(state,
+      'Finis peringkat ' + pos + ': belum lolos kompetisi kontinental musim depan. ' +
+      'Zona berwarna di klasemen menunjukkan slot koefisien negara Anda.', 'info');
     if (!state.sacked && MG.refreshJobOffers) MG.refreshJobOffers(state, rng, true);
     MG.applyConfidence(state, targetMet ? 14 : -10,
       'Akhir musim: finis ' + pos + ' vs target ' + state.board.targetPos);
@@ -1619,71 +1633,83 @@
       return next;
     }
     if (isID) {
-      // Piramida 4 tier: tukar hanya batas yang menyentuh tier user musim
-      // lalu; tier lain latar. Batas 3<->4: 4 spot (juara tiap grup Liga 4,
-      // grup lain disimulasi latar). Klub yang masuk tier user diinstansiasi.
+      // V2.9.4 audit promosi/degradasi: SEMUA batas piramida bertukar
+      // tiap musim (1<->2: 3, 2<->3: 3, 3<->4: 4 juara grup Liga 4),
+      // bukan hanya batas tier user. Tier user memakai tabel nyata,
+      // tier lain simulasi latar. Ukuran pool tetap, tanpa klub dobel.
       if (!state.divisionPools[4] || !state.divisionPools[4].length)
         state.divisionPools[4] = (MG.CLUBS_L4_PLAYABLE || []).map(function (c) { return c.id; });
-      var currentPool = (state.divisionPools[oldDivision] || state.leagueIds).slice();
-      if (oldDivision === 4) currentPool = state.divisionPools[4].slice();
-      var upSpots = MG.promotionSpots(oldDivision);
-      var downSpots = oldDivision === 3 ? 4 : 3;
-      var nextCurrent = currentPool.filter(function (id) {
-        return promoted.indexOf(id) < 0 && relegated.indexOf(id) < 0;
+      state.liga4GroupAssign = state.liga4GroupAssign || {};
+      var groupOf4 = function (cid) {
+        var cd = MG.clubData(cid);
+        return (cd && cd.group) || state.liga4GroupAssign[cid] || 'a';
+      };
+      var ranking = {};
+      [1, 2, 3].forEach(function (tier) {
+        var pool = (state.divisionPools[tier] || []).slice();
+        ranking[tier] = tier === oldDivision
+          ? table.map(function (t) { return t.id; })
+              .concat(pool.filter(function (id) {
+                return table.every(function (t) { return t.id !== id; });
+              }))
+          : MG.backgroundTable(rng, pool).map(function (t) { return t.id; });
       });
-      if (oldDivision > 1) {
-        var upperPool = (state.divisionPools[oldDivision - 1] || []).slice();
-        var upperOutgoing = rankedIds(upperPool, false).slice(0, upSpots);
-        var intoUpper = promoted.slice();
-        if (oldDivision === 4) {
-          // Juara 3 grup lain promosi juga (simulasi latar per grup).
-          MG.LIGA4_GROUP_IDS.forEach(function (g) {
-            if (g === state.liga4Group) return;
-            var ids = MG.liga4GroupIds(g)
-              .filter(function (id) { return currentPool.indexOf(id) >= 0; });
-            if (ids.length) intoUpper.push(MG.backgroundTable(rng, ids)[0].id);
-          });
-          nextCurrent = nextCurrent.filter(function (id) { return intoUpper.indexOf(id) < 0; });
-        }
-        state.divisionPools[oldDivision - 1] = replaceIds(upperPool, upperOutgoing, intoUpper);
-        nextCurrent = nextCurrent.concat(upperOutgoing);
-        intoUpper.forEach(function (cid) { MG.ensureClubInstantiated(state, rng, cid); });
-      }
-      if (oldDivision < 4) {
-        var lowerPool = (state.divisionPools[oldDivision + 1] || []).slice();
-        var intoCurrent;
-        if (oldDivision === 3) {
-          // 4 promosi Liga 4: juara tiap grup (latar).
-          intoCurrent = MG.LIGA4_GROUP_IDS.reduce(function (acc, g) {
-            var ids = MG.liga4GroupIds(g).filter(function (id) { return lowerPool.indexOf(id) >= 0; });
-            return ids.length ? acc.concat(MG.backgroundTable(rng, ids)[0].id) : acc;
-          }, []);
-        } else {
-          intoCurrent = rankedIds(lowerPool, true).slice(0, downSpots);
-        }
-        state.divisionPools[oldDivision + 1] = replaceIds(lowerPool, intoCurrent, relegated);
-        nextCurrent = nextCurrent.concat(intoCurrent);
-        intoCurrent.forEach(function (cid) { MG.ensureClubInstantiated(state, rng, cid); });
-      }
-      state.divisionPools[oldDivision] = nextCurrent.filter(function (id, index, arr) {
-        return arr.indexOf(id) === index;
+      // Liga 4: juara tiap grup promosi.
+      var champions4 = MG.LIGA4_GROUP_IDS.map(function (g) {
+        var ids = state.divisionPools[4].filter(function (id) { return groupOf4(id) === g; });
+        if (!ids.length) return null;
+        if (oldDivision === 4 && g === state.liga4Group && table.length)
+          return table[0].id;
+        return MG.backgroundTable(rng, ids)[0].id;
+      }).filter(Boolean);
+      ranking[4] = champions4.concat(state.divisionPools[4].filter(function (id) {
+        return champions4.indexOf(id) < 0;
+      }));
+      // Batas 3->4 hanya sebanyak juara grup Liga 4 yang ada (pool
+      // Liga 4 bisa kosong pada save/modul lama): ukuran pool tetap.
+      var spots = { 1: 3, 2: 3, 3: Math.min(4, champions4.length) };
+      var moves = {};
+      [1, 2, 3].forEach(function (tier) {
+        moves[tier] = {
+          down: spots[tier] ? ranking[tier].slice(-spots[tier]) : [],
+          up: tier === 3 ? champions4.slice(0, spots[3])
+            : ranking[tier + 1].slice(0, spots[tier])
+        };
+      });
+      var newPools = {};
+      [1, 2, 3, 4].forEach(function (tier) {
+        var pool = (state.divisionPools[tier] || []).slice();
+        var out = [];
+        var into = [];
+        if (tier < 4) { out = out.concat(moves[tier].down); into = into.concat(moves[tier].up); }
+        if (tier > 1) { out = out.concat(moves[tier - 1].up); into = into.concat(moves[tier - 1].down); }
+        newPools[tier] = replaceIds(pool, out, into);
+      });
+      state.divisionPools = newPools;
+      state.pyramidMoves = moves;
+      // Klub degradasi ke Liga 4 tanpa grup katalog: tetapkan grup
+      // terkecil agar musim depan grupnya jelas dan seimbang.
+      moves[3].down.forEach(function (cid) {
+        var cd = MG.clubData(cid);
+        if (cd && cd.group) return;
+        var counts = {};
+        MG.LIGA4_GROUP_IDS.forEach(function (g) { counts[g] = 0; });
+        state.divisionPools[4].forEach(function (id) { counts[groupOf4(id)]++; });
+        var smallest = MG.LIGA4_GROUP_IDS.slice()
+          .sort(function (a, b) { return counts[a] - counts[b]; })[0];
+        state.liga4GroupAssign[cid] = smallest;
+      });
+      [1, 2, 3].forEach(function (tier) {
+        MG.addNews(state, 'Promosi ke ' + MG.divisionName(tier) + ': ' +
+          moves[tier].up.map(function (id) { return MG.clubData(id).name; }).join(', ') +
+          '. Degradasi ke ' + MG.divisionName(tier + 1) + ': ' +
+          moves[tier].down.map(function (id) { return MG.clubData(id).name; }).join(', ') + '.', 'info');
       });
       if (state.division === 4) {
-        state.liga4Group = MG.liga4GroupOf(state.userClubId);
-        state.leagueIds = MG.liga4GroupIds(state.liga4Group)
-          .filter(function (id) { return state.divisionPools[4].indexOf(id) >= 0; });
-        // Klub degradasi dari Nusantara tanpa grup katalog: dibagi rata
-        // ke 4 grup (deterministik per urutan pool); bagian grup user masuk.
-        var groupIdx = MG.LIGA4_GROUP_IDS.indexOf(state.liga4Group);
-        var noGroup = state.divisionPools[4].filter(function (cid) {
-          var cd = MG.clubData(cid);
-          return !cd || !cd.group;
-        });
-        noGroup.forEach(function (cid, i) {
-          if (i % 4 === groupIdx && state.leagueIds.indexOf(cid) < 0) state.leagueIds.push(cid);
-        });
+        state.liga4Group = groupOf4(state.userClubId);
+        state.leagueIds = state.divisionPools[4]
+          .filter(function (id) { return groupOf4(id) === state.liga4Group; });
         if (state.leagueIds.indexOf(state.userClubId) < 0) state.leagueIds.push(state.userClubId);
-        state.leagueIds.forEach(function (cid) { MG.ensureClubInstantiated(state, rng, cid); });
       } else {
         state.liga4Group = null;
         state.leagueIds = (state.divisionPools[state.division] || []).slice();
@@ -1691,12 +1717,12 @@
           state.leagueIds[state.leagueIds.length - 1] = state.userClubId;
           state.divisionPools[state.division] = state.leagueIds.slice();
         }
-        state.leagueIds.forEach(function (cid) { MG.ensureClubInstantiated(state, rng, cid); });
       }
+      state.leagueIds.forEach(function (cid) { MG.ensureClubInstantiated(state, rng, cid); });
       var idLeague = MG.leagueForTier('ID', state.division);
       if (idLeague) { state.leagueId = idLeague.id; state.financeScale = idLeague.financeScale; }
     }
-    state.aseanQualified = isID && state.division === 1 && summary && summary.position <= 4;
+    state.aseanQualified = false; // V2.9.4: kualifikasi lewat kontinental (ACC/ACL)
     state.jobOffer = null;
     state.season++;
     // Pemain: umur +1, kontrak -1, pensiun, bebas transfer bila kontrak habis (klub AI perpanjang otomatis sebagian).

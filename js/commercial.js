@@ -272,8 +272,11 @@
     var fs = state.financeScale || (club && club.financeScale) || 1;
     var fan = club ? (club.fan || 5) : 5;
     var division = state.division || 1;
-    var continental = !!((state.asean && state.asean.qualified) ||
-      (state.continental && (state.continental.qualified || state.continental.libertadores)));
+    var continental = !!(state.continental && state.continental.comps &&
+      MG.CONTINENTAL_KEYS && MG.CONTINENTAL_KEYS.some(function (k) {
+        var comp = state.continental.comps[k];
+        return comp && comp.participants.indexOf(state.userClubId) >= 0;
+      }));
     var kelas = (fs >= 4 || (fan >= 9 && fs >= 2)) ? 'elite'
       : (division >= 3 || fs < 0.5) ? 'kecil'
       : (fs >= 1.4 || division === 1) ? 'besar' : 'menengah';
