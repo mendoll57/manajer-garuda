@@ -213,11 +213,11 @@ test('ekonomi sim: semusim sponsor penuh saldo sehat, penawaran berkala jalan', 
     'penawaran berkala benar-benar jalan di weeklyProcess');
 });
 
-test('guard versi v37 / SW v3-34 / validate', () => {
-  assert.ok(read('index.html').includes('?v=20261229-37'));
+test('guard versi v38 / SW v3-35 / validate', () => {
+  assert.ok(read('index.html').includes('?v=20261229-38'));
   assert.ok(!read('index.html').includes('20261229-36'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-34'));
-  assert.equal(MG.DATA_VERSION, '20261229-37');
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-35'));
+  assert.equal(MG.DATA_VERSION, '20261229-38');
   assert.ok(read('.github/workflows/validate.yml').includes('tests/v297.js'));
 });
 

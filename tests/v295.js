@@ -175,7 +175,9 @@ test('kondisi dinamis: kelelahan menghukum performa + risiko, istirahat pulih', 
   assert.ok(most.minutes > least.minutes, 'menit menyebar tidak rata alami');
   assert.ok(most.ratingSum > 0 && most.apps >= 5, 'rating per laga tercatat');
   assert.ok(squad.some((p) => (p.cleanSheets || 0) > 0) ||
-    s.results.every((r) => (r.homeId === s.userClubId ? r.awayGoals : r.homeGoals) > 0),
+    s.results.filter((r) => r.homeId === s.userClubId ||
+      r.awayId === s.userClubId)
+      .every((r) => (r.homeId === s.userClubId ? r.awayGoals : r.homeGoals) > 0),
     'clean sheet tercatat bila ada laga tanpa kebobolan');
   const fitBefore = least.fitness;
   least.lastPlayedMd = s.matchdayIndex - 5;
@@ -326,11 +328,11 @@ test('UI: skema tim, ikon kondisi, rekomendasi live, nol form angka baru', () =>
   assert.match(css, /--btn-h:48px/);
 });
 
-test('versi V2.9.5: cache-bust 20261229-37, SW v3-32, validate timeout+step', () => {
+test('versi V2.9.5: cache-bust 20261229-38, SW v3-32, validate timeout+step', () => {
   const index = read('index.html');
-  assert.ok((index.match(/20261229-37/g) || []).length >= 20);
-  assert.match(read('sw.js'), /manajer-garuda-v3-34/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-37'/);
+  assert.ok((index.match(/20261229-38/g) || []).length >= 20);
+  assert.match(read('sw.js'), /manajer-garuda-v3-35/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261229-38'/);
   const validate = read('.github/workflows/validate.yml');
   assert.match(validate, /timeout-minutes: 10/);
   assert.match(validate, /node tests\/v295\.js/);

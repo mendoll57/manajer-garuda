@@ -240,8 +240,8 @@ test('guard file fase E: script, cache-bust 23, SW v3-20, UI timnas', () => {
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   const validate = fs.readFileSync(path.join(root, '.github/workflows/validate.yml'), 'utf8');
-  assert.match(index, /js\/national\.js\?v=20261229-37/, 'national.js dimuat cache-bust 23');
-  assert.match(sw, /manajer-garuda-v3-34/, 'SW v3-20');
+  assert.match(index, /js\/national\.js\?v=20261229-38/, 'national.js dimuat cache-bust 23');
+  assert.match(sw, /manajer-garuda-v3-35/, 'SW v3-20');
   assert.match(sw, /js\/national\.js/, 'national.js di precache SW');
   assert.match(ui, /\['timnas', 'flag', 'Timnas'\]/, 'menu Timnas di nav');
   assert.match(ui, /function viewTimnas/, 'layar Timnas ada');
