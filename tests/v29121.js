@@ -17,12 +17,12 @@ function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 ].forEach((m) => require('../js/' + m + '.js'));
 const MG = globalThis.MG;
 
-test('versi v47 / SW v3-44 / cache-bust 20261230-51', () => {
+test('versi v47 / SW v3-44 / cache-bust 20261230-52', () => {
   const index = read('index.html');
-  assert.ok(index.includes('js/ui.js?v=20261230-51'));
+  assert.ok(index.includes('js/ui.js?v=20261230-52'));
   assert.ok(!index.includes('20261229-44'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-48'));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-51'"));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-49'));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-52'"));
 });
 
 test('Skuat baris polos tanpa card, grup gradasi dan detail tetap', () => {
@@ -32,7 +32,7 @@ test('Skuat baris polos tanpa card, grup gradasi dan detail tetap', () => {
   assert.ok(!view.includes('card skuat-card'), 'tanpa card pembungkus skuat');
   assert.ok(!view.includes('player-facts'), 'tanpa kontainer statistik di baris');
   assert.ok(view.includes('skuat-group-head'), 'header grup tetap');
-  assert.ok(view.includes('linear-gradient'), 'gradasi identitas klub tetap');
+  assert.ok(view.includes('bp-group-head'), 'header grup blueprint solid tetap');
   assert.ok(view.includes('skuat-attrs'), 'atribut ringkas satu baris');
   assert.ok(view.includes('ratingBadge(p.rating)'), 'rating tampil');
   assert.ok(view.includes('data-act="player"'), 'detail/modal tetap bisa dibuka');

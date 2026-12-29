@@ -54,6 +54,7 @@
   var keuanganTab = 'ringkasan';
   var jadwalIdx = null;
   var skuatExpiringOpen = false;
+  var skuatQ = '', skuatFilter = 'semua', skuatSort = 'posisi'; // V3.3
   var staffOpen = {};
   var pendingMoney = null;
   var scoutShow = 10, marketShow = 10;
@@ -988,7 +989,7 @@
       '<main class="splash-main">' + splashArtHtml() +
       '<p class="splash-kicker">Simulasi Manajer Sepak Bola</p>' +
       '<h1 class="splash-title">Manajer<br>Garuda</h1>' +
-      '<p class="splash-version">Versi 3.2.2</p>' +
+      '<p class="splash-version">Versi 3.3</p>' +
       '<p class="splash-tagline">Simulasi manajer klub Indonesia, ASEAN, Asia, Eropa &amp; Amerika Selatan.</p>' +
       '<div class="splash-actions">' +
       (saved.length
@@ -1022,7 +1023,7 @@
     var saved = slots.some(function (x) { return !x.empty && !x.sacked; });
     var html = '<div class="wrap onboarding-wrap"><header class="onboarding-head">' +
       '<button type="button" class="btn secondary onboarding-brand" data-act="splash-back" aria-label="Kembali ke layar judul">' +
-      ic('shield', 18) + ' Manajer Garuda <span class="onboarding-ver">V3.2.2</span></button>' +
+      ic('shield', 18) + ' Manajer Garuda <span class="onboarding-ver">V3.3</span></button>' +
       languageToggleHtml() + '</header>';
     if (saved && draft.step === 1) {
       html += '<div class="card saved-card"><h2>Karier tersimpan</h2>' + slots.map(function (x) {
@@ -1418,7 +1419,7 @@
     var c = club(state.userClubId);
     var md = nextFixture();
     var m = userMatchIn(md);
-    var html = '';
+    var html = '<main class="bp-page bp-home"><header class="bp-page-head"><div><p class="bp-eyebrow">Musim ' + esc(state.season) + ' · Pekan ' + esc((state.matchdayIndex || 0) + 1) + '</p><h1>Beranda</h1></div><span class="bp-head-badge">' + esc(c.short || c.name) + '</span></header>';
     if (state.sacked) {
       html += '<div class="card"><h2>' + ic('ban',20) + ' Anda Dipecat</h2><p class="muted mb">Dewan mengakhiri karier Anda di ' + esc(c.name) + '.</p>' +
         '<button class="btn secondary" data-act="new-game">Karier Baru</button></div>';
@@ -1426,27 +1427,27 @@
     if (state.seasonOver && state.seasonSummary) html += seasonSummaryHtml();
     html += storyDramaHtml();
     if (md) {
-      html += '<div class="card"><h2>Laga Berikutnya</h2>' +
+      html += '<section class="card bp-next"><div class="bp-section-head"><h2>Laga Berikutnya</h2><span class="bp-chip">Utama</span></div>' +
         '<p class="small muted">' + esc(String(md.label).split(' (')[0]) + '</p>';
       if (m) {
         var oppId = m.homeId === state.userClubId ? m.awayId : m.homeId;
         var derby = c.rival === oppId || club(oppId).rival === state.userClubId;
-        html += '<div class="match-hero"><div class="flex mt">' + badge(m.homeId, 48) +
+        html += '<div class="match-hero bp-match"><div class="bp-teams">' + badge(m.homeId, 56) +
           '<div class="grow" style="text-align:center"><b>' + esc(club(m.homeId).name) +
           '</b> vs <b>' + esc(club(m.awayId).name) + '</b>' +
           '<div class="small muted">' + fmtDate(m.date || md.date) + ' • ' +
           esc(m.time || '19:00') + ' WIB' + (derby ? ' • DERBY' : '') + '</div></div>' +
-          badge(m.awayId, 48) + '</div></div>' +
+          badge(m.awayId, 56) + '</div></div>' +
           '<div class="formrow"><span>' + esc(club(m.homeId).short) + ' ' + formChips(m.homeId) +
           '</span><span>' + formChips(m.awayId) + ' ' + esc(club(m.awayId).short) + '</span></div>' +
-          envChipsHtml() + matchModeHtml();
+          '<details class="bp-details"><summary>Detail laga</summary>' + envChipsHtml() + matchModeHtml() + '</details>';
       } else {
         html += '<p class="muted mt">Tim Anda tidak main di babak ini.</p>';
       }
-      html += '</div>';
+      html += '</section>';
     }
     html += attentionHtml();
-    html += '<div class="card"><h2>' + ic('chart',20) + ' Ringkasan</h2>' + kpi([
+    html += '<section class="card bp-summary"><div class="bp-section-head"><h2>' + ic('chart',20) + ' Ringkasan</h2></div>' + kpi([
         ['Dana', MG.fmtRp(state.balance)],
         ['Posisi', userPos() === 'Belum main' ? 'Belum main'
           : userPos() + ' / ' + state.leagueIds.length],
@@ -1459,13 +1460,13 @@
       ' Sim 1 Pekan</button>' +
       '<button class="btn secondary" data-act="fast-sim" data-id="4" ' +
       (state.sacked || state.seasonOver ? 'disabled' : '') + '>' + ic('play', 18) +
-      ' Sim 4 Pekan</button></div></div>';
+      ' Sim 4 Pekan</button></div></section>';
     var latest = MG.filterNews(state, 'semua').slice(0, 1);
-    html += '<div class="card"><h2>' + ic('news',20) + ' Berita Terbaru</h2>' +
+    html += '<section class="card bp-news"><div class="bp-section-head"><h2>' + ic('news',20) + ' Berita Terbaru</h2></div>' +
       (latest.length ? latest.map(function (n) { return newsHtml(n, true); }).join('')
         : '<p class="small muted">Belum ada berita.</p>') +
       '<button class="btn secondary mt" data-act="nav" data-id="berita" aria-label="Semua berita">' +
-      ic('news', 16) + ' Berita</button></div>';
+      ic('news', 16) + ' Berita</button></section></main>';
     return html;
   }
   // ---------- Pengaturan (baru) ----------
@@ -2661,7 +2662,37 @@
       return MG.POS_ORDER[a.pos] - MG.POS_ORDER[b.pos] || b.rating - a.rating;
     });
     var expiring = MG.expiringContracts ? MG.expiringContracts(state) : [];
-    var html = squadRuleHtml(squad);
+    var allSquad = squad;
+    var q = skuatQ.trim().toLowerCase();
+    squad = squad.filter(function (p) {
+      var group = MG.positionGroup(p.pos);
+      var statusOk = skuatFilter === 'semua' || group === skuatFilter ||
+        (skuatFilter === 'cedera' && (p.injury > 0 || p.suspension > 0)) ||
+        (skuatFilter === 'kontrak' && p.contract <= 1) ||
+        (skuatFilter === 'muda' && p.age <= 21);
+      return statusOk && (!q || p.name.toLowerCase().indexOf(q) >= 0 ||
+        String(p.pos).toLowerCase().indexOf(q) >= 0 ||
+        String(p.number) === q);
+    });
+    if (skuatSort === 'rating') squad.sort(function(a,b){return b.rating-a.rating;});
+    else if (skuatSort === 'umur') squad.sort(function(a,b){return a.age-b.age || b.rating-a.rating;});
+    else if (skuatSort === 'kontrak') squad.sort(function(a,b){return a.contract-b.contract || b.rating-a.rating;});
+    else if (skuatSort === 'bugar') squad.sort(function(a,b){return b.fitness-a.fitness;});
+    var avgRating = allSquad.length ? Math.round(allSquad.reduce(function(a,p){return a+p.rating;},0)/allSquad.length) : 0;
+    var fitCount = allSquad.filter(function(p){return !(p.injury>0||p.suspension>0);}).length;
+    function opt(v,label,cur){return '<option value="'+v+'"'+(cur===v?' selected':'')+'>'+label+'</option>';}
+    var html = '<main class="bp-page bp-squad"><header class="bp-page-head"><div><p class="bp-eyebrow">Tim utama</p><h1>Skuat</h1></div><span class="bp-head-badge">'+allSquad.length+' pemain</span></header>' +
+      '<section class="bp-stat-strip" aria-label="Ringkasan skuat">' +
+      '<div><span>Rating rata-rata</span><b>'+avgRating+'</b></div><div><span>Siap main</span><b>'+fitCount+'</b></div>' +
+      '<div><span>Kontrak habis</span><b>'+expiring.length+'</b></div></section>' +
+      '<section class="card bp-tools" aria-label="Cari dan saring pemain"><label class="bp-search"><span>Cari pemain</span>' +
+      '<input id="skuat-q" type="search" value="'+esc(skuatQ)+'" placeholder="Nama, posisi, nomor" autocomplete="off"></label>' +
+      '<div class="bp-tool-grid"><label><span>Filter</span><select id="skuat-filter">' +
+      opt('semua','Semua',skuatFilter)+opt('GK','Kiper',skuatFilter)+opt('DF','Bek',skuatFilter)+opt('MF','Gelandang',skuatFilter)+opt('FW','Penyerang',skuatFilter)+opt('cedera','Cedera/skorsing',skuatFilter)+opt('kontrak','Kontrak habis',skuatFilter)+opt('muda','U21',skuatFilter) +
+      '</select></label><label><span>Urutkan</span><select id="skuat-sort">' +
+      opt('posisi','Posisi',skuatSort)+opt('rating','Rating',skuatSort)+opt('umur','Umur termuda',skuatSort)+opt('kontrak','Kontrak tersingkat',skuatSort)+opt('bugar','Kebugaran',skuatSort) +
+      '</select></label></div><p class="bp-result" role="status">Menampilkan '+squad.length+' dari '+allSquad.length+' pemain</p></section>' +
+      '<details class="bp-details bp-rules"><summary>Regulasi skuat</summary>' + squadRuleHtml(allSquad) + '</details>';
     if (expiring.length) {
       html += '<section class="skuat-plain-section">' +
         '<button class="attention-item" data-act="skuat-expiring" aria-expanded="' +
@@ -2692,15 +2723,14 @@
     var clubColor = (myClub && myClub.color) || '#14532d';
     var groups = [['GK', 'Penjaga Gawang'], ['DF', 'Bek'],
       ['MF', 'Gelandang'], ['FW', 'Penyerang']];
-    html += '<section class="skuat-plain-section"><h2>' + ic('users', 20) +
-      ' Skuat (' + squad.length + ')</h2>' + attrLegendHtml();
+    html += '<section class="skuat-plain-section bp-player-list"><div class="bp-section-head"><h2>' + ic('users', 20) + ' Pemain</h2></div>' + attrLegendHtml();
+    if (!squad.length) html += '<div class="bp-empty"><b>Tidak ada pemain cocok.</b><p>Ubah pencarian atau filter.</p><button class="btn secondary" data-act="skuat-reset">Reset filter</button></div>';
     groups.forEach(function (g) {
       var members = squad.filter(function (p) {
         return MG.positionGroup(p.pos) === g[0];
       });
       if (!members.length) return;
-      html += '<div class="skuat-group-head" style="background:linear-gradient(90deg,' +
-        clubColor + ',transparent 130%)"><b>' + g[0] + '</b><span>' + g[1] +
+      html += '<div class="skuat-group-head bp-group-head"><b>' + g[0] + '</b><span>' + g[1] +
         ' · ' + members.length + ' pemain</span></div>' +
         '<div class="skuat-table">' + members.map(function (p) {
           return '<div class="skuat-row">' +
@@ -2718,7 +2748,7 @@
             ' musim</span></button>' + ratingBadge(p.rating) + '</div>';
         }).join('') + '</div>';
     });
-    html += '</section>';
+    html += '</section></main>';
     return html;
   }
   function playerModal(p) {
@@ -6863,6 +6893,8 @@
     } else if (act === 'confirm-money') {
       var pm = pendingMoney; pendingMoney = null; modal = null;
       if (pm) pm();
+    } else if (act === 'skuat-reset') {
+      skuatQ=''; skuatFilter='semua'; skuatSort='posisi'; render();
     } else if (act === 'skuat-expiring') {
       skuatExpiringOpen = !skuatExpiringOpen; render();
     } else if (act === 'squad-number') {
@@ -7276,7 +7308,19 @@
   // V2.9.11.1 pencarian global halus: hasil langsung saat mengetik
   // (debounce 250ms), fokus + posisi kursor dipertahankan.
   var globalSearchTimer = null;
+  var skuatSearchTimer = null;
   document.addEventListener('input', function (ev) {
+    if (ev.target && ev.target.id === 'skuat-q') {
+      skuatQ = ev.target.value || '';
+      clearTimeout(skuatSearchTimer);
+      skuatSearchTimer = setTimeout(function () {
+        if (screen !== 'skuat') return;
+        render();
+        var el = document.getElementById('skuat-q');
+        if (el) { el.focus(); try { el.setSelectionRange(skuatQ.length, skuatQ.length); } catch(e){} }
+      }, 180);
+      return;
+    }
     if (!ev.target || ev.target.id !== 'global-q') return;
     var q = ev.target.value || '';
     clearTimeout(globalSearchTimer);
@@ -7291,6 +7335,8 @@
     }, 250);
   });
   document.addEventListener('change', function (ev) {
+    if (ev.target && ev.target.id === 'skuat-filter') { skuatFilter = ev.target.value; render(); return; }
+    if (ev.target && ev.target.id === 'skuat-sort') { skuatSort = ev.target.value; render(); return; }
     if (ev.target.classList &&
         ev.target.classList.contains('identity-age-select')) {
       var ageCtx = ev.target.getAttribute('data-identity-context');

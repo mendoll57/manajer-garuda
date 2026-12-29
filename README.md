@@ -1529,6 +1529,18 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.3 (Blueprint Beranda & Skuat)
+
+- Fase 3 blueprint redesign disetujui: Beranda dan Skuat pola UI baru
+  dark minimal mobile-first, kepadatan visual 3-4/10. Beranda: kepala
+  halaman ringkas, laga berikutnya sebagai fokus, detail laga dilipat,
+  ringkasan 4 angka, perhatian maks 3, berita terbaru satu.
+- Skuat: ringkasan rating/siap main/kontrak, pencarian nama-posisi-nomor,
+  filter grup/status/U21, sortir posisi/rating/umur/kontrak/kebugaran,
+  regulasi dilipat, daftar pemain per posisi tanpa card, detail dan aksi
+  tetap dari baris pemain. Engine, data, dan skema save tidak berubah.
+  Entry v52, SW v3-49, cache-bust 20261230-52, test baru `tests/v33.js`.
+
 ## Manajer Garuda V3.2.2 (Onboarding Compact)
 
 - Kartu mode Sandbox/Normal/Story jadi baris ringkas (judul + deskripsi
@@ -1536,7 +1548,7 @@ auto zoom".
   avatar 72px + preset/options kecil + kewarganegaraan/umur sejajar +
   lisensi satu baris, negara/klub tile 3 kolom, liga baris ringkas,
   ringkasan padat, impor save dilipat. Target satu langkah muat satu
-  layar mobile 360x740. Entry v51, SW v3-48, cache-bust 20261230-51,
+  layar mobile 360x740. Entry v51, SW v3-48, cache-bust 20261230-52,
   test baru `tests/v322.js`. Avatar pelatih kini aset
   Open Peeps (Pablo Stanley, CC0) via DiceBear (MIT) vendored lokal
   `js/avatar-openpeeps.js`, preset/customise dipetakan ke komponennya. Halaman Karier
@@ -1918,7 +1930,8 @@ pekerjaan bertahap:
 | V3.2 | Atribut berwarna + latihan +/-, kontrak 1-5 musim nego, regulasi skuad/asing 37 liga, chart nilai/rating/gaji, list pemain ringkas + tidak dijual, reset XI berbasis kebutuhan, Musim Selesai redesign, hadiah partisipasi/babak/peringkat/penghargaan | selesai |
 | V3.2.1 | Hotfix update PWA anti-nyangkut (precache reload per aset, shell network-first seversi, update otomatis reload sekali) + kontrak akademi 1-5 musim nego seperti senior | selesai |
 | V3.2.2 | Onboarding compact semua langkah, kartu mode ringkas 2 baris, muat satu layar mobile | selesai |
-| V3.3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
+| V3.3 | Blueprint fase 3: redesign Beranda & Skuat dark minimal mobile-first, pencarian/filter/sortir skuat | selesai |
+| V3.4+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
 Wikipedia dengan rating kalibrasi game; status `real/semi-real/generated`
