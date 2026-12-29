@@ -717,7 +717,9 @@
       matchMode: 'key', liveSpeed: 1, setPieceTakers: null, economyV242: true, commercial: null, academy: null, national: null, media: null,
       tutorial: { seen: false, step: 0, skipped: false }, uxV299: true, uxV2910: true, uxV2911: true,
       language: opts.language === 'en' ? 'en' : (MG.language === 'en' && !opts.language ? 'en' : 'id'), uxV2912: true,
-      worldLeagues: [], scouting: [], aiManagers: {}, clubOverrides: {}
+      worldLeagues: [], scouting: [], aiManagers: {}, clubOverrides: {},
+      identityInput: opts.identity || null, managerIdentity: null,
+      cutsceneQueue: [], storyDrama: null, identityV30: true
     };
     var nextId = nextIdFactory(state);
     var diff = MG.DIFFICULTY[state.difficulty];
@@ -815,6 +817,12 @@
     MG.addNews(state, 'Belum ada sponsor utama. Direktur Komersial akan mencari penawaran; manajer dapat menegosiasikan kontrak melalui menu Komersial. Hak siar liga cair bertahap.');
     if (MG.GAME_MODES) MG.addNews(state, 'Mode karier: ' + MG.GAME_MODES[state.gameMode].label + '. Rating manajer awal ' + Math.round(state.managerProfile.rating) + ' (' + MG.managerGrade(state.managerProfile.rating) + ') — hasil bagus menaikkan rating dan kualitas tawaran klub.', 'info');
     if (state.gameMode === 'story' && MG.storyChapter(state)) MG.addNews(state, MG.storyChapter(state).title + ' — ' + MG.storyChapter(state).desc, 'info');
+    // V3.0 semua mode: sambutan dewan/suporter lalu tanda tangan kontrak.
+    if (MG.queueCutscene) {
+      MG.queueCutscene(state, { type:'welcome', key:'new-career',
+        clubId:state.userClubId });
+      MG.signManagerContract(state, { seasons:2, key:'new-career' });
+    }
     state.rngState = rng.s;
     return state;
   };

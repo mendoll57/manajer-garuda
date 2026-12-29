@@ -753,6 +753,11 @@
     // V2.9.12.1: nomor punggung skuad unik dan bisa diedit user.
     if (MG.ensureSquadNumbers) MG.ensureSquadNumbers(data);
     data.uxV29121 = true;
+    // V3.0 identitas pelatih: save lama dapat avatar/kewarganegaraan/
+    // lisensi default dari nama+klub, bisa diatur tanpa reset.
+    if (MG.ensureManager) MG.ensureManager(data);
+    if (MG.ensureManagerIdentity) MG.ensureManagerIdentity(data);
+    data.identityV30 = true;
     if (MG.crud && MG.crud.applyClubOverrides) MG.crud.applyClubOverrides(data);
     return data;
   };
@@ -1285,6 +1290,10 @@
       type: 'job-offer', screen: 'karier',
       label: state.jobOffers.length + ' tawaran kerja menunggu (' +
         state.jobOffers[0].clubName + ')' });
+    if (state.storyDrama && state.storyDrama.pending) blockers.push({
+      type: 'story-drama', screen: 'beranda',
+      label: 'Drama Story menunggu keputusan: ' +
+        state.storyDrama.pending.title });
     var squad = ((state.clubs || {})[state.userClubId] || {}).squad || [];
     var topIds = squad.slice().sort(function (a, b) {
       return b.rating - a.rating;

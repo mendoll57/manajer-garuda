@@ -1641,3 +1641,64 @@ button.skuat-no:hover,button.skuat-no:focus-visible{border-color:var(--accent);o
 .skuat-attrs{display:block;color:var(--muted);font-size:13px;line-height:1.45}
 @media(max-width:560px){.skuat-row{gap:8px;padding:8px 0}.skuat-attrs{font-size:12.5px}}
 .skuat-plain-section>.attention-item{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding-left:4px;padding-right:4px}
+
+/* V3.0 Identitas Pelatih */
+.header-avatar{width:44px;height:44px;min-width:44px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:grid;place-items:center;cursor:pointer}
+.coach-avatar{display:inline-grid;place-items:center;overflow:hidden;border-radius:16px;background:linear-gradient(145deg,#ecfdf5,#fef3c7);flex:0 0 auto}
+.coach-avatar svg{display:block;max-width:100%;height:auto}
+.identity-editor{display:grid;gap:12px}
+.identity-preview,.identity-summary{display:flex;gap:16px;align-items:center;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface-2)}
+.identity-field{display:grid;gap:8px}
+.identity-field>span{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.identity-presets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.identity-preset{min-height:84px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);display:grid;justify-items:center;gap:4px;cursor:pointer;font:inherit;font-size:12px;font-weight:700}
+.identity-preset.selected{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.identity-options,.identity-licenses{display:flex;flex-wrap:wrap;gap:8px}
+.identity-option,.identity-license{width:auto;min-height:48px}
+.identity-license{display:grid;justify-items:start;gap:2px;text-align:left}
+.identity-license span{font-size:12px;color:var(--muted)}
+.identity-swatch{width:16px;height:16px;border-radius:50%;border:1px solid var(--line);display:inline-block}
+.identity-select{width:100%}
+.identity-flag{font-size:24px;line-height:1;vertical-align:middle}
+.coach-card{--club:#14532d;--club2:#facc15;padding:16px;border-radius:16px;color:#fff;background:linear-gradient(135deg,var(--club),var(--club2));box-shadow:inset 0 0 0 1px rgba(255,255,255,.45),var(--shadow);overflow:hidden;position:relative}
+.coach-card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.42));pointer-events:none}
+.coach-card>*{position:relative;z-index:1}
+.coach-card-top{display:flex;justify-content:space-between;gap:12px;font-size:12px;font-weight:900;letter-spacing:.08em}
+.coach-card-main{display:flex;gap:16px;align-items:center;margin-top:16px;min-width:0}
+.coach-card-main h3{margin:0 0 8px;font-size:24px;color:#fff;overflow-wrap:anywhere}
+.coach-card-main p{margin:4px 0;color:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.coach-card-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.coach-card-badges span{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.34);color:#fff;font-size:12px;font-weight:800}
+.coach-card-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.coach-card-facts div{padding:12px;border-radius:12px;background:rgba(0,0,0,.28);display:grid;gap:4px;min-width:0}
+.coach-card-facts span{font-size:12px;opacity:.86}.coach-card-facts b{overflow-wrap:anywhere}
+.coach-card-history{display:grid;gap:4px;margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.45)}
+.coach-card-history span{font-size:14px;overflow-wrap:anywhere}
+.identity-license-status{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.story-drama{border-color:var(--gold)}
+.story-drama-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.story-choice{display:grid;justify-items:start;gap:4px;text-align:left}
+.story-choice span{font-size:12px;color:var(--muted)}
+.cutscene-bg{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:12px;background:rgba(3,20,12,.78)}
+.cutscene{--club:#14532d;--club2:#facc15;width:min(680px,100%);max-height:calc(100dvh - 24px);overflow:auto;padding:16px;border-radius:16px;color:#fff;background:linear-gradient(150deg,var(--club),#052e16 62%,var(--club2));box-shadow:var(--shadow);animation:cutscene-in .45s ease both}
+.cutscene h2{color:#fff;font-size:24px;margin:8px 0}.cutscene p{color:#fff}
+.cutscene-stage{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:16px;min-height:176px;padding:16px;border-radius:16px;background:radial-gradient(circle at 50% 20%,rgba(255,255,255,.32),rgba(0,0,0,.22));overflow:hidden}
+.cutscene-stage .coach-avatar{animation:cutscene-rise .7s ease both}
+.cutscene-crowd{position:absolute;left:8px;right:8px;bottom:8px;display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+.cutscene-person{width:14px;height:22px;border-radius:999px 999px 4px 4px;background:rgba(255,255,255,.78);animation:cutscene-bob .8s ease-in-out infinite alternate;animation-delay:calc(var(--i)*35ms)}
+.signature-line{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end;margin-top:16px;padding:16px;border-radius:12px;background:rgba(255,255,255,.92);color:#111827;font-family:Georgia,serif;font-style:italic}
+.signature-line i{width:72px;border-bottom:2px solid #111827}
+@keyframes cutscene-in{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes cutscene-rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes cutscene-bob{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+@media(max-width:640px){.identity-presets{grid-template-columns:repeat(3,minmax(0,1fr))}.coach-card-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.story-drama-choices{grid-template-columns:1fr}.coach-card-main{align-items:flex-start}.identity-preview,.identity-summary{align-items:flex-start}.header-avatar{display:none}}
+@media(prefers-reduced-motion:reduce){.cutscene,.cutscene-stage .coach-avatar,.cutscene-person{animation:none!important}}
+/* V3.0 audit visual fixes */
+.cutscene{background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.58)),linear-gradient(150deg,var(--club),#052e16 62%,var(--club2))}
+.cutscene-stage{padding-bottom:52px}
+.cutscene-stage .club-badge,.cutscene-stage .coach-avatar{position:relative;z-index:2}
+.cutscene-crowd{z-index:1;max-height:36px;overflow:hidden}
+@media(max-width:640px){.header-avatar{display:grid;width:40px;height:40px;min-width:40px}.coach-card-main .coach-avatar{width:88px!important;height:88px!important}.coach-card-main{gap:12px}}
+.cutscene{opacity:1;animation:cutscene-slide .45s ease both}
+@keyframes cutscene-slide{from{transform:translateY(16px) scale(.98)}to{transform:none}}
+.cutscene-stage .coach-avatar{opacity:1;animation:cutscene-slide .7s ease both}

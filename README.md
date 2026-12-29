@@ -1529,6 +1529,44 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.0 (Identitas Pelatih)
+
+- Onboarding kini 6 langkah: Mode → Identitas → Negara → Liga →
+  Klub → Ringkasan. Avatar pelatih SVG prosedural punya 6 preset
+  dan customise wajah, rambut, kulit, pakaian, warna, aksesori
+  dengan preview langsung; tersimpan di save dan tampil di header,
+  Karier, kartu, dan cutscene.
+- Kewarganegaraan dipilih dari 211 negara FIFA dengan bendera.
+  Story Mode mulai melatih di negara kewarganegaraan yang punya
+  liga playable di katalog (24 negara); mode lain bebas. Negara
+  non-katalog dijelaskan jujur di onboarding Story, tidak dipetakan
+  diam-diam ke negara lain.
+- Tier lisensi Grassroots/C/B/A/Pro berefek nyata: rating awal,
+  kekuatan/divisi klub yang bisa dipilih dan dilamar, gaji tawaran,
+  serta kursus berbayar berwaktu untuk naik tier (prestasi memberi
+  diskon biaya). Sandbox bebas batas lisensi.
+- Drama Story diperbanyak: dewan, supporter, pemain bintang,
+  media, rival, ultimatum, dan rumor tawaran klub. Pilihan berefek
+  nyata ke kepercayaan, moral, pamor, media, kas, rating, atau
+  tawaran kerja, tercatat di log dan menghentikan sim cepat sampai
+  diputuskan.
+- Semua mode karier baru mendapat cutscene sambutan dewan/suporter
+  lalu tanda tangan kontrak; keramaian diskalakan rating, lisensi,
+  dan pamor. Pindah klub dan perpanjang kontrak juga memicu
+  cutscene tanda tangan. Bisa dilewati dan menghormati
+  `prefers-reduced-motion`.
+- Kartu pelatih seperti KTP menggabungkan avatar, nama,
+  kewarganegaraan, lisensi, rating, pamor, klub, kontrak,
+  achievement, trofi, dan riwayat dengan gradasi identitas klub.
+  Bisa diunduh sebagai PNG dan dibagikan lewat Web Share API;
+  browser tanpa share file otomatis fallback unduh PNG.
+- Save lama dimigrasi aman: identitas default dari nama/klub,
+  bisa diubah di Karier/Pengaturan tanpa reset. String baru masuk
+  kamus Inggris sebisa pola terjemahan yang ada.
+- Entry v46, SW v3-43, cache-bust 20261229-46, test baru
+  `tests/v30.js`. Berikutnya **V3.1+** data liga/divisi playable
+  yang lebih lengkap dan database Liga 4 nasional.
+
 ## Manajer Garuda V2.9.12.1 (Skuat tanpa card, nomor editable)
 
 - Halaman **Skuat tanpa card per pemain**: header grup GK/DF/MF/FW

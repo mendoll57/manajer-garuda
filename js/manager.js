@@ -21,6 +21,363 @@
     return 'Terancam';
   };
 
+  // ---- V3.0 Identitas Pelatih -------------------------------------------
+  MG.LICENSE_TIERS = [
+    { id:'grassroots', label:'Grassroots', short:'GR', startRating:45,
+      maxStrength:72, minDivision:3, salaryMult:0.55, courseCost:2.5e8,
+      courseWeeks:4, needRating:50, needHonours:0 },
+    { id:'c', label:'Lisensi C', short:'C', startRating:55,
+      maxStrength:79, minDivision:2, salaryMult:0.8, courseCost:7.5e8,
+      courseWeeks:6, needRating:58, needHonours:0 },
+    { id:'b', label:'Lisensi B', short:'B', startRating:62,
+      maxStrength:84, minDivision:1, salaryMult:1, courseCost:1.5e9,
+      courseWeeks:8, needRating:66, needHonours:1 },
+    { id:'a', label:'Lisensi A', short:'A', startRating:70,
+      maxStrength:89, minDivision:1, salaryMult:1.35, courseCost:3e9,
+      courseWeeks:10, needRating:74, needHonours:2 },
+    { id:'pro', label:'Lisensi Pro', short:'PRO', startRating:78,
+      maxStrength:99, minDivision:1, salaryMult:1.8, courseCost:0,
+      courseWeeks:0, needRating:100, needHonours:99 }
+  ];
+  MG.licenseTier = function (id) {
+    return MG.LICENSE_TIERS.find(function (x) { return x.id === id; }) ||
+      MG.LICENSE_TIERS[1];
+  };
+  MG.AVATAR_PRESETS = [
+    { id:'klasik', label:'Klasik', face:'oval', hair:'pendek', skin:'#c68863',
+      outfit:'jas', color:'#14532d', accessory:'tanpa' },
+    { id:'muda', label:'Muda', face:'bulat', hair:'spike', skin:'#e0ac82',
+      outfit:'tracksuit', color:'#1d4ed8', accessory:'tanpa' },
+    { id:'veteran', label:'Veteran', face:'kotak', hair:'botak', skin:'#8d5524',
+      outfit:'jas', color:'#111827', accessory:'kacamata' },
+    { id:'elegan', label:'Elegan', face:'oval', hair:'panjang', skin:'#f1c6a5',
+      outfit:'blazer', color:'#7c2d12', accessory:'anting' },
+    { id:'sporty', label:'Sporty', face:'bulat', hair:'keriting', skin:'#6f4428',
+      outfit:'tracksuit', color:'#b91c1c', accessory:'topi' },
+    { id:'hijab', label:'Hijab', face:'oval', hair:'hijab', skin:'#d99a6c',
+      outfit:'blazer', color:'#0f766e', accessory:'tanpa' }
+  ];
+  MG.AVATAR_OPTIONS = {
+    face: [['oval','Oval'],['bulat','Bulat'],['kotak','Kotak']],
+    hair: [['pendek','Pendek'],['spike','Spike'],['keriting','Keriting'],
+      ['panjang','Panjang'],['botak','Botak'],['hijab','Hijab']],
+    skin: [['#f1c6a5','Terang'],['#e0ac82','Sawo muda'],['#c68863','Sawo'],
+      ['#8d5524','Cokelat'],['#6f4428','Gelap']],
+    outfit: [['jas','Jas'],['blazer','Blazer'],['tracksuit','Tracksuit'],
+      ['kemeja','Kemeja']],
+    color: [['#14532d','Hijau'],['#1d4ed8','Biru'],['#b91c1c','Merah'],
+      ['#111827','Hitam'],['#7c2d12','Cokelat'],['#6d28d9','Ungu'],
+      ['#ca8a04','Emas']],
+    accessory: [['tanpa','Tanpa'],['kacamata','Kacamata'],['topi','Topi'],
+      ['anting','Anting']]
+  };
+  function validAvatarOption(kind, value, fallback) {
+    return (MG.AVATAR_OPTIONS[kind] || []).some(function (x) {
+      return x[0] === value;
+    }) ? value : fallback;
+  }
+  MG.normalizeAvatar = function (avatar) {
+    var preset = MG.AVATAR_PRESETS.find(function (x) {
+      return avatar && x.id === avatar.preset;
+    }) || MG.AVATAR_PRESETS[0];
+    var a = Object.assign({}, preset, avatar || {});
+    return {
+      preset: preset.id,
+      face: validAvatarOption('face', a.face, preset.face),
+      hair: validAvatarOption('hair', a.hair, preset.hair),
+      skin: validAvatarOption('skin', a.skin, preset.skin),
+      outfit: validAvatarOption('outfit', a.outfit, preset.outfit),
+      color: validAvatarOption('color', a.color, preset.color),
+      accessory: validAvatarOption('accessory', a.accessory, preset.accessory)
+    };
+  };
+  MG.fifaCountryOptions = function () {
+    return (MG.FIFA_TEAMS_RAW || []).map(function (row) {
+      var p = String(row).split('|');
+      return { code:p[0], name:p[1], points:Number(p[2]) || 0,
+        confederation:p[3], iso2:p[4] };
+    }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+  };
+  MG.nationalityInfo = function (code) {
+    var all = MG.fifaCountryOptions();
+    return all.find(function (x) { return x.code === code; }) ||
+      all.find(function (x) { return x.code === 'IDN'; }) ||
+      { code:'IDN', name:'Indonesia', iso2:'ID', confederation:'AFC' };
+  };
+  // Negara katalog playable untuk negara awal Story. Inggris memakai
+  // kode katalog EN, sisanya ISO2 FIFA sama dengan katalog.
+  MG.catalogCountryForNationality = function (code) {
+    var info = MG.nationalityInfo(code);
+    var id = info.code === 'ENG' ? 'EN' : info.iso2;
+    return (MG.COUNTRIES || []).some(function (c) { return c.id === id; })
+      ? id : null;
+  };
+  MG.defaultManagerIdentity = function (state, input) {
+    input = input || {};
+    var club = state && MG.clubData ? MG.clubData(state.userClubId) : null;
+    var fallbackCode = club && club.country === 'EN' ? 'ENG'
+      : club && club.country ? (MG.fifaCountryOptions().find(function (x) {
+          return x.iso2 === club.country;
+        }) || {}).code : 'IDN';
+    var nat = MG.nationalityInfo(input.nationalityCode || fallbackCode || 'IDN');
+    var license = MG.licenseTier(input.licenseTier || 'c');
+    return {
+      avatar: MG.normalizeAvatar(input.avatar),
+      nationalityCode: nat.code, nationalityName: nat.name,
+      nationalityIso2: nat.iso2, confederation: nat.confederation,
+      licenseTier: license.id, licenseCourse: input.licenseCourse || null,
+      fameBonus: Number(input.fameBonus) || 0,
+      contract: input.contract || null,
+      identityV30: true
+    };
+  };
+  MG.ensureManagerIdentity = function (state, input) {
+    if (!state) return null;
+    var existed = !!state.managerIdentity;
+    state.managerIdentity = MG.defaultManagerIdentity(state,
+      Object.assign({}, state.managerIdentity || {}, input || {}));
+    var idn = state.managerIdentity;
+    if (!idn.contract) {
+      var club = MG.clubData ? MG.clubData(state.userClubId) : null;
+      idn.contract = {
+        clubId: state.userClubId,
+        clubName: club ? club.name : state.userClubId,
+        salary: MG.managerSalaryFor ? MG.managerSalaryFor(state, club) : 0,
+        seasons: 2, signedSeason: state.season || 2026,
+        untilSeason: (state.season || 2026) + 1, renewals: 0
+      };
+    }
+    if (!state.cutsceneQueue) state.cutsceneQueue = [];
+    if (!state.storyDrama) state.storyDrama = { pending:null, log:[], lastMd:-99, seq:0 };
+    state.storyDrama.log = state.storyDrama.log || [];
+    if (!existed && !state.identityV30News && MG.addNews && state.userClubId &&
+        state.matchdayIndex > 0) {
+      state.identityV30News = true;
+      MG.addNews(state, { cat:'story', importance:'penting',
+        clubId: state.userClubId, title:'Kartu pelatih V3.0 aktif',
+        body:'Avatar, kewarganegaraan, lisensi, dan kartu pelatih bisa diatur ' +
+          'di Karier/Pengaturan tanpa reset save.' });
+    }
+    return idn;
+  };
+  MG.managerFame = function (state) {
+    var p = state.managerProfile || {};
+    var idn = state.managerIdentity || {};
+    return clamp(Math.round((p.rating || 55) * 0.55 +
+      (p.reputation || 50) * 0.3 + Math.min(15, (p.trophies || 0) * 3) +
+      (idn.fameBonus || 0)), 0, 100);
+  };
+  MG.managerSalaryFor = function (state, club, offerSalary) {
+    var p = state.managerProfile || { rating:55 };
+    var idn = state.managerIdentity || {};
+    var lic = MG.licenseTier(idn.licenseTier);
+    var league = club && MG.leagueById ? MG.leagueById(club.leagueId) : null;
+    var scale = league ? league.financeScale : (state.financeScale || 1);
+    var base = offerSalary || (120e6 + Math.pow(p.rating || 55, 2) * 90000) *
+      Math.max(0.6, scale * 0.55);
+    return Math.round(base * lic.salaryMult / 1e6) * 1e6;
+  };
+  MG.canManageClub = function (state, club) {
+    if (!club) return { ok:false, reason:'Klub tidak ditemukan.' };
+    if (state && state.gameMode === 'sandbox') return { ok:true, reason:'' };
+    var lic = MG.licenseTier(state && state.managerIdentity
+      ? state.managerIdentity.licenseTier : 'c');
+    var tier = club.tier || 1;
+    if ((club.strength || 0) > lic.maxStrength || tier < lic.minDivision) {
+      return { ok:false, license:lic,
+        reason: lic.label + ' belum cukup untuk ' + club.name +
+          ' (kekuatan ' + club.strength + ', tier ' + tier +
+          '). Naikkan lisensi dulu.' };
+    }
+    return { ok:true, license:lic, reason:'' };
+  };
+  MG.nextLicense = function (state) {
+    var idn = MG.ensureManagerIdentity(state);
+    var idx = MG.LICENSE_TIERS.findIndex(function (x) {
+      return x.id === idn.licenseTier;
+    });
+    return MG.LICENSE_TIERS[idx + 1] || null;
+  };
+  MG.licenseEligible = function (state) {
+    var next = MG.nextLicense(state);
+    if (!next) return { ok:false, next:null, reason:'Sudah Lisensi Pro.' };
+    var p = state.managerProfile || {};
+    var honours = (p.trophies || 0) + (p.promotions || 0);
+    var ok = (p.rating || 0) >= next.needRating || honours >= next.needHonours;
+    return { ok:ok, next:next, honours:honours,
+      reason: ok ? 'Syarat prestasi terpenuhi.'
+        : 'Butuh rating ' + next.needRating + ' atau ' + next.needHonours +
+          ' trofi/promosi.' };
+  };
+  MG.licenseCourseCost = function (state) {
+    var elig = MG.licenseEligible(state);
+    if (!elig.next) return 0;
+    return Math.round(elig.next.courseCost * (elig.ok ? 0.5 : 1) *
+      Math.max(0.35, Math.min(2, state.financeScale || 1)));
+  };
+  MG.enrollLicenseCourse = function (state) {
+    var idn = MG.ensureManagerIdentity(state);
+    var elig = MG.licenseEligible(state);
+    if (!elig.next) return { ok:false, msg:elig.reason };
+    if (idn.licenseCourse) return { ok:false, msg:'Kursus lisensi sedang berjalan.' };
+    // Kursus adalah jalur mandiri; prestasi memberi diskon biaya 50%.
+    var cost = MG.licenseCourseCost(state);
+    if ((state.balance || 0) < cost)
+      return { ok:false, msg:'Dana klub tidak cukup untuk kursus ' +
+        elig.next.label + ' (' + MG.fmtRp(cost) + ').' };
+    state.balance -= cost;
+    if (MG.logFinance) MG.logFinance(state, 'Kursus ' + elig.next.label, -cost);
+    idn = MG.ensureManagerIdentity(state);
+    idn.licenseCourse = { target:elig.next.id, weeksLeft:elig.next.courseWeeks,
+      totalWeeks:elig.next.courseWeeks, cost:cost,
+      startedSeason:state.season, startedMd:state.matchdayIndex };
+    if (MG.addNews) MG.addNews(state, { cat:'story', importance:'penting',
+      clubId:state.userClubId, title:'Kursus ' + elig.next.label + ' dimulai',
+      body:'Biaya ' + MG.fmtRp(cost) + ', selesai dalam ' +
+        elig.next.courseWeeks + ' pekan pertandingan.' });
+    return { ok:true, msg:'Kursus ' + elig.next.label + ' dimulai (' +
+      elig.next.courseWeeks + ' pekan).' };
+  };
+  MG.licenseTick = function (state) {
+    var idn = state.managerIdentity;
+    if (!idn || !idn.licenseCourse) return null;
+    idn.licenseCourse.weeksLeft--;
+    if (idn.licenseCourse.weeksLeft > 0) return null;
+    var target = MG.licenseTier(idn.licenseCourse.target);
+    idn.licenseTier = target.id;
+    idn.licenseCourse = null;
+    if (state.managerProfile)
+      state.managerProfile.rating = clamp(Math.max(state.managerProfile.rating,
+        target.startRating - 4), 0, 100);
+    if (MG.addNews) MG.addNews(state, { cat:'story', importance:'penting',
+      clubId:state.userClubId, title:target.label + ' resmi diraih',
+      body:'Lisensi baru membuka klub yang lebih besar dan gaji tawaran lebih tinggi.' });
+    return target;
+  };
+  MG.avatarSVG = function (identity, size) {
+    var a = MG.normalizeAvatar(identity && identity.avatar ? identity.avatar : identity);
+    var s = size || 96;
+    var hair = '';
+    if (a.hair === 'pendek') hair = '<path d="M28 38c2-16 12-24 24-24s22 8 24 24c-8-7-16-10-24-10s-16 3-24 10z" fill="#241a14"/>';
+    else if (a.hair === 'spike') hair = '<path d="M28 40l6-22 7 13 7-18 7 16 8-13 5 24c-13-9-27-9-40 0z" fill="#241a14"/>';
+    else if (a.hair === 'keriting') hair = '<g fill="#1c1410"><circle cx="34" cy="28" r="10"/><circle cx="48" cy="21" r="11"/><circle cx="63" cy="25" r="10"/><circle cx="72" cy="36" r="8"/><circle cx="29" cy="38" r="8"/></g>';
+    else if (a.hair === 'panjang') hair = '<path d="M25 82V42c0-19 12-29 27-29s27 10 27 29v40H66V43c-8-8-20-8-28 0v39z" fill="#3a2418"/>';
+    else if (a.hair === 'hijab') hair = '<path d="M22 88c0-38 8-68 30-68s30 30 30 68H66c-2-22-4-40-14-40S38 66 36 88z" fill="' + a.color + '"/>';
+    var faceRx = a.face === 'bulat' ? 25 : a.face === 'kotak' ? 22 : 21;
+    var faceRy = a.face === 'bulat' ? 24 : 28;
+    var accessory = a.accessory === 'kacamata'
+      ? '<g fill="none" stroke="#111827" stroke-width="3"><circle cx="42" cy="50" r="8"/><circle cx="62" cy="50" r="8"/><path d="M50 50h4"/></g>'
+      : a.accessory === 'topi'
+        ? '<path d="M24 34c8-13 48-13 56 0l10 5H14z" fill="' + a.color + '"/>'
+        : a.accessory === 'anting'
+          ? '<circle cx="29" cy="62" r="3" fill="#facc15"/><circle cx="75" cy="62" r="3" fill="#facc15"/>' : '';
+    var outfit = a.outfit === 'tracksuit'
+      ? '<path d="M18 104c3-18 15-27 34-27s31 9 34 27z" fill="' + a.color + '"/><path d="M52 78v26" stroke="#fff" stroke-width="4"/><path d="M30 84l-7 20M74 84l7 20" stroke="#fff" stroke-width="4"/>'
+      : a.outfit === 'kemeja'
+        ? '<path d="M18 104c3-18 15-27 34-27s31 9 34 27z" fill="#f8fafc"/><path d="M40 78l12 13 12-13 5 26H35z" fill="' + a.color + '"/>'
+        : '<path d="M18 104c3-18 15-27 34-27s31 9 34 27z" fill="' + a.color + '"/><path d="M39 77l13 16 13-16-4 27H43z" fill="#f8fafc"/><path d="M52 91l-4 13h8z" fill="#111827"/>';
+    return '<svg class="coach-avatar-svg" width="' + s + '" height="' + s +
+      '" viewBox="0 0 104 104" role="img" aria-label="Avatar pelatih" ' +
+      'xmlns="http://www.w3.org/2000/svg"><rect width="104" height="104" rx="24" fill="#e7f0e9"/>' +
+      outfit + '<ellipse cx="52" cy="52" rx="' + faceRx + '" ry="' + faceRy +
+      '" fill="' + a.skin + '"/>' + hair +
+      '<circle cx="43" cy="52" r="2.6" fill="#1f2937"/><circle cx="61" cy="52" r="2.6" fill="#1f2937"/>' +
+      '<path d="M43 66c5 5 13 5 18 0" fill="none" stroke="#7c3f2c" stroke-width="3" stroke-linecap="round"/>' +
+      accessory + '</svg>';
+  };
+  MG.queueCutscene = function (state, scene) {
+    MG.ensureManagerIdentity(state);
+    state.cutsceneQueue = state.cutsceneQueue || [];
+    var key = scene.type + '|' + (scene.clubId || state.userClubId) + '|' +
+      state.season + '|' + (scene.key || '');
+    if (state.cutsceneQueue.some(function (x) { return x.key === key; })) return null;
+    var item = Object.assign({ key:key, season:state.season,
+      clubId:state.userClubId }, scene);
+    state.cutsceneQueue.push(item);
+    return item;
+  };
+  MG.welcomeCrowd = function (state) {
+    var p = state.managerProfile || {};
+    var licIdx = MG.LICENSE_TIERS.findIndex(function (x) {
+      return x.id === (state.managerIdentity || {}).licenseTier;
+    });
+    var score = (p.rating || 55) * 0.55 + MG.managerFame(state) * 0.3 +
+      Math.max(0, licIdx) * 5;
+    var level = score >= 78 ? 5 : score >= 66 ? 4 : score >= 54 ? 3 :
+      score >= 42 ? 2 : 1;
+    return { score:Math.round(score), level:level,
+      board:level + 1, supporters:level * 6,
+      label:['Sepi','Tenang','Hangat','Ramai','Meriah','Lautan suporter'][level] };
+  };
+  MG.signManagerContract = function (state, opts) {
+    opts = opts || {};
+    var idn = MG.ensureManagerIdentity(state);
+    var club = MG.clubData ? MG.clubData(state.userClubId) : null;
+    var seasons = Math.max(1, Math.min(5, opts.seasons || 2));
+    idn.contract = {
+      clubId: state.userClubId,
+      clubName: club ? club.name : state.userClubId,
+      salary: MG.managerSalaryFor(state, club, opts.salary),
+      seasons: seasons, signedSeason: state.season,
+      untilSeason: state.season + seasons - 1,
+      renewals: (idn.contract && opts.renewal
+        ? (idn.contract.renewals || 0) + 1 : 0)
+    };
+    MG.queueCutscene(state, { type:'signing', key:opts.key || ('sign-' + Date.now()),
+      clubId:state.userClubId, salary:idn.contract.salary,
+      untilSeason:idn.contract.untilSeason, renewal:!!opts.renewal });
+    return idn.contract;
+  };
+  MG.renewManagerContract = function (state) {
+    var idn = MG.ensureManagerIdentity(state);
+    if ((state.confidence || 0) < 45 && state.gameMode !== 'sandbox')
+      return { ok:false, msg:'Dewan belum mau memperpanjang kontrak; naikkan kepercayaan dulu.' };
+    var club = MG.clubData ? MG.clubData(state.userClubId) : null;
+    var oldSalary = idn.contract ? idn.contract.salary : 0;
+    var contract = MG.signManagerContract(state, {
+      seasons:3, renewal:true, key:'renew-' + state.season + '-' + state.matchdayIndex,
+      salary: Math.max(oldSalary * 1.12, MG.managerSalaryFor(state, club))
+    });
+    if (MG.applyConfidence) MG.applyConfidence(state, 2, 'Kontrak pelatih diperpanjang');
+    if (MG.addNews) MG.addNews(state, { cat:'dewan', importance:'penting',
+      clubId:state.userClubId, title:'Kontrak pelatih diperpanjang',
+      body:state.manager + ' menandatangani kontrak sampai musim ' +
+        contract.untilSeason + ' dengan gaji ' + MG.fmtRp(contract.salary) + '/bulan.' });
+    return { ok:true, contract:contract,
+      msg:'Kontrak diperpanjang sampai musim ' + contract.untilSeason + '.' };
+  };
+  MG.coachCardData = function (state) {
+    var idn = MG.ensureManagerIdentity(state);
+    var p = state.managerProfile || {};
+    var club = MG.clubData ? MG.clubData(state.userClubId) : null;
+    var cab = MG.careerCabinet ? MG.careerCabinet(state) : null;
+    var achievements = cab ? cab.trophies.slice(0, 5).map(function (x) {
+      return x.name + ' ' + x.season;
+    }) : [];
+    if (!achievements.length && cab && cab.runnerUps.length)
+      achievements = cab.runnerUps.slice(0, 3).map(function (x) {
+        return 'Runner-up ' + x.name + ' ' + x.season;
+      });
+    return {
+      name: state.manager, avatar:idn.avatar,
+      nationalityCode:idn.nationalityCode, nationalityName:idn.nationalityName,
+      nationalityIso2:idn.nationalityIso2,
+      license:MG.licenseTier(idn.licenseTier), rating:Math.round(p.rating || 55),
+      grade:MG.managerGrade(p.rating || 55), fame:MG.managerFame(state),
+      clubId:state.userClubId, clubName:club ? club.name : state.userClubId,
+      clubColor:club && club.color ? club.color : '#14532d',
+      clubColor2:club && club.color2 ? club.color2 : '#facc15',
+      contract:idn.contract, trophies:cab ? cab.stats.trophies : (p.trophies || 0),
+      matches:p.matches || 0, wins:p.wins || 0,
+      winPct:p.matches ? Math.round((p.wins || 0) / p.matches * 100) : 0,
+      achievements:achievements,
+      history:cab ? cab.timeline.slice(0, 4).map(function (x) {
+        return x.season + ' ' + x.clubName +
+          (x.position ? ' #' + x.position : '');
+      }) : []
+    };
+  };
+
   MG.STORY_CHAPTERS = [
     { id:'bertahan', title:'Bab 1 — Bertahan', desc:'Selesaikan musim pertama tanpa finis di zona degradasi / 3 terbawah.', reward: 5e8 },
     { id:'naik-kelas', title:'Bab 2 — Naik Kelas', desc:'Promosi (Indonesia) atau finis 4 besar / lolos kompetisi kontinental (liga lain).', reward: 1.5e9 },
@@ -42,8 +399,13 @@
   MG.ensureManager = function (state) {
     if (!state.gameMode || !MG.GAME_MODES[state.gameMode]) state.gameMode = 'normal';
     if (!state.managerProfile) {
+      var identityInput = state.identityInput || {};
+      var startLicense = MG.licenseTier(identityInput.licenseTier || 'c');
+      var seeded = seedRatingFromHistory(state);
       state.managerProfile = {
-        rating: seedRatingFromHistory(state), reputation: 50,
+        rating: (state.history || []).length ? seeded : startLicense.startRating,
+        reputation: Math.round(((state.history || []).length ? seeded
+          : startLicense.startRating) * 0.9),
         matches: 0, wins: 0, draws: 0, losses: 0, points: 0,
         trophies: 0, promotions: 0, relegations: 0, sackings: 0,
         youthMinutesTotal: state.youthMinutes || 0, financeScore: 60,
@@ -61,6 +423,8 @@
       state.story = { chapter: 0, completed: [], lastEventMd: -1 };
     }
     if (!state.jobOffers) state.jobOffers = state.jobOffer ? [state.jobOffer] : [];
+    MG.ensureManagerIdentity(state, state.identityInput);
+    if (state.identityInput) delete state.identityInput;
     return p;
   };
 
@@ -105,6 +469,7 @@
     delta *= MG.modeRules(state).ratingSwing;
     pushRating(state, delta, (gf > ga ? 'Menang' : gf === ga ? 'Imbang' : 'Kalah') + ' ' + gf + '-' + ga +
       ' vs ' + (MG.clubData(oppId) ? MG.clubData(oppId).name : oppId));
+    MG.licenseTick(state);
     if (state.gameMode === 'story') MG.storyTick(state);
     return delta;
   };
@@ -497,21 +862,139 @@
     if (ok) completeChapter(state, ch);
     else MG.addNews(state, 'Bab Story belum tuntas: ' + ch.title + '. ' + ch.desc, 'warn');
   };
+  // V3.0 drama Story: keputusan berkala dengan efek nyata dan tercatat.
+  MG.STORY_DRAMA_TYPES = ['dewan','supporter','bintang','media','rival',
+    'ultimatum','tawaran'];
+  MG.createStoryDrama = function (state, forcedType) {
+    if (state.gameMode !== 'story') return null;
+    MG.ensureManager(state);
+    var drama = state.storyDrama;
+    if (drama.pending) return drama.pending;
+    var squad = ((state.clubs[state.userClubId] || {}).squad || [])
+      .slice().sort(function (a, b) { return b.rating - a.rating; });
+    var star = squad[0] || { name:'Kapten tim', rating:70, morale:60 };
+    var rivals = (state.leagueIds || []).filter(function (id) {
+      return id !== state.userClubId;
+    }).map(function (id) { return MG.clubData(id); }).filter(Boolean)
+      .sort(function (a, b) { return b.strength - a.strength; });
+    var rival = rivals[0] || { name:'Klub rival' };
+    var type = forcedType || MG.STORY_DRAMA_TYPES[
+      Math.abs((state.seed || 1) + state.season * 7 + state.matchdayIndex * 3) %
+      MG.STORY_DRAMA_TYPES.length];
+    var templates = {
+      dewan: { title:'Dewan Minta Kepastian',
+        body:'Dewan meminta rencana jelas untuk lima laga berikutnya.',
+        choices:[
+          { id:'janji', label:'Janji Hasil', effect:'Kepercayaan +5, tekanan naik',
+            confidence:5, rating:0.4, fame:1 },
+          { id:'proses', label:'Bela Proses', effect:'Kepercayaan -3, moral skuad +3',
+            confidence:-3, morale:3, rating:0.2 }] },
+      supporter: { title:'Suporter Bergerak',
+        body:'Kelompok suporter meminta sesi terbuka dan harga tiket bersahabat.',
+        choices:[
+          { id:'temui', label:'Temui Suporter', effect:'Pamor +4, kas -Rp250 jt',
+            fame:4, balance:-2.5e8, confidence:2 },
+          { id:'fokus', label:'Fokus Laga', effect:'Pamor -3, moral skuad +2',
+            fame:-3, morale:2 }] },
+      bintang: { title:star.name + ' Minta Peran',
+        body:star.name + ' merasa perannya harus lebih sentral di tim.',
+        choices:[
+          { id:'pusat', label:'Jadikan Pusat', effect:'Moral bintang +10, skuad -2',
+            starMorale:10, morale:-2, fame:2 },
+          { id:'tim', label:'Utamakan Tim', effect:'Moral bintang -8, skuad +3',
+            starMorale:-8, morale:3, confidence:2 }] },
+      media: { title:'Media Memancing',
+        body:'Wartawan menekan Anda soal masa depan dan target musim ini.',
+        choices:[
+          { id:'berani', label:'Jawab Berani', effect:'Pamor +5, media +5',
+            fame:5, media:5, rating:0.3 },
+          { id:'tenang', label:'Jawab Tenang', effect:'Media +2, kepercayaan +2',
+            media:2, confidence:2 }] },
+      rival: { title:'Rival Memanaskan',
+        body:'Pelatih ' + rival.name + ' meremehkan tim Anda di konferensi pers.',
+        choices:[
+          { id:'balas', label:'Balas Pedas', effect:'Pamor +4, moral +4, media -3',
+            fame:4, morale:4, media:-3 },
+          { id:'diam', label:'Tetap Diam', effect:'Kepercayaan +2, pamor -1',
+            confidence:2, fame:-1 }] },
+      ultimatum: { title:'Ultimatum Dewan',
+        body:'Dewan memberi target poin ketat pada tiga laga berikutnya.',
+        choices:[
+          { id:'sanggup', label:'Sanggup', effect:'Kepercayaan +4, rating berisiko',
+            confidence:4, rating:0.8, fame:2 },
+          { id:'nego', label:'Minta Waktu', effect:'Kepercayaan -5, moral +2',
+            confidence:-5, morale:2 }] },
+      tawaran: { title:'Rumor Klub Lain',
+        body:'Nama Anda dikaitkan dengan klub yang lebih besar. Dewan menunggu sikap.',
+        choices:[
+          { id:'setia', label:'Nyatakan Setia', effect:'Kepercayaan +6, pamor +2',
+            confidence:6, fame:2 },
+          { id:'terbuka', label:'Buka Peluang', effect:'Tawaran kerja dicari, kepercayaan -5',
+            confidence:-5, fame:3, jobOffers:true }] }
+    };
+    var t = templates[type] || templates.media;
+    drama.seq = (drama.seq || 0) + 1;
+    drama.pending = { id:'drama-' + state.season + '-' + state.matchdayIndex +
+        '-' + drama.seq, type:type, title:t.title, body:t.body,
+      choices:t.choices, starId:star.id || null, starName:star.name,
+      rivalName:rival.name, season:state.season, md:state.matchdayIndex };
+    drama.lastMd = state.matchdayIndex;
+    if (MG.addNews) MG.addNews(state, { cat:'story', importance:'penting',
+      clubId:state.userClubId, title:t.title, body:t.body +
+        ' Keputusan menunggu di Beranda/Karier.' });
+    return drama.pending;
+  };
+  MG.resolveStoryDrama = function (state, choiceId) {
+    MG.ensureManager(state);
+    var drama = state.storyDrama;
+    var pending = drama && drama.pending;
+    if (!pending) return { ok:false, msg:'Tidak ada drama Story menunggu.' };
+    var choice = pending.choices.find(function (c) { return c.id === choiceId; });
+    if (!choice) return { ok:false, msg:'Pilihan drama tidak ditemukan.' };
+    var squad = ((state.clubs[state.userClubId] || {}).squad || []);
+    if (choice.confidence && MG.applyConfidence)
+      MG.applyConfidence(state, choice.confidence, 'Drama Story: ' + pending.title);
+    if (choice.morale) squad.forEach(function (p) {
+      p.morale = clamp((p.morale || 60) + choice.morale, 5, 99);
+    });
+    if (choice.starMorale) {
+      var star = squad.find(function (p) { return p.id === pending.starId; }) ||
+        squad.slice().sort(function (a, b) { return b.rating - a.rating; })[0];
+      if (star) star.morale = clamp((star.morale || 60) + choice.starMorale, 5, 99);
+    }
+    if (choice.balance) {
+      state.balance += choice.balance;
+      if (MG.logFinance) MG.logFinance(state, 'Drama Story: ' + pending.title,
+        choice.balance);
+    }
+    if (choice.media && MG.ensureMedia) {
+      var media = MG.ensureMedia(state);
+      media.relation = clamp((media.relation || 50) + choice.media, 0, 100);
+    }
+    if (choice.fame) state.managerIdentity.fameBonus =
+      clamp((state.managerIdentity.fameBonus || 0) + choice.fame, -20, 30);
+    if (choice.rating) pushRating(state, choice.rating,
+      'Drama Story: ' + pending.title);
+    if (choice.jobOffers && MG.refreshJobOffers)
+      MG.refreshJobOffers(state, null, true);
+    var record = { id:pending.id, type:pending.type, title:pending.title,
+      choiceId:choice.id, choiceLabel:choice.label, effect:choice.effect,
+      season:state.season, md:state.matchdayIndex };
+    drama.log.unshift(record);
+    drama.log = drama.log.slice(0, 40);
+    drama.pending = null;
+    if (MG.addNews) MG.addNews(state, { cat:'story', importance:'penting',
+      clubId:state.userClubId, title:'Keputusan: ' + choice.label,
+      body:pending.title + ' — ' + choice.effect + '.' });
+    return { ok:true, record:record,
+      msg:choice.label + ': ' + choice.effect + '.' };
+  };
   MG.storyTick = function (state) {
-    // Event naratif berkala (media/dewan) di mode Story.
     if (state.gameMode !== 'story' || !state.story) return;
     var md = state.matchdayIndex;
-    if (md === state.story.lastEventMd || md % 8 !== 4) return;
+    if (md === state.story.lastEventMd || md < 2 || md % 4 !== 2) return;
     state.story.lastEventMd = md;
-    var ch = MG.storyChapter(state);
-    var p = state.managerProfile;
-    var msgs = [
-      'Media lokal menulis profil perjalanan Anda' + (ch ? ' menuju ' + ch.title : '') + '. Rating manajer saat ini ' + Math.round(p.rating) + ' (' + MG.managerGrade(p.rating) + ').',
-      'Suporter membentangkan spanduk dukungan. Dewan mencatat atmosfer positif di stadion.',
-      'Analis TV menilai gaya main tim Anda; reputasi Anda di mata klub lain ikut bergerak.'
-    ];
-    MG.addNews(state, { cat:'media', clubId: state.userClubId,
-      title:'Sorotan media', body: msgs[md % msgs.length] });
+    MG.createStoryDrama(state);
   };
 
   // ---- Tawaran kerja berbasis rating ----
@@ -527,9 +1010,12 @@
     if (rating < 45 && rng.chance(0.8)) return [];
     var targetStrength = clamp(52 + rating * 0.42, 58, 90); // 55->75, 75->83.5, 90->89.8
     var pool = MG.catalogClubs().filter(function (c) {
-      return c.id !== state.userClubId && Math.abs(c.strength - targetStrength) <= 7;
+      return c.id !== state.userClubId && Math.abs(c.strength - targetStrength) <= 7 &&
+        MG.canManageClub(state, c).ok;
     });
-    if (!pool.length) pool = MG.catalogClubs().filter(function (c) { return c.id !== state.userClubId; });
+    if (!pool.length) pool = MG.catalogClubs().filter(function (c) {
+      return c.id !== state.userClubId && MG.canManageClub(state, c).ok;
+    });
     pool.sort(function (a, b) {
       return Math.abs(a.strength - targetStrength) - Math.abs(b.strength - targetStrength);
     });
@@ -544,7 +1030,7 @@
       usedLeague[club.leagueId] = 1;
       var league = MG.leagueById(club.leagueId);
       var scale = (league ? league.financeScale : 1);
-      var salary = Math.round((120e6 + rating * rating * 90000) * Math.max(0.6, scale * 0.55) / 1e6) * 1e6;
+      var salary = MG.managerSalaryFor(state, club);
       var budget = Math.round((6 + club.fan * 2 + (club.strength - 64) * 0.9) * 1e9 * scale);
       var clubsInLeague = MG.clubsInLeague(club.leagueId).slice().sort(function (a, b) { return b.strength - a.strength; });
       var expected = clubsInLeague.findIndex(function (c) { return c.id === club.id; }) + 1;
@@ -591,9 +1077,15 @@
       (state.jobOffer && state.jobOffer.id === offerId ? state.jobOffer : null);
     if (!offer) return { ok: false, msg: 'Tawaran tidak ditemukan atau sudah kedaluwarsa.' };
     if (!MG.switchClub) return { ok: false, msg: 'Fungsi pindah klub belum tersedia.' };
+    var gate = MG.canManageClub(state, MG.clubData(offer.clubId));
+    if (!gate.ok) return { ok:false, msg:gate.reason };
     var res = MG.switchClub(state, offer);
     if (res.ok) {
       state.jobOffers = []; state.jobOffer = null;
+      MG.signManagerContract(state, { seasons:3, salary:offer.salary,
+        key:'job-' + offer.id });
+      MG.queueCutscene(state, { type:'welcome', key:'job-welcome-' + offer.id,
+        clubId:state.userClubId });
       pushRating(state, 1, 'Menerima tawaran ' + offer.clubName);
     }
     return res;

@@ -290,7 +290,7 @@ test('panduan UI: perapihan, dedup beranda, halaman baru, teks persis', () => {
   assert.ok(ui.includes('envChipsHtml'), 'cuaca jadi chip angka');
   assert.ok(ui.includes('Peluang ') && ui.includes('Cedera '), 'chip peluang/cedera');
   // susunan halaman
-  assert.ok(ui.includes('Langkah ' + "' + draft.step +"), 'Langkah x dari 5');
+  assert.ok(ui.includes('Langkah ' + "' + draft.step +"), 'Langkah x dari 6');
   assert.ok(ui.includes('Kode dunia') && ui.includes('Opsi lanjutan'),
     'Kode dunia di Opsi lanjutan');
   assert.ok(!ui.includes('Seed dunia (opsional'), 'label seed lama hilang');
@@ -454,11 +454,11 @@ test('minta dijual tidak auto-listed; setujui baru listed, tolak tidak', () => {
 });
 
 
-test('versi v45 / SW v3-42 / cache-bust 20261229-45', () => {
-  assert.ok(read('index.html').includes('20261229-45'));
+test('versi v46 / SW v3-43 / cache-bust 20261229-46', () => {
+  assert.ok(read('index.html').includes('20261229-46'));
   assert.ok(!read('index.html').includes('20261229-40'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-42'));
-  assert.equal(MG.DATA_VERSION, '20261229-45');
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-43'));
+  assert.equal(MG.DATA_VERSION, '20261229-46');
   assert.ok(read('.github/workflows/validate.yml').includes('tests/ci-run.js'));
 });
 

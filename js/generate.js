@@ -273,7 +273,7 @@
   // bersama entry index.html tiap rilis). Tanpa ini, 404 lama (file liga
   // baru belum ter-deploy) bisa ter-cache HTTP dan pencarian bintang
   // liga itu kosong terus meski production sudah diperbaiki.
-  MG.DATA_VERSION = '20261229-45';
+  MG.DATA_VERSION = '20261229-46';
   MG.loadSquadData = function (leagueIds, done) {
     var ids = (leagueIds || []).filter(function (id) { return id && !squadDataLoaded[id]; });
     if (typeof document === 'undefined' || !ids.length) { if (done) done(); return; }
