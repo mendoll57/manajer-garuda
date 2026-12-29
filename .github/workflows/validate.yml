@@ -111,5 +111,7 @@ jobs:
         run: node tests/v299.js
       - name: Tes lemari trofi, ikon kondisi, berita ringkasan V2.9.10
         run: node tests/v2910.js
+      - name: Tes sponsor popup, chip pemain, ranking dunia/FIFA, Target Dewan V2.9.11
+        run: node tests/v2911.js
       - name: Check patch whitespace
         run: git diff --check
