@@ -611,6 +611,25 @@
           'tiap 6 pekan mengikuti reputasi klub. Kontrak aktifmu tidak berubah.'
       });
     }
+    // V2.9.8: jelajah kompetisi semua negara. Save lama musim berjalan:
+    // klasemen/cup latar diisi sampai progres pekan saat ini secara
+    // wajar (simulasi latar deterministik), tanpa mengubah karier user.
+    if (MG.ensureWorldComp) {
+      MG.ensureWorldComp(data);
+      if (MG.advanceWorldComp) MG.advanceWorldComp(data, null);
+      if (!data.worldCompV298) {
+        data.worldCompV298 = true;
+        if (MG.addNews) MG.addNews(data, {
+          cat: 'dunia', kind: 'info', importance: 'penting',
+          title: 'Klasemen & cup semua negara (V2.9.8)',
+          body: 'Menu Kompetisi kini punya Jelajah Negara: klasemen liga ' +
+            'tiap divisi, piala domestik, piala liga, dan super cup semua ' +
+            'negara katalog bergerak sebagai simulasi latar. Bracket ' +
+            'knockout kontinental juga bisa dilihat per babak (16 besar ' +
+            'sampai final) sebelum dan sesudah fase grup selesai.'
+        });
+      }
+    }
     // V2.9.4: semua kompetisi kontinental; save lama di-seed musim berjalan.
     if (MG.migrateContinentalSave) MG.migrateContinentalSave(data);
     if (MG.ensureBoardTargets && data.board && !data.board.targets) {

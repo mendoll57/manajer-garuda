@@ -1598,6 +1598,10 @@
               state.results.filter(function (r) { return r.type === 'liga'; }));
             ranked[country] = table.map(function (t) { return t.id; });
           }
+        } else if (MG.worldRankedCountry) {
+          // V2.9.8: peringkat dari klasemen latar yang benar-benar
+          // dimainkan semusim, bukan undian kekuatan sesaat.
+          ranked[country] = MG.worldRankedCountry(state, country);
         } else {
           ranked[country] = MG.backgroundTable(rng, MG.tier1IdsOf(country))
             .map(function (t) { return t.id; });
@@ -1615,16 +1619,23 @@
         insertQualifier(alloc, holderUp[key] || key, comp.winner);
       }
     });
-    // 4) Juara piala domestik negara user: tiket tier kontinental
-    //    terendah wilayahnya bila belum lolos (pola nyata cup winner).
+    // 4) Juara piala domestik SEMUA negara (V2.9.8: cup negara lain
+    //    dimainkan latar): tiket tier kontinental terendah wilayahnya
+    //    bila belum lolos (pola nyata cup winner).
     var region = MG.continentalRegionOf(state.countryId);
-    if (region && state.cup && state.cup.winner) {
-      var comps = MG.CONTINENTAL_REGIONS[region].comps;
-      var already = comps.some(function (k) {
-        return alloc.qualifiers[k].indexOf(state.cup.winner) >= 0;
+    Object.keys(MG.CONTINENTAL_REGIONS).forEach(function (reg) {
+      var comps = MG.CONTINENTAL_REGIONS[reg].comps;
+      MG.CONTINENTAL_REGIONS[reg].countries.forEach(function (country) {
+        var cupWinner = MG.worldCupWinner
+          ? MG.worldCupWinner(state, country)
+          : (country === state.countryId && state.cup ? state.cup.winner : null);
+        if (!cupWinner) return;
+        var already = comps.some(function (k) {
+          return alloc.qualifiers[k].indexOf(cupWinner) >= 0;
+        });
+        if (!already) insertQualifier(alloc, comps[comps.length - 1], cupWinner);
       });
-      if (!already) insertQualifier(alloc, comps[comps.length - 1], state.cup.winner);
-    }
+    });
     // 5) CWC musim depan: juara 8 kompetisi kontinental musim ini.
     var cwcOrder = ['ucl', 'acl-elite', 'lib', 'concacaf', 'uel', 'acl-two', 'suda', 'acc'];
     var cwc = [];
@@ -1697,6 +1708,518 @@
       return comp.name + ' — tahap: ' + (comp.userStage || comp.stage);
     }).join(' • ') + '.';
   };
+
+  // ---- V2.9.8: jelajah kompetisi semua negara -------------------------
+  // Klasemen liga tiap divisi katalog + piala domestik + super cup
+  // (+ piala liga untuk negara yang formatnya ada) negara lain
+  // DISIMULASIKAN latar secara ringan dan deterministik mengikuti
+  // progres pekan liga user: hasil dari kekuatan klub katalog, tanpa
+  // instansiasi skuad. Save ringkas: baris klasemen array, hasil pekan
+  // terakhir, top skor/assist 15 per liga, bracket cup per babak.
+  // Juara liga/cup latar konsisten dengan kualifikasi kontinental
+  // (computeContinentalNext membaca tabel latar ini, bukan undian
+  // kekuatan sesaat) dan promosi/degradasi piramida negara lain
+  // bertukar pool musim berikutnya. Format cup/super cup adalah
+  // adaptasi game berlabel: peserta 16 terkuat tier-1 (+tier-2 bila
+  // kurang), satu leg, penalti bila imbang.
+  MG.WORLD_CUP_NAMES = {
+    ID: 'Piala Indonesia', MY: 'Piala FA Malaysia', TH: 'Piala FA Thailand',
+    VN: 'Piala Nasional Vietnam', SG: 'Piala Singapura', PH: 'Copa Paulino Alcantara',
+    JP: 'Piala Kaisar (Emperor\'s Cup)', KR: 'Piala Korea', SA: 'Piala Raja (King\'s Cup)',
+    AU: 'Piala Australia', EN: 'Piala FA', ES: 'Copa del Rey', IT: 'Coppa Italia',
+    DE: 'DFB-Pokal', FR: 'Coupe de France', NL: 'KNVB Beker', PT: 'Taça de Portugal',
+    BE: 'Piala Belgia', BR: 'Copa do Brasil', AR: 'Copa Argentina',
+    UY: 'Copa Uruguay', CL: 'Copa Chile', CO: 'Copa Colombia', US: 'US Open Cup'
+  };
+  MG.WORLD_SUPERCUP_NAMES = {
+    ID: 'Piala Presiden (Super Cup adaptasi)', MY: 'Piala Sumbangsih',
+    TH: 'Thailand Champions Cup', VN: 'Super Cup Vietnam',
+    SG: 'Community Shield Singapura', PH: 'Super Cup Filipina (adaptasi)',
+    JP: 'Super Cup Jepang', KR: 'Super Cup Korea (adaptasi)',
+    SA: 'Super Cup Arab Saudi', AU: 'Super Cup Australia (adaptasi)',
+    EN: 'Community Shield', ES: 'Supercopa de España', IT: 'Supercoppa Italiana',
+    DE: 'Supercup Jerman', FR: 'Trophée des Champions', NL: 'Johan Cruyff Schaal',
+    PT: 'Supertaça de Portugal', BE: 'Super Cup Belgia',
+    BR: 'Supercopa do Brasil', AR: 'Supercopa Argentina',
+    UY: 'Supercopa Uruguaya', CL: 'Supercopa de Chile',
+    CO: 'Superliga Colombiana', US: 'Super Cup AS (adaptasi)'
+  };
+  // Piala liga hanya untuk negara yang formatnya memang ada.
+  MG.WORLD_LEAGUE_CUP_NAMES = {
+    EN: 'Piala Liga (EFL Cup)', PT: 'Piala Liga Portugal',
+    JP: 'J.League Cup', MY: 'Piala Malaysia', TH: 'Piala Liga Thailand'
+  };
+  var WC_STAGE_NAMES = { 32: '32 Besar', 16: '16 Besar', 8: 'Perempat Final',
+    4: 'Semifinal', 2: 'Final' };
+  MG.bracketStageNames = function (size) {
+    var out = [], n = size;
+    while (n >= 2) { out.push(WC_STAGE_NAMES[n] || (n + ' Besar')); n = n / 2; }
+    return out;
+  };
+  function wcHash(s) {
+    var h = 2166136261; s = String(s || '');
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function wcRng(state, tag) {
+    return new MG.RNG((wcHash((state.seed || 1) + '|' + (state.season || 2026) +
+      '|' + tag) ^ 0x9e3779b9) >>> 0);
+  }
+  function wcStrength(id) {
+    var c = MG.clubData(id);
+    return c ? c.strength : 70;
+  }
+  function wcSimScore(rng, homeId, awayId, neutral) {
+    var lh = clamp(1.38 + (wcStrength(homeId) - wcStrength(awayId)) * 0.055 +
+      (neutral ? 0 : 0.22), 0.25, 3.4);
+    var la = clamp(1.14 + (wcStrength(awayId) - wcStrength(homeId)) * 0.055, 0.2, 3.2);
+    return [rng.poisson(lh), rng.poisson(la)];
+  }
+  function wcKnockoutWinner(rng, a, b, hg, ag) {
+    if (hg !== ag) return { winner: hg > ag ? a : b, pens: null };
+    var aWin = rng.chance(0.5 + (wcStrength(a) - wcStrength(b)) * 0.008);
+    return { winner: aWin ? a : b, pens: aWin ? '5-4' : '4-5' };
+  }
+  var wcPoolCache = {};
+  function wcScorerPool(state, clubId) {
+    var key = (state.season || 2026) + '|' + clubId;
+    if (wcPoolCache[key]) return wcPoolCache[key];
+    var fake = { statPool: {} };
+    var pool = statPoolFor(state, fake, clubId);
+    wcPoolCache[key] = pool;
+    return pool;
+  }
+  function wcRecordScorers(state, rng, entry, clubId, goals) {
+    if (!goals) return;
+    entry.scorers = entry.scorers || [];
+    var pool = wcScorerPool(state, clubId);
+    for (var g = 0; g < goals; g++) {
+      var scorer = backgroundPick(rng, pool, ['FW', 'FW', 'MF']);
+      var row = entry.scorers.find(function (x) {
+        return x[0] === scorer[0] && x[1] === clubId;
+      });
+      if (!row) { row = [scorer[0], clubId, 0, 0]; entry.scorers.push(row); }
+      row[2]++;
+      if (rng.chance(0.62)) {
+        var assister = backgroundPick(rng, pool, ['MF', 'FW']);
+        if (assister[0] !== scorer[0]) {
+          var arow = entry.scorers.find(function (x) {
+            return x[0] === assister[0] && x[1] === clubId;
+          });
+          if (!arow) { arow = [assister[0], clubId, 0, 0]; entry.scorers.push(arow); }
+          arow[3]++;
+        }
+      }
+    }
+    if (entry.scorers.length > 40) {
+      entry.scorers.sort(function (a, b) { return b[2] - a[2] || b[3] - a[3]; });
+      entry.scorers = entry.scorers.slice(0, 24);
+    }
+  }
+  function wcLeagueEntry(ids, league) {
+    var rows = {};
+    ids.forEach(function (id) { rows[id] = [0, 0, 0, 0, 0, 0, 0, '']; });
+    var legs = league && league.rounds === 1 ? 1 : 2;
+    var total = ids.length < 2 ? 0
+      : (ids.length % 2 ? ids.length : ids.length - 1) * legs;
+    return { ids: ids.slice(), played: 0, total: total, legs: legs,
+      rows: rows, last: [], scorers: [] };
+  }
+  function wcPoolsFor(state, countryId, prevPools) {
+    var pools = {};
+    MG.countryLeagues(countryId).forEach(function (l) {
+      var ids = null;
+      if (countryId === state.countryId && state.divisionPools &&
+          state.divisionPools[l.tier] && state.divisionPools[l.tier].length)
+        ids = state.divisionPools[l.tier].slice();
+      else if (prevPools && prevPools[countryId] && prevPools[countryId][l.tier] &&
+          prevPools[countryId][l.tier].length)
+        ids = prevPools[countryId][l.tier].slice();
+      if (!ids || !ids.length)
+        ids = MG.clubsInLeague(l.id).map(function (c) { return c.id; });
+      pools[l.tier] = ids;
+    });
+    return pools;
+  }
+  function wcCupParticipants(pools) {
+    var tier1 = (pools[1] || []).slice()
+      .sort(function (a, b) { return wcStrength(b) - wcStrength(a); });
+    var out = tier1.slice(0, 16);
+    if (out.length < 16 && pools[2]) {
+      var tier2 = pools[2].slice()
+        .sort(function (a, b) { return wcStrength(b) - wcStrength(a); });
+      out = out.concat(tier2.slice(0, 16 - out.length));
+    }
+    // Ukuran bracket pangkat dua terbesar yang terisi (16/8/4).
+    var size = out.length >= 16 ? 16 : out.length >= 8 ? 8 : out.length >= 4 ? 4 : 0;
+    return out.slice(0, size);
+  }
+  function wcMakeCup(name, participants) {
+    return { name: name, participants: participants.slice(),
+      stages: MG.bracketStageNames(participants.length).map(function (stage) {
+        return { stage: stage, ties: [] };
+      }),
+      playedStages: 0, winner: null };
+  }
+  function wcAdvanceCup(state, rng, cup, frac, thresholds) {
+    if (!cup || cup.winner) return;
+    while (cup.playedStages < cup.stages.length &&
+        frac >= thresholds[Math.min(cup.playedStages, thresholds.length - 1)]) {
+      var idx = cup.playedStages;
+      var alive;
+      if (idx === 0) {
+        // Seeding: terkuat vs terlemah, dst.
+        var p = cup.participants;
+        alive = [];
+        for (var i = 0; i < p.length / 2; i++) alive.push(p[i], p[p.length - 1 - i]);
+      } else {
+        alive = cup.stages[idx - 1].ties.map(function (t) { return t[5]; });
+      }
+      var ties = [];
+      for (var k = 0; k + 1 < alive.length; k += 2) {
+        var a = alive[k], b = alive[k + 1];
+        var score = wcSimScore(rng, a, b, idx === cup.stages.length - 1);
+        var res = wcKnockoutWinner(rng, a, b, score[0], score[1]);
+        ties.push([a, b, score[0], score[1], res.pens, res.winner]);
+      }
+      cup.stages[idx].ties = ties;
+      cup.playedStages++;
+      if (ties.length === 1) cup.winner = ties[0][5];
+    }
+  }
+  function wcSuperCupEntry(state, countryId, pools, prevChamps) {
+    var tier1 = (pools[1] || []).slice()
+      .sort(function (a, b) { return wcStrength(b) - wcStrength(a); });
+    var prev = prevChamps && prevChamps[countryId];
+    var home = prev && prev.league ? prev.league : tier1[0];
+    var away = prev && prev.cup && prev.cup !== home ? prev.cup
+      : tier1.find(function (id) { return id !== home; });
+    return { name: MG.WORLD_SUPERCUP_NAMES[countryId] || 'Super Cup',
+      homeId: home || null, awayId: away || null,
+      hg: null, ag: null, pens: null, winner: null, played: false,
+      source: prev && prev.league
+        ? 'Juara liga vs juara piala musim lalu'
+        : 'Adaptasi musim pertama: dua klub terkuat katalog' };
+  }
+  function wcPlaySuperCup(state, rng, entry) {
+    if (!entry || entry.played || !entry.homeId || !entry.awayId) return;
+    var score = wcSimScore(rng, entry.homeId, entry.awayId, true);
+    var res = wcKnockoutWinner(rng, entry.homeId, entry.awayId, score[0], score[1]);
+    entry.hg = score[0]; entry.ag = score[1];
+    entry.pens = res.pens; entry.winner = res.winner; entry.played = true;
+  }
+  MG.ensureWorldComp = function (state) {
+    if (!state || !MG.COUNTRIES) return null;
+    var wc = state.worldComp;
+    if (wc && wc.season === state.season) {
+      // Perbaikan pindah klub/negara di tengah musim: lengkapi entri
+      // liga/cup yang belum ada agar jelajah tidak bolong.
+      MG.COUNTRIES.forEach(function (c) {
+        if (!wc.pools[c.id]) wc.pools[c.id] = wcPoolsFor(state, c.id, null);
+        MG.countryLeagues(c.id).forEach(function (l) {
+          if (!wc.leagues[l.id] && l.id !== state.leagueId)
+            wc.leagues[l.id] = wcMakeLeagueEntry(state, l, wc.pools[c.id][l.tier]);
+        });
+        if (c.id !== state.countryId && !wc.cups[c.id])
+          wc.cups[c.id] = wcMakeCup(MG.WORLD_CUP_NAMES[c.id] || 'Piala Domestik',
+            wcCupParticipants(wc.pools[c.id]));
+        if (MG.WORLD_LEAGUE_CUP_NAMES[c.id] && !wc.leagueCups[c.id])
+          wc.leagueCups[c.id] = wcMakeCup(MG.WORLD_LEAGUE_CUP_NAMES[c.id],
+            wcCupParticipants(wc.pools[c.id]));
+        if (!wc.superCups[c.id]) {
+          wc.superCups[c.id] = wcSuperCupEntry(state, c.id, wc.pools[c.id],
+            state.worldCompPrev && state.worldCompPrev.champions);
+          if (c.id !== state.countryId)
+            wcPlaySuperCup(state, wcRng(state, 'supercup-' + c.id), wc.superCups[c.id]);
+        }
+      });
+      return wc;
+    }
+    var prev = state.worldCompPrev || null;
+    wc = { season: state.season, leagues: {}, cups: {}, leagueCups: {},
+      superCups: {}, pools: {} };
+    MG.COUNTRIES.forEach(function (c) {
+      var pools = wcPoolsFor(state, c.id, prev && prev.pools);
+      wc.pools[c.id] = pools;
+      MG.countryLeagues(c.id).forEach(function (l) {
+        if (l.id === state.leagueId) return; // liga user: tabel nyata
+        wc.leagues[l.id] = wcMakeLeagueEntry(state, l, pools[l.tier]);
+      });
+      if (c.id !== state.countryId)
+        wc.cups[c.id] = wcMakeCup(MG.WORLD_CUP_NAMES[c.id] || 'Piala Domestik',
+          wcCupParticipants(pools));
+      if (MG.WORLD_LEAGUE_CUP_NAMES[c.id])
+        wc.leagueCups[c.id] = wcMakeCup(MG.WORLD_LEAGUE_CUP_NAMES[c.id],
+          wcCupParticipants(pools));
+      wc.superCups[c.id] = wcSuperCupEntry(state, c.id, pools,
+        prev && prev.champions);
+      // Super cup negara lain dimainkan awal musim (latar). Negara
+      // user: dimainkan sebagai fixture bila klub user peserta,
+      // selain itu latar saat progres berjalan.
+      if (c.id !== state.countryId)
+        wcPlaySuperCup(state, wcRng(state, 'supercup-' + c.id), wc.superCups[c.id]);
+    });
+    state.worldComp = wc;
+    return wc;
+  };
+  function wcMakeLeagueEntry(state, league, ids) {
+    ids = (ids || []).slice();
+    if (league.id === 'id-liga4') {
+      // Liga 4: 4 grup wilayah, klasemen per grup.
+      var groups = {};
+      ids.forEach(function (id) {
+        var cd = MG.clubData(id);
+        var g = (cd && cd.group) ||
+          (state.liga4GroupAssign && state.liga4GroupAssign[id]) || 'a';
+        if (!groups[g]) groups[g] = [];
+        groups[g].push(id);
+      });
+      var entry = { ids: ids, groups: {}, played: 0, total: 0, last: [], scorers: [] };
+      Object.keys(groups).forEach(function (g) {
+        entry.groups[g] = wcLeagueEntry(groups[g], league);
+        entry.total = Math.max(entry.total, entry.groups[g].total);
+      });
+      return entry;
+    }
+    return wcLeagueEntry(ids, league);
+  }
+  MG.worldCompProgress = function (state) {
+    if (state.seasonOver) return 1;
+    var liga = (state.fixtures || []).filter(function (f) { return f.type === 'liga'; });
+    if (!liga.length) return 0;
+    var played = liga.filter(function (f) {
+      return f.matches.length && f.matches.every(function (m) { return m.played; });
+    }).length;
+    return played / liga.length;
+  };
+  var wcRoundsCache = {};
+  function wcRoundsFor(entry) {
+    var key = entry.legs + '|' + entry.ids.join(',');
+    if (!wcRoundsCache[key])
+      wcRoundsCache[key] = MG.roundRobin(entry.ids, entry.legs);
+    return wcRoundsCache[key];
+  }
+  function wcAdvanceLeague(state, rng, entry, frac) {
+    if (entry.groups) {
+      Object.keys(entry.groups).forEach(function (g) {
+        wcAdvanceLeague(state, rng, entry.groups[g], frac);
+      });
+      entry.played = Math.max.apply(null, Object.keys(entry.groups)
+        .map(function (g) { return entry.groups[g].played; }).concat([0]));
+      return;
+    }
+    var target = Math.min(entry.total, Math.floor(frac * entry.total + 1e-9));
+    if (frac >= 1) target = entry.total;
+    if (target <= entry.played) return;
+    var rounds = wcRoundsFor(entry);
+    while (entry.played < target && entry.played < rounds.length) {
+      var round = rounds[entry.played];
+      entry.last = [];
+      round.forEach(function (m) {
+        var score = wcSimScore(rng, m[0], m[1], false);
+        [[m[0], score[0], score[1]], [m[1], score[1], score[0]]]
+          .forEach(function (side) {
+            var r = entry.rows[side[0]];
+            if (!r) return;
+            r[0]++; r[4] += side[1]; r[5] += side[2];
+            if (side[1] > side[2]) { r[1]++; r[6] += 3; r[7] = (r[7] + 'M').slice(-5); }
+            else if (side[1] === side[2]) { r[2]++; r[6] += 1; r[7] = (r[7] + 'S').slice(-5); }
+            else { r[3]++; r[7] = (r[7] + 'K').slice(-5); }
+          });
+        wcRecordScorers(state, rng, entry, m[0], score[0]);
+        wcRecordScorers(state, rng, entry, m[1], score[1]);
+        entry.last.push([m[0], m[1], score[0], score[1]]);
+      });
+      entry.played++;
+    }
+    entry.scorers.sort(function (a, b) { return b[2] - a[2] || b[3] - a[3]; });
+    entry.scorers = entry.scorers.slice(0, 15);
+  }
+  MG.advanceWorldComp = function (state, rng, forceFrac) {
+    var wc = MG.ensureWorldComp(state);
+    if (!wc) return null;
+    var frac = forceFrac != null ? forceFrac : MG.worldCompProgress(state);
+    var useRng = rng || wcRng(state, 'advance-' + Math.round(frac * 100));
+    Object.keys(wc.leagues).forEach(function (leagueId) {
+      if (leagueId === state.leagueId) return;
+      wcAdvanceLeague(state, useRng, wc.leagues[leagueId], frac);
+    });
+    Object.keys(wc.cups).forEach(function (countryId) {
+      wcAdvanceCup(state, useRng, wc.cups[countryId], frac,
+        [0.22, 0.45, 0.68, 0.92]);
+    });
+    Object.keys(wc.leagueCups).forEach(function (countryId) {
+      wcAdvanceCup(state, useRng, wc.leagueCups[countryId], frac,
+        [0.15, 0.35, 0.55, 0.78]);
+    });
+    var userSuper = wc.superCups[state.countryId];
+    if (userSuper && !userSuper.played && frac > 0) {
+      var fixturePending = (state.fixtures || []).some(function (f, i) {
+        return f.type === 'supercup' && i >= state.matchdayIndex;
+      });
+      if (!fixturePending || frac >= 1)
+        wcPlaySuperCup(state, useRng, userSuper);
+    }
+    return wc;
+  };
+  MG.worldLeagueTable = function (state, leagueId, groupKey) {
+    var wc = MG.ensureWorldComp(state);
+    var entry = wc && wc.leagues[leagueId];
+    if (entry && entry.groups) entry = entry.groups[groupKey] ||
+      entry.groups[Object.keys(entry.groups).sort()[0]];
+    if (!entry) return [];
+    return entry.ids.map(function (id) {
+      var r = entry.rows[id] || [0, 0, 0, 0, 0, 0, 0, ''];
+      return { id: id, p: r[0], w: r[1], d: r[2], l: r[3], gf: r[4],
+        ga: r[5], pts: r[6], form: r[7] ? r[7].split('') : [] };
+    }).sort(function (a, b) {
+      return b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) ||
+        b.gf - a.gf || wcStrength(b.id) - wcStrength(a.id) ||
+        a.id.localeCompare(b.id);
+    });
+  };
+  MG.worldRankedCountry = function (state, countryId) {
+    if (countryId === state.countryId && state.division === 1) {
+      if (MG.splitSeasonActive && MG.splitSeasonActive(state))
+        return MG.splitSeasonRanking(state);
+      var table = MG.computeTable(state.leagueIds,
+        (state.results || []).filter(function (r) { return r.type === 'liga'; }));
+      if (table.length) return table.map(function (t) { return t.id; });
+    }
+    var top = MG.tier1LeagueOf(countryId);
+    if (!top) return [];
+    var ranked = MG.worldLeagueTable(state, top.id).map(function (t) { return t.id; });
+    return ranked.length ? ranked : MG.strengthRankedTier1(countryId);
+  };
+  MG.worldCupWinner = function (state, countryId) {
+    if (countryId === state.countryId)
+      return state.cup ? state.cup.winner : null;
+    var wc = MG.ensureWorldComp(state);
+    return wc && wc.cups[countryId] ? wc.cups[countryId].winner : null;
+  };
+  MG.finishWorldComp = function (state, rng) {
+    var wc = MG.advanceWorldComp(state, rng, 1);
+    if (!wc) return null;
+    var champions = {};
+    var nextPools = {};
+    MG.COUNTRIES.forEach(function (c) {
+      var pools = wc.pools[c.id] || {};
+      var topLeague = MG.tier1LeagueOf(c.id);
+      var leagueChamp = null;
+      if (c.id === state.countryId && state.division === 1) {
+        var rankedUser = MG.worldRankedCountry(state, c.id);
+        leagueChamp = (MG.splitSeasonActive && MG.splitSeasonActive(state) &&
+          state.splitSeason.champion) || rankedUser[0] || null;
+      } else if (topLeague) {
+        var t = MG.worldLeagueTable(state, topLeague.id);
+        leagueChamp = t.length ? t[0].id : null;
+      }
+      champions[c.id] = {
+        league: leagueChamp,
+        cup: MG.worldCupWinner(state, c.id),
+        leagueCup: wc.leagueCups[c.id] ? wc.leagueCups[c.id].winner : null,
+        superCup: wc.superCups[c.id] ? wc.superCups[c.id].winner : null
+      };
+      // Pool musim depan: piramida negara lain bertukar promosi/
+      // degradasi dari tabel latar; negara user mengikuti
+      // divisionPools nyata (diperbarui nextSeason).
+      var next = {};
+      Object.keys(pools).forEach(function (tier) { next[tier] = pools[tier].slice(); });
+      if (c.id !== state.countryId && pools[1] && pools[2]) {
+        var spots = MG.pyramidSpots ? MG.pyramidSpots(c.id) : 3;
+        var tier2League = MG.leagueForTier(c.id, 2);
+        var down = MG.worldLeagueTable(state, topLeague.id)
+          .slice(-spots).map(function (x) { return x.id; });
+        var up = MG.promotedFromTable(
+          MG.worldLeagueTable(state, tier2League.id), spots);
+        next[1] = pools[1].filter(function (id) { return down.indexOf(id) < 0; })
+          .concat(up);
+        next[2] = pools[2].filter(function (id) { return up.indexOf(id) < 0; })
+          .concat(down);
+      }
+      nextPools[c.id] = next;
+    });
+    state.worldCompPrev = { season: state.season, champions: champions,
+      pools: nextPools };
+    return state.worldCompPrev;
+  };
+  // Daftar kompetisi satu negara untuk jelajah UI.
+  MG.worldCountryComps = function (state, countryId) {
+    var out = [];
+    MG.countryLeagues(countryId).forEach(function (l) {
+      out.push({ key: 'league:' + l.id, kind: 'league', league: l,
+        name: l.name + (l.tier > 1 ? ' (Divisi ' + l.tier + ')' : '') });
+    });
+    out.push({ key: 'cup', kind: 'cup',
+      name: MG.WORLD_CUP_NAMES[countryId] || 'Piala Domestik' });
+    if (MG.WORLD_LEAGUE_CUP_NAMES[countryId])
+      out.push({ key: 'leaguecup', kind: 'leaguecup',
+        name: MG.WORLD_LEAGUE_CUP_NAMES[countryId] });
+    out.push({ key: 'supercup', kind: 'supercup',
+      name: MG.WORLD_SUPERCUP_NAMES[countryId] || 'Super Cup' });
+    return out;
+  };
+  // Bracket kontinental per babak (termasuk babak yang belum diundi:
+  // slot TBD jujur sesuai format, bukan disembunyikan).
+  MG.continentalBracket = function (state, compKey) {
+    var cont = MG.ensureContinental(state);
+    var def = MG.CONTINENTAL_DEFS[compKey];
+    var comp = cont && cont.comps ? cont.comps[compKey] : null;
+    if (!def || !comp) return [];
+    var stageNames;
+    if (compKey === 'cwc') stageNames = ['Perempat Final', 'Semifinal', 'Final'];
+    else {
+      stageNames = [];
+      def.stages.forEach(function (s) {
+        if (s && s !== 'Fase Grup' && stageNames.indexOf(s) < 0) stageNames.push(s);
+      });
+    }
+    var expected = { 'Playoff': 8, '32 Besar': 16, '16 Besar': 8,
+      'Perempat Final': 4, 'Semifinal': 2, 'Final': 1 };
+    return stageNames.map(function (stage) {
+      var ties = comp.ties.filter(function (t) { return t.stage === stage; });
+      return { stage: stage, ties: ties,
+        tbd: Math.max(0, (expected[stage] || ties.length) - ties.length) };
+    });
+  };
+  // Bracket piala domestik negara user dari hasil yang tercatat.
+  MG.userCupBracket = function (state) {
+    var cup = state.cup;
+    if (!cup) return [];
+    var size = 16;
+    var firstStage = '16 Besar';
+    var results = cup.results || [];
+    // Ukuran awal dari babak pertama yang tercatat / peserta tersisa.
+    if (results.length) {
+      var firstCount = 0;
+      var stageSizes = [8, 4, 2, 1];
+      var remaining = results.length;
+      for (var i = 0; i < stageSizes.length; i++) {
+        if (remaining >= stageSizes[i]) { firstCount = stageSizes[i]; break; }
+      }
+      size = Math.max(4, firstCount * 2);
+      firstStage = WC_STAGE_NAMES[size] || firstStage;
+    } else if (cup.alive) {
+      size = cup.alive.length >= 16 ? 16 : cup.alive.length >= 8 ? 8 : 4;
+      firstStage = WC_STAGE_NAMES[size] || firstStage;
+    }
+    var names = MG.bracketStageNames(size);
+    var idx = 0;
+    return names.map(function (stage, si) {
+      var count = size / Math.pow(2, si + 1);
+      var ties = [];
+      for (var k = 0; k < count && idx < results.length; k++, idx++) {
+        var r = results[idx];
+        ties.push({ teamA: r.homeId, teamB: r.awayId,
+          hg: r.homeGoals, ag: r.awayGoals, pens: r.penalties || null,
+          winner: r.penaltyWinner ||
+            (r.homeGoals > r.awayGoals ? r.homeId
+              : r.awayGoals > r.homeGoals ? r.awayId : null) });
+      }
+      return { stage: stage, ties: ties, tbd: count - ties.length };
+    });
+  };
+
 
   if (typeof module !== 'undefined' && module.exports) module.exports = MG;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -555,7 +555,7 @@
       userClubId: opts.clubId, season: 2026, division: startingDivision,
       matchdayIndex: 0, balance: 0, confidence: 70, warnings: 0, failedSeasons: 0,
       clubs: {}, leagueIds: [], fixtures: [], results: [], cup: null, asean: null,
-      continental: null, continentalNext: null,
+      continental: null, continentalNext: null, worldComp: null, worldCompPrev: null,
       staff: null, staffMarket: [], freeAgents: [], news: [], history: [], retiredPlayers: [], awards: [],
       tactics: { formation: '4-3-3', pressing: 'sedang', tempo: 'sedang', line: 'sedang', width: 'sedang', mentality: 'seimbang', slotPositions: {} },
       lineupOverride: {}, teamSchemes: null, schemeByComp: null,
@@ -829,6 +829,29 @@
       fixtures.push({ type: 'final-liga', round: 1, phase: 'final',
         label: 'Final Liga ' + MG.leagueNameOf(state) + ' (Juara Apertura vs Juara Clausura)',
         date: finalDate.toISOString().slice(0, 10), matches: [], generated: false });
+    }
+    // V2.9.8: kompetisi semua negara (klasemen/cup/super cup latar)
+    // dibuat awal musim; super cup negara user DIMAINKAN sebagai
+    // fixture pembuka bila klub user pesertanya (juara liga vs juara
+    // piala musim lalu), selain itu berjalan latar.
+    if (MG.ensureWorldComp) {
+      var wc298 = MG.ensureWorldComp(state);
+      var superEntry = wc298 && wc298.superCups[state.countryId];
+      if (superEntry && !superEntry.played &&
+          (superEntry.homeId === state.userClubId ||
+           superEntry.awayId === state.userClubId)) {
+        var oppId = superEntry.homeId === state.userClubId
+          ? superEntry.awayId : superEntry.homeId;
+        if (MG.ensureClubInstantiated) MG.ensureClubInstantiated(state, rng, oppId);
+        var superDate = new Date(state.season, 7, 1);
+        fixtures.push({ type: 'supercup', round: 1,
+          label: superEntry.name + ' (juara liga vs juara piala)',
+          date: superDate.toISOString().slice(0, 10),
+          matches: [{ homeId: superEntry.homeId, awayId: superEntry.awayId,
+            date: superDate.toISOString().slice(0, 10), time: '19:30',
+            played: false, result: null, knockout: true, neutral: true }],
+          generated: true });
+      }
     }
     fixtures.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
     state.fixtures = fixtures;
@@ -1487,6 +1510,8 @@
     }
     // Kontinental Amerika Selatan latar (V2.6.0) bila user tidak lolos.
     if (MG.continentalWeeklyTick) MG.continentalWeeklyTick(state, rng);
+    // V2.9.8: klasemen/cup negara lain bergerak mengikuti progres liga.
+    if (MG.advanceWorldComp) MG.advanceWorldComp(state, rng);
     // Timnas Indonesia (V2.5.3): FIFA matchday yang jatuh tempo,
     // tawaran federasi, pengingat jendela internasional.
     if (MG.nationalWeeklyTick) MG.nationalWeeklyTick(state, rng);
@@ -1684,6 +1709,31 @@
     }
 
     if (md.type === 'kontinental' && MG.continentalAfterRound) MG.continentalAfterRound(state, rng, md);
+    if (md.type === 'supercup' && md.matches.length && md.matches[0].result) {
+      var sm = md.matches[0], sr = sm.result;
+      var wcSuper = MG.ensureWorldComp ? MG.ensureWorldComp(state) : null;
+      var superRec = wcSuper && wcSuper.superCups[state.countryId];
+      if (superRec) {
+        superRec.hg = sr.homeGoals; superRec.ag = sr.awayGoals;
+        superRec.pens = sr.penalties || null;
+        superRec.winner = sr.penaltyWinner ||
+          (sr.homeGoals > sr.awayGoals ? sm.homeId : sm.awayId);
+        superRec.played = true;
+      }
+      if (superRec && superRec.winner === state.userClubId) {
+        var superPrize = Math.round(600e6 *
+          (MG.incomeScaleFor ? MG.incomeScaleFor(state.financeScale || 1) : 1));
+        state.balance += superPrize;
+        MG.logFinance(state, 'Hadiah juara ' + superRec.name, superPrize);
+        MG.applyConfidence(state, 6, 'Juara ' + superRec.name);
+        MG.addNews(state, 'JUARA ' + superRec.name.toUpperCase() +
+          '! Trofi pembuka musim masuk lemari, hadiah ' +
+          MG.fmtRp(superPrize) + '.', 'good');
+      } else if (superRec) {
+        MG.addNews(state, MG.clubData(superRec.winner).name + ' menjuarai ' +
+          superRec.name + '.', 'info');
+      }
+    }
     if (md.type === 'final-liga' && MG.splitSeasonAfterFinal) MG.splitSeasonAfterFinal(state, md);
     state.matchdayIndex++;
     if (MG.splitSeasonTick) MG.splitSeasonTick(state);
@@ -1736,6 +1786,10 @@
     // Piala Dunia musim penentuan selalu selesai sebelum ringkasan.
     if (MG.finishWorldCup) MG.finishWorldCup(state);
     if (MG.finishContinentalBackground) MG.finishContinentalBackground(state, rng);
+    // V2.9.8: selesaikan liga/cup/super cup semua negara; juara +
+    // pool promosi/degradasi latar disimpan untuk musim depan dan
+    // kualifikasi kontinental membaca tabel latar ini.
+    if (MG.finishWorldComp) MG.finishWorldComp(state, rng);
     var table = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }));
     var pos = table.findIndex(function (t) { return t.id === state.userClubId; }) + 1;
     var champion = MG.splitSeasonActive && MG.splitSeasonActive(state) && state.splitSeason.champion
@@ -1780,7 +1834,9 @@
       clausuraChampion: MG.splitSeasonActive && MG.splitSeasonActive(state) ? state.splitSeason.clausuraChampion : null,
       worldCupChampion: state.national && state.national.worldCup &&
         state.national.worldCup.season === state.season ? state.national.worldCup.champion : null,
-      topScorer: null
+      topScorer: null,
+      worldChampions: state.worldCompPrev && state.worldCompPrev.champions
+        ? state.worldCompPrev.champions[state.countryId] || null : null
     };
     var scorers = [];
     Object.keys(state.clubs).forEach(function (id) {
