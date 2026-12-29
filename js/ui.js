@@ -55,6 +55,7 @@
   var jadwalIdx = null;
   var skuatExpiringOpen = false;
   var skuatQ = '', skuatFilter = 'semua', skuatSort = 'posisi'; // V3.3
+  var attentionOpen = false; // V3.4: +N lainnya Perlu Perhatian bisa dibuka
   var staffOpen = {};
   var pendingMoney = null;
   var scoutShow = 10, marketShow = 10;
@@ -989,7 +990,7 @@
       '<main class="splash-main">' + splashArtHtml() +
       '<p class="splash-kicker">Simulasi Manajer Sepak Bola</p>' +
       '<h1 class="splash-title">Manajer<br>Garuda</h1>' +
-      '<p class="splash-version">Versi 3.3</p>' +
+      '<p class="splash-version">Versi 3.4</p>' +
       '<p class="splash-tagline">Simulasi manajer klub Indonesia, ASEAN, Asia, Eropa &amp; Amerika Selatan.</p>' +
       '<div class="splash-actions">' +
       (saved.length
@@ -1023,7 +1024,7 @@
     var saved = slots.some(function (x) { return !x.empty && !x.sacked; });
     var html = '<div class="wrap onboarding-wrap"><header class="onboarding-head">' +
       '<button type="button" class="btn secondary onboarding-brand" data-act="splash-back" aria-label="Kembali ke layar judul">' +
-      ic('shield', 18) + ' Manajer Garuda <span class="onboarding-ver">V3.3</span></button>' +
+      ic('shield', 18) + ' Manajer Garuda <span class="onboarding-ver">V3.4</span></button>' +
       languageToggleHtml() + '</header>';
     if (saved && draft.step === 1) {
       html += '<div class="card saved-card"><h2>Karier tersimpan</h2>' + slots.map(function (x) {
@@ -1402,13 +1403,13 @@
     if (state.confidence < 35) items.push(['alert', 'Kepercayaan dewan rendah (' + Math.round(state.confidence) + '%)', 'karier']);
     if (!items.length) return '<div class="card attention ok">' + ic('check', 20) +
       ' <b>Semua beres, bos.</b> <span class="muted small">Tidak ada yang perlu perhatian khusus. Fokus ke laga berikutnya.</span></div>';
-    var shownItems = items.slice(0, 3);
+    var shownItems = attentionOpen ? items : items.slice(0, 3);
     return '<div class="card attention"><h2>' + ic('alert', 20) + ' Perlu Perhatian</h2><div class="attention-list">' +
       shownItems.map(function (it) {
         return '<button class="attention-item" data-act="' + (it[3] || 'nav') + '" data-id="' + it[2] + '">' + ic(it[0], 18) +
           '<span class="grow">' + esc(it[1]) + '</span>' + ic('arrow', 16) + '</button>';
       }).join('') +
-      (items.length > 3 ? '<p class="small muted">+' + (items.length - 3) + ' lainnya</p>' : '') +
+      (items.length > 3 ? '<button type="button" class="attention-item attention-more" data-act="attention-toggle" aria-expanded="' + attentionOpen + '"><span class="grow">' + (attentionOpen ? 'Tampilkan lebih sedikit' : '+' + (items.length - 3) + ' lainnya') + '</span>' + ic('arrow', 16) + '</button>' : '') +
       '</div></div>';
   }
 
@@ -2725,7 +2726,23 @@
       ['MF', 'Gelandang'], ['FW', 'Penyerang']];
     html += '<section class="skuat-plain-section bp-player-list"><div class="bp-section-head"><h2>' + ic('users', 20) + ' Pemain</h2></div>' + attrLegendHtml();
     if (!squad.length) html += '<div class="bp-empty"><b>Tidak ada pemain cocok.</b><p>Ubah pencarian atau filter.</p><button class="btn secondary" data-act="skuat-reset">Reset filter</button></div>';
-    groups.forEach(function (g) {
+    if (skuatSort !== 'posisi' && squad.length) {
+      // V3.4: sortir non-posisi (termasuk rating) GLOBAL lintas grup,
+      // bukan hanya di dalam GK/DF/MF/FW.
+      html += '<div class="skuat-group-head bp-group-head"><b>Semua</b><span>Urut ' +
+        esc(skuatSort) + ' · ' + squad.length + ' pemain</span></div>' +
+        '<div class="skuat-table bp-global-sort">' + squad.map(function (p, idx) {
+          return '<div class="skuat-row"><span class="bp-rank">' + (idx + 1) + '</span>' +
+            '<button class="skuat-no" data-act="squad-number" data-id="' + p.id +
+            '" aria-label="Ubah nomor punggung ' + esc(p.name) + '">' + p.number + '</button>' +
+            '<button class="skuat-main skuat-detail" data-act="player" data-id="' + p.id +
+            '" aria-label="Detail ' + esc(p.name) + '"><span class="player-line1"><b>' +
+            esc(p.name) + '</b>' + saleBadges(p) + '</span><span class="skuat-attrs">' +
+            esc(p.pos) + ' · ' + esc(p.age) + ' th · Pot ' + attrNum(p.potential) +
+            ' · Bugar ' + esc(Math.round(p.fitness)) + '% · Kontrak ' + esc(p.contract) +
+            ' musim</span></button>' + ratingBadge(p.rating) + '</div>';
+        }).join('') + '</div>';
+    } else groups.forEach(function (g) {
       var members = squad.filter(function (p) {
         return MG.positionGroup(p.pos) === g[0];
       });
@@ -3362,16 +3379,16 @@
         ['Biaya Stamina/Laga', Math.round(power.staminaCost) + ' poin']
       ]) + '</div>' +
       '<button class="btn secondary mt" data-act="save-tactics">Simpan</button></div>';
-    var pitchCard = '<div class="card card-wide"><div class="lineup-head"><div class="grow"><h2>Starting XI — Tim ' + schemeEdit + '</h2></div><span class="badge">' + picked.xi.length + '/11</span></div>' +
+    var pitchCard = '<section class="card card-wide bp-pitch-card"><div class="lineup-head"><div class="grow"><h2>Starting XI — Tim ' + schemeEdit + '</h2></div><span class="badge">' + picked.xi.length + '/11</span></div>' +
       envChipsHtml({ info: true, travel: true }) +
       '<div class="pitch pitch-editor" aria-label="Visual lapangan formasi ' + esc(t.formation) + '">' +
       '<div class="pitch-mark pitch-halfway"></div><div class="pitch-mark pitch-center"></div>' +
       '<div class="pitch-box pitch-box-top"></div><div class="pitch-box pitch-box-bottom"></div>' + chipsHtml + '</div>' +
-      '<h3 class="mt">Bangku Cadangan</h3><div class="bench-strip">' +
+      '<details class="bp-details bp-fold"><summary>Bangku Cadangan (' + picked.bench.length + ')</summary><div class="bench-strip">' +
       (picked.bench.length ? picked.bench.map(function (p) {
         return '<div class="bench-chip"><b>' + esc(p.name) + '</b>' + saleBadges(p) +
           ' <span>' + esc(p.pos) + ' · ' + attrNum(p.rating) + '</span></div>';
-      }).join('') : '<p class="small muted">Tidak ada pemain cadangan yang fit.</p>') + '</div>' +
+      }).join('') : '<p class="small muted">Tidak ada pemain cadangan yang fit.</p>') + '</div></details>' +
       '<p class="small muted mt">Pemain cedera/skorsing tidak bisa dipilih. Pemain cadangan masuk XI lewat klik card slot yang cocok dengan posisinya.</p>' +
       '<label>Dasar Reset XI Tim ' + schemeEdit + '</label>' +
       '<div class="chiprow choice-row" role="group" aria-label="Dasar reset XI">' +
@@ -3384,9 +3401,14 @@
             (resetBasis === o[0]) + '">' + o[1] + '</button>';
         }).join('') + '</div>' +
       '<button class="btn secondary mt" data-act="auto-xi">Reset XI Tim ' +
-      schemeEdit + '</button></div>';
-    return pitchCard + settingsCard + schemeCard + setPieceHtml() +
-      '<div class="card"><h2>' + ic('dumbbell',20) + ' Fokus Latihan</h2><select id="training-focus">' +
+      schemeEdit + '</button></section>';
+    return '<main class="bp-page bp-tactics"><header class="bp-page-head"><div><p class="bp-eyebrow">Tim ' + schemeEdit + ' · ' + esc(t.formation) + '</p><h1>Taktik</h1></div><span class="bp-head-badge">' + esc(t.mentality) + '</span></header>' +
+      '<section class="bp-stat-strip" aria-label="Ringkasan taktik"><div><span>Serang</span><b>' + power.attack.toFixed(1) + '</b></div><div><span>Bertahan</span><b>' + power.defense.toFixed(1) + '</b></div><div><span>Stamina/laga</span><b>' + Math.round(power.staminaCost) + '</b></div></section>' +
+      pitchCard +
+      '<details class="bp-fold-card"><summary>Pengaturan Formasi & Instruksi</summary>' + settingsCard + '</details>' +
+      '<details class="bp-fold-card"><summary>Skema Tim A/B/C</summary>' + schemeCard + '</details>' +
+      '<details class="bp-fold-card"><summary>Eksekutor Bola Mati</summary>' + setPieceHtml() + '</details>' +
+      '<details class="bp-fold-card"><summary>Fokus Latihan</summary><div class="card"><h2>' + ic('dumbbell',20) + ' Fokus Latihan</h2><select id="training-focus">' +
       [['pemuda','Pengembangan Pemuda'],['fisik','Fisik & Pemulihan'],['taktik','Taktik Tim']].map(function (o) {
         return '<option value="' + o[0] + '"' + ((MG.trainingFocusOf ? MG.trainingFocusOf(state) : state.trainingFocus) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
       }).join('') + '</select><button class="btn mt" data-act="save-training">Simpan Fokus Latihan</button>' +
@@ -3395,7 +3417,7 @@
       'Taktik = serangan + pertahanan laga</p>' +
       '<p class="small"><b class="bad">Turun (−):</b> ' +
       'fokus lain berjalan lebih lambat; Taktik sedikit menurunkan perkembangan individu</p></div>' +
-      '<button class="btn secondary small mt" data-act="nav" data-id="akademi">Akademi</button></div>';
+      '<button class="btn secondary small mt" data-act="nav" data-id="akademi">Akademi</button></div></details></main>';
   }
 
   // ---------- Staff (V2.8.3 redesign total + marketplace) ----------
@@ -4775,6 +4797,7 @@
   var jelajahCountry = null;
   var jelajahComp = null;
   var jelajahGroup = null;
+  var jelajahTier = 'semua'; // V3.4 alur negara > tier > liga > klub
   function bracketTabsHtml(key, tabs, active) {
     return '<div class="bracket-tabs" role="tablist" aria-label="Babak bracket">' +
       tabs.map(function (t) {
@@ -4842,7 +4865,15 @@
     if (MG.advanceWorldComp) MG.advanceWorldComp(state, null);
     if (!jelajahCountry || !MG.countryById(jelajahCountry))
       jelajahCountry = state.countryId;
-    var comps = MG.worldCountryComps(state, jelajahCountry);
+    var allComps = MG.worldCountryComps(state, jelajahCountry);
+    var tiers = [];
+    allComps.forEach(function (c) { if (c.league && tiers.indexOf(c.league.tier) < 0) tiers.push(c.league.tier); });
+    tiers.sort(function (a,b){return a-b;});
+    if (jelajahTier !== 'semua' && tiers.indexOf(Number(jelajahTier)) < 0) jelajahTier = 'semua';
+    var comps = allComps.filter(function (c) {
+      return jelajahTier === 'semua' || (c.league && c.league.tier === Number(jelajahTier));
+    });
+    if (!comps.length) comps = allComps;
     if (!jelajahComp || !comps.some(function (c) { return c.key === jelajahComp; }))
       jelajahComp = comps[0].key;
     var comp = comps.find(function (c) { return c.key === jelajahComp; });
@@ -4853,15 +4884,22 @@
       'piala liga, dan super cup semua negara katalog. Negara lain ' +
       'bergerak sebagai <b>simulasi latar</b> mengikuti progres musim ' +
       'Anda; liga Anda sendiri memakai tabel nyata.</p>' +
-      '<div class="jelajah-selects">' +
-      '<div><label class="small muted" for="jelajah-country">Negara</label>' +
+      '<ol class="bp-flow" aria-label="Alur jelajah kompetisi"><li class="active">1 Negara</li><li>2 Tier</li><li>3 Liga/Kompetisi</li><li>4 Klub</li></ol>' +
+      '<div class="jelajah-selects bp-jelajah-selects">' +
+      '<div><label class="small muted" for="jelajah-country">1 · Negara</label>' +
       '<select id="jelajah-country" aria-label="Pilih negara">' +
       MG.COUNTRIES.map(function (c) {
         return '<option value="' + c.id + '"' +
           (c.id === jelajahCountry ? ' selected' : '') + '>' +
           esc(c.name) + ' (' + c.id + ')</option>';
       }).join('') + '</select></div>' +
-      '<div><label class="small muted" for="jelajah-comp">Kompetisi</label>' +
+      '<div><label class="small muted" for="jelajah-tier">2 · Tier</label>' +
+      '<select id="jelajah-tier" aria-label="Pilih tier liga"><option value="semua"' +
+      (jelajahTier === 'semua' ? ' selected' : '') + '>Semua tier</option>' +
+      tiers.map(function (t) { return '<option value="' + t + '"' +
+        (String(t) === String(jelajahTier) ? ' selected' : '') + '>Tier ' + t + '</option>'; }).join('') +
+      '</select></div>' +
+      '<div><label class="small muted" for="jelajah-comp">3 · Liga/Kompetisi</label>' +
       '<select id="jelajah-comp" aria-label="Pilih kompetisi negara">' +
       comps.map(function (c) {
         return '<option value="' + esc(c.key) + '"' +
@@ -4918,6 +4956,13 @@
       } else {
         body = '<p class="small muted">Data liga belum tersedia.</p>';
       }
+      var leagueClubs = MG.clubsInLeague ? MG.clubsInLeague(league.id).slice().sort(function(a,b){return b.strength-a.strength;}) : [];
+      body += '<details class="bp-details bp-fold"><summary>4 · Klub di liga ini (' + leagueClubs.length + ')</summary><div class="bp-club-list">' +
+        leagueClubs.map(function (c) {
+          return '<div class="listrow">' + badge(c.id, 36) + '<div class="grow"><b>' + esc(c.name) +
+            '</b><div class="small muted">Tier ' + league.tier + ' · kekuatan ' + c.strength + '</div></div>' +
+            '<button class="btn secondary small" data-act="browse-club" data-id="' + c.id + '">Lihat Pemain</button></div>';
+        }).join('') + '</div></details>';
       return html + compCardHtml({ title: comp.name, icon: 'trophy',
         color: '#22c55e', wide: true,
         status: isUserLeague ? 'Liga Anda' : 'Simulasi latar',
@@ -5251,21 +5296,22 @@
       }).join('') + '</select></div>';
   }
   function viewKompetisi() {
-    var html = kompetisiDropdownHtml();
+    var head = '<main class="bp-page bp-competition"><header class="bp-page-head"><div><p class="bp-eyebrow">Musim ' + esc(state.season) + '</p><h1>Kompetisi</h1></div><span class="bp-head-badge">' + esc(MG.leagueNameOf(state)) + '</span></header>';
+    var html = head + kompetisiDropdownHtml();
     var cont = MG.ensureContinental(state);
     if (kompetisiView.indexOf('comp:') === 0) {
-      return html + continentalCompHtml(kompetisiView.slice(5));
+      return html + continentalCompHtml(kompetisiView.slice(5)) + '</main>';
     }
-    if (kompetisiView === 'ranking-liga') return html + rankingLigaHtml();
-    if (kompetisiView === 'ranking-fifa') return html + rankingFifaHtml();
-    if (kompetisiView === 'koefisien') return html + coefficientHtml();
-    if (kompetisiView === 'jelajah') return html + jelajahHtml();
-    if (kompetisiView === 'liga-lain') return html + otherLeaguesHtml();
+    if (kompetisiView === 'ranking-liga') return html + rankingLigaHtml() + '</main>';
+    if (kompetisiView === 'ranking-fifa') return html + rankingFifaHtml() + '</main>';
+    if (kompetisiView === 'koefisien') return html + coefficientHtml() + '</main>';
+    if (kompetisiView === 'jelajah') return html + jelajahHtml() + '</main>';
+    if (kompetisiView === 'liga-lain') return html + otherLeaguesHtml() + '</main>';
     if (kompetisiView === 'piala-dunia') {
       return html + '<div class="card comp-card card-wide"><div class="comp-head" ' +
         'style="--comp-color:#e8a33d"><span class="comp-ico">' + ic('globe', 20) +
         '</span><span class="comp-title">Piala Dunia FIFA</span></div>' +
-        '<div class="comp-body">' + worldCupHtml() + '</div></div>';
+        '<div class="comp-body">' + worldCupHtml() + '</div></div></main>';
     }
     html += '<div class="card card-wide"><h2>' + ic('trophy',20) + ' Klasemen ' +
       (MG.splitSeasonActive && MG.splitSeasonActive(state) ? 'Tabel Tahunan ' : '') +
@@ -5286,14 +5332,14 @@
       });
     });
     scorers.sort(function (a, b) { return b.goals - a.goals || b.assists - a.assists; });
-    html += '<div class="card"><h2>' + ic('ball',20) + ' Top Skor Liga</h2>' +
+    html += '<details class="bp-fold-card"><summary>Top Skor Liga</summary><div class="card"><h2>' + ic('ball',20) + ' Top Skor Liga</h2>' +
       (scorers.length ? scorers.slice(0, 10).map(function (sc, i) {
         return '<div class="group-mini-row"><span class="pos-num">' + (i + 1) + '</span>' +
           badge(sc.clubId, 26) + '<span class="grow"><b>' + esc(sc.name) + '</b> ' +
           '<span class="small muted">' + esc(club(sc.clubId).name) + '</span></span>' +
           '<b>' + sc.goals + ' gol</b></div>';
-      }).join('') : '<p class="muted">Belum ada gol.</p>') + '</div>';
-    return html;
+      }).join('') : '<p class="muted">Belum ada gol.</p>') + '</div></details>';
+    return html + '</main>';
   }
   function achievementsHtml() {
     var hist = state.history || [];
@@ -6895,6 +6941,8 @@
       if (pm) pm();
     } else if (act === 'skuat-reset') {
       skuatQ=''; skuatFilter='semua'; skuatSort='posisi'; render();
+    } else if (act === 'attention-toggle') {
+      attentionOpen = !attentionOpen; render();
     } else if (act === 'skuat-expiring') {
       skuatExpiringOpen = !skuatExpiringOpen; render();
     } else if (act === 'squad-number') {
@@ -7378,8 +7426,11 @@
     if (ev.target.id === 'news-filter-sel') { newsFilter = ev.target.value; render(); return; }
     if (ev.target.id === 'kompetisi-sel') { kompetisiView = ev.target.value; render(); return; }
     if (ev.target.id === 'jelajah-country') {
-      jelajahCountry = ev.target.value; jelajahComp = null; jelajahGroup = null;
+      jelajahCountry = ev.target.value; jelajahComp = null; jelajahGroup = null; jelajahTier = 'semua';
       render(); return;
+    }
+    if (ev.target.id === 'jelajah-tier') {
+      jelajahTier = ev.target.value; jelajahComp = null; jelajahGroup = null; render(); return;
     }
     if (ev.target.id === 'jelajah-comp') {
       jelajahComp = ev.target.value; jelajahGroup = null; render(); return;

@@ -57,7 +57,7 @@
     ['Versi 3.0.1', 'Version 3.0.1'],
     ['Versi 3.1', 'Version 3.1'],
     ['Versi 3.2', 'Version 3.2'],
-    ['Versi 3.3', 'Version 3.3'],
+    ['Versi 3.4', 'Version 3.4'],
     ['Versi 3.2.2', 'Version 3.2.2'],
     ['Versi 3.2.1', 'Version 3.2.1'],
     ['Tidak Dijual', 'Not for Sale'], ['Regulasi Skuat', 'Squad Regulations'],

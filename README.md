@@ -1529,6 +1529,24 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.4 (Blueprint Taktik & Kompetisi)
+
+- Fase 4 blueprint redesign disetujui (adaptive): Taktik dan Kompetisi
+  pola UI baru dark minimal mobile-first, kepadatan 3-4/10. Taktik:
+  kepala halaman, ringkasan serang/bertahan/stamina, pitch Starting XI
+  sebagai fokus (klik/swipe card tetap), bangku cadangan dilipat,
+  pengaturan formasi/instruksi, skema Tim A/B/C, eksekutor bola mati,
+  dan fokus latihan dilipat sebagai detail.
+- Kompetisi: kepala halaman + pemilih kompetisi, klasemen liga utama
+  tampil dulu, top skor dilipat. Jelajah mengikuti alur benar
+  negara > tier > liga/kompetisi > klub: tier memfilter liga, daftar
+  klub hanya dari liga terpilih dan dilipat, tombol Lihat Pemain tetap.
+- Gap V3.3 ditutup: sortir Skuat non-posisi termasuk rating kini global
+  lintas grup GK/DF/MF/FW dengan nomor urut; "+N lainnya" Perlu
+  Perhatian menjadi button yang membuka/menutup semua item.
+  Engine, data, dan skema save tidak berubah.
+  Entry v53, SW v3-50, cache-bust 20261230-53, test baru `tests/v34.js`.
+
 ## Manajer Garuda V3.3 (Blueprint Beranda & Skuat)
 
 - Fase 3 blueprint redesign disetujui: Beranda dan Skuat pola UI baru
@@ -1931,7 +1949,8 @@ pekerjaan bertahap:
 | V3.2.1 | Hotfix update PWA anti-nyangkut (precache reload per aset, shell network-first seversi, update otomatis reload sekali) + kontrak akademi 1-5 musim nego seperti senior | selesai |
 | V3.2.2 | Onboarding compact semua langkah, kartu mode ringkas 2 baris, muat satu layar mobile | selesai |
 | V3.3 | Blueprint fase 3: redesign Beranda & Skuat dark minimal mobile-first, pencarian/filter/sortir skuat | selesai |
-| V3.4+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
+| V3.4 | Blueprint fase 4: redesign Taktik & Kompetisi, alur negara-tier-liga-klub, sortir rating global, Perlu Perhatian bisa dibuka | selesai |
+| V3.5+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
 Wikipedia dengan rating kalibrasi game; status `real/semi-real/generated`

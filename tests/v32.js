@@ -16,11 +16,11 @@ function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 const MG = globalThis.MG;
 const ui = read('js/ui.js'); const css = read('css/style.css');
 
-test('versi v49 / SW v3-46 / cache-bust 20261230-52', () => {
-  assert.ok(read('index.html').includes('js/ui.js?v=20261230-52'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-49'));
-  assert.ok(read('js/generate.js').includes("DATA_VERSION = '20261230-52'"));
-  assert.ok(ui.includes('Versi 3.3'));
+test('versi v49 / SW v3-46 / cache-bust 20261230-53', () => {
+  assert.ok(read('index.html').includes('js/ui.js?v=20261230-53'));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-50'));
+  assert.ok(read('js/generate.js').includes("DATA_VERSION = '20261230-53'"));
+  assert.ok(ui.includes('Versi 3.4'));
 });
 
 test('regulasi skuad 37 liga + Indonesia/Inggris sesuai riset', () => {

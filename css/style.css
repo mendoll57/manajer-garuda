@@ -2085,3 +2085,31 @@ h1{font-size:27px} h2{font-size:19px} h3{font-size:16px}
   .onboarding-wrap{padding-top:calc(8px + var(--safe-top))}
   .topbar{padding-top:var(--safe-top)}
 }
+
+/* V3.4 blueprint fase 4: Taktik & Kompetisi */
+.bp-fold-card{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:4px 16px 12px;min-width:0}
+.bp-fold-card>summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:800;color:var(--text)}
+.bp-fold-card>.card{margin:0 0 8px;box-shadow:none}
+.bp-tactics .bp-pitch-card{padding:16px}
+.bp-tactics .pitch-editor{max-width:720px;margin-inline:auto}
+.bp-tactics .pitch-card{min-width:64px}
+.bp-competition>.card,.bp-competition>details{margin-bottom:0;min-width:0}
+.bp-competition .table-wrap,.bp-competition table{max-width:100%}
+.bp-flow{display:flex;gap:6px;flex-wrap:wrap;list-style:none;padding:0;margin:12px 0}
+.bp-flow li{padding:6px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:12px;font-weight:800}
+.bp-flow li.active{color:var(--accent);border-color:var(--accent)}
+.bp-jelajah-selects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bp-jelajah-selects select{font-size:16px;min-height:48px;width:100%}
+.bp-club-list{display:grid;gap:4px}
+.bp-rank{flex:none;width:28px;text-align:center;color:var(--muted);font-weight:800}
+.attention-more{width:100%;min-height:48px}
+@media(max-width:640px){.bp-jelajah-selects{grid-template-columns:1fr}.bp-tactics .pitch-card{min-width:56px;padding:4px}.bp-tactics .pitch-player-name{font-size:11px}}
+@media(max-width:380px){.bp-tactics .bp-pitch-card{padding:12px 8px}.bp-flow li{padding:5px 8px}}
+@media(min-width:1024px){.bp-tactics{grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);align-items:start}.bp-tactics>.bp-page-head,.bp-tactics>.bp-stat-strip{grid-column:1/-1}.bp-competition{max-width:1080px}}
+.bp-tactics .bp-stat-strip span{white-space:nowrap;font-size:10px}
+.bp-competition .standings{table-layout:fixed;width:100%}
+.bp-competition .standings th:nth-child(1),.bp-competition .standings td:nth-child(1){width:44px}
+.bp-competition .standings th:nth-child(3),.bp-competition .standings td:nth-child(3){width:44px}
+.bp-competition .standings th:nth-child(4),.bp-competition .standings td:nth-child(4){width:36px}
+.bp-competition .standings th:nth-child(5),.bp-competition .standings td:nth-child(5){width:44px}
+.bp-competition .standings .club-cell span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.25}
