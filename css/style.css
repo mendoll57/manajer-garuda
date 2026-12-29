@@ -1117,3 +1117,19 @@ textarea{font-size:16px;border-radius:var(--ctl-radius)}
 /* V2.9.3 label pemain bintang & wonderkid */
 .badge.star-badge{color:#b45309;border-color:#f59e0b;background:rgba(245,158,11,.14)}
 .badge.wonder-badge{color:#6d28d9;border-color:#8b5cf6;background:rgba(139,92,246,.14)}
+
+/* V2.9.4 dropdown kompetisi + statistik kontinental */
+.comp-select-card label{display:block;margin-bottom:6px;font-weight:700}
+.comp-select{width:100%;max-width:100%}
+.comp-stats{display:grid;grid-template-columns:1fr;gap:12px;margin-top:8px}
+.comp-stat-block{border:1px solid var(--line);border-radius:11px;padding:10px;min-width:0}
+.comp-stat-block h3{margin:0 0 6px}
+@media(min-width:720px){.comp-stats{grid-template-columns:1fr 1fr}}
+.comp-stat-club{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.coef-row{padding:7px 6px;border-bottom:1px solid var(--line)}
+.coef-row.me{background:var(--accent-dim);border-radius:8px}
+.coef-val{text-align:right;flex:none}
+@media(max-width:400px){
+  .comp-body{padding:10px 8px}
+  .comp-body .standings th,.comp-body .standings td{padding:5px 3px;font-size:11.5px}
+}
