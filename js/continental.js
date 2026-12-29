@@ -442,14 +442,20 @@
     var factor = (MG.CONTINENTAL_DEFS[compKey] || {}).prizeFactor || 0.5;
     return Math.round(unit * 0.45e9 * scale * factor);
   };
-  function payPrize(state, compKey, stageKey, label) {
+  // V3.2: semua hadiah kontinental idempoten per musim+kompetisi+tahap
+  // (bonus menang grup memakai suffix laga agar tetap per kemenangan).
+  function payPrize(state, compKey, stageKey, label, keySuffix) {
     var amount = MG.continentalPrize(state, compKey, stageKey);
     if (amount <= 0) return 0;
+    if (MG.payPrizeOnce) return MG.payPrizeOnce(state,
+      'kontinental:' + compKey + ':' + stageKey + (keySuffix ? ':' + keySuffix : ''),
+      label + ' (' + MG.CONTINENTAL_NAMES[compKey] + ')', amount);
     state.balance += amount;
     if (MG.logFinance) MG.logFinance(state,
       label + ' (' + MG.CONTINENTAL_NAMES[compKey] + ')', amount);
     return amount;
   }
+  MG.continentalPayPrize = payPrize;
 
   // ---- Undian grup ------------------------------------------------------
   function drawGroups(rng, participants, groupCount) {
@@ -666,6 +672,9 @@
       var comp = cont.comps[key];
       comp.userStage = comp.groups.length ? 'Fase Grup' : 'Perempat Final';
       var prize = payPrize(state, key, 'partisipasi', 'Hadiah partisipasi');
+      // Kompetisi knockout murni (CWC): hadiah babak pertama yang dicapai.
+      if (!comp.groups.length)
+        prize += payPrize(state, key, 'perempat', 'Hadiah lolos Perempat Final');
       var group = comp.groups.find(function (g) {
         return g.clubs.indexOf(state.userClubId) >= 0;
       });
@@ -1381,6 +1390,34 @@
       });
       bonus(winnerId, 5);
     }
+    // Finalis kalah: hadiah finalis terpisah dari juara (idempoten;
+    // biasanya sudah cair saat menang semifinal).
+    if (userInFinal && winnerId !== state.userClubId)
+      payPrize(state, comp.key, 'finalis', 'Hadiah finalis');
+    // Penghargaan individu kompetisi: top skor/assist/clean sheet.
+    // Uang masuk kas hanya bila pemenang dari klub user.
+    if (!comp.awardsDone) {
+      comp.awardsDone = true;
+      [['goals', 'top skor', 'gol'], ['assists', 'top assist', 'assist'],
+       ['cleanSheets', 'clean sheet terbanyak', 'clean sheet']]
+        .forEach(function (spec) {
+          var leader = MG.continentalLeaders(comp, spec[0], 1)[0];
+          if (!leader || leader.clubId !== state.userClubId) return;
+          var cash = MG.payPrizeOnce ? MG.payPrizeOnce(state,
+            'kontinental:' + comp.key + ':award-' + spec[0],
+            'Hadiah ' + spec[1] + ' ' + comp.name + ' (' + leader.name + ')',
+            Math.round(150e6 * (MG.incomeScaleFor
+              ? MG.incomeScaleFor(state.financeScale || 1) : 1) *
+              ((MG.CONTINENTAL_DEFS[comp.key] || {}).prizeFactor || 0.5)))
+            : 0;
+          if (cash && MG.addNews) MG.addNews(state, {
+            cat: 'hasil', kind: 'good',
+            title: leader.name + ' ' + spec[1] + ' ' + comp.name,
+            body: leader.name + ' memimpin ' + spec[1] + ' ' + comp.name +
+              ' dengan ' + leader[spec[0]] + ' ' + spec[2] +
+              '. Hadiah ' + MG.fmtRp(cash) + ' masuk kas klub.' });
+        });
+    }
     if (winnerId === state.userClubId) {
       var winPrize = payPrize(state, comp.key, 'juara', 'Hadiah juara');
       if (MG.applyConfidence) MG.applyConfidence(state,
@@ -1455,7 +1492,10 @@
               match.result.homeGoals > match.result.awayGoals) ||
             (match.awayId === state.userClubId &&
               match.result.awayGoals > match.result.homeGoals);
-          if (userWon) payPrize(state, match.comp, 'menang-grup', 'Bonus kemenangan fase grup');
+          if (userWon) payPrize(state, match.comp, 'menang-grup',
+            'Bonus kemenangan fase grup',
+            (match.contRound == null ? md.contRound : match.contRound) +
+            '-' + match.homeId + '-' + match.awayId);
         }
         return;
       }

@@ -213,7 +213,7 @@ test('guard UI: menu Penghargaan hilang, lemari di Karier, badge kondisi terpusa
     'tautan lama mendarat di Karier');
   assert.ok(ui.includes('Lemari Trofi') && ui.includes('Riwayat Karier Visual'));
   assert.ok(ui.includes('Arsip Penghargaan Liga'));
-  assert.ok(ui.includes('saleBadges(p, { preview: isPreview })'),
+  assert.ok(ui.includes('saleBadges(p, { preview: !!opts.preview })'),
     'pratinjau katalog tanpa kondisi karangan');
   assert.ok((ui.match(/saleBadges\(/g) || []).length >= 10,
     'badge kondisi lewat saleBadges di banyak daftar');
@@ -223,11 +223,11 @@ test('guard UI: menu Penghargaan hilang, lemari di Karier, badge kondisi terpusa
   assert.ok(css.includes('.trophy-shelf') && css.includes('.career-timeline'));
 });
 
-test('versi v47 / SW v3-44 / cache-bust 20261229-48', () => {
-  assert.ok(read('index.html').includes('20261229-48'));
+test('versi v47 / SW v3-44 / cache-bust 20261229-49', () => {
+  assert.ok(read('index.html').includes('20261229-49'));
   assert.ok(!read('index.html').includes('20261229-40'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-45'));
-  assert.ok(read('js/generate.js').includes("DATA_VERSION = '20261229-48'"));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-46'));
+  assert.ok(read('js/generate.js').includes("DATA_VERSION = '20261229-49'"));
   assert.ok(read('.github/workflows/validate.yml').includes('tests/ci-run.js'));
 });
 

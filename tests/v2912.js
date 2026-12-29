@@ -18,15 +18,15 @@ function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 ].forEach((m) => require('../js/' + m + '.js'));
 const MG = globalThis.MG;
 
-test('versi v47 / SW v3-44 / cache-bust 20261229-48 + i18n dimuat', () => {
+test('versi v47 / SW v3-44 / cache-bust 20261229-49 + i18n dimuat', () => {
   const index = read('index.html');
-  assert.ok(index.includes('js/i18n.js?v=20261229-48'));
+  assert.ok(index.includes('js/i18n.js?v=20261229-49'));
   assert.ok(index.indexOf('js/i18n.js') > index.indexOf('js/utils.js'));
   assert.ok(index.indexOf('js/i18n.js') < index.indexOf('js/ui.js'));
   assert.ok(!index.includes('20261229-43'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-45'));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-46'));
   assert.ok(read('sw.js').includes("'js/i18n.js'"));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261229-48'"));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261229-49'"));
 });
 
 test('toggle ID/EN compact di header splash/onboarding/topbar (V3.0.1), aksi set-language', () => {

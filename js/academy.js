@@ -300,6 +300,10 @@
     if (!found || found.where === 'utama') return { ok: false, msg: 'Pemain akademi tidak ditemukan.' };
     var p = found.player;
     if (p.loanOutClubId) return { ok: false, msg: p.name + ' sedang dipinjamkan keluar musim ini.' };
+    if (MG.canRegisterPlayer) {
+      var reg = MG.canRegisterPlayer(state, state.userClubId, p);
+      if (!reg.ok) return { ok: false, msg: reg.msg, counts: reg.counts, warnings: reg.warnings };
+    }
     ac[found.where] = ac[found.where].filter(function (x) { return x.id !== playerId; });
     p.academyLevel = null;
     p.youth = p.age <= 21;
@@ -311,6 +315,7 @@
     if (p.contract < 2) p.contract = 2;
     p.morale = clamp((p.morale || 65) + 8, 5, 99);
     state.clubs[state.userClubId].squad.push(p);
+    if (MG.recordPlayerHistory) MG.recordPlayerHistory(state, p, 'promosi-akademi');
     if (MG.addNews) MG.addNews(state, {
       cat: 'akademi', kind: 'good',
       title: p.name + ' dipromosikan ke tim utama',
@@ -484,6 +489,63 @@
     if (group === 'DF') return ['tackling', 'marking', 'positioning', 'strength'];
     return ['passing', 'vision', 'technique', 'stamina'];
   }
+  // Atribut yang terabaikan per fokus (relatif menurun karena tidak
+  // dilatih minggu itu) untuk preview jujur + / -.
+  var TRAINING_NEGLECT = {
+    finishing: ['tackling', 'marking'],
+    passing: ['tackling', 'strength'],
+    bertahan: ['finishing', 'dribbling'],
+    fisik: ['technique', 'vision'],
+    teknik: ['tackling', 'strength'],
+    mental: ['pace', 'finishing'],
+    kiper: ['finishing', 'dribbling'],
+    seimbang: []
+  };
+  // V3.2 preview efek latihan: atribut naik (fokus), atribut terabaikan,
+  // perubahan kebugaran & risiko cedera relatif per intensitas.
+  MG.trainingEffectPreview = function (player, focus, intensity) {
+    if (!player) return { ok: false, msg: 'Pemain tidak ditemukan.',
+      plus: [], minus: [] };
+    var t = defaultTraining(player);
+    focus = MG.TRAINING_FOCUSES[focus] ? focus : t.focus;
+    intensity = MG.TRAINING_INTENSITIES[intensity] ? intensity : t.intensity;
+    var inten = MG.TRAINING_INTENSITIES[intensity];
+    var savedFocus = t.focus;
+    t.focus = focus;
+    var plusAttrs = focusAttrs(player);
+    t.focus = savedFocus;
+    function entry(attr, sign) {
+      return { attr: attr, label: MG.attrLabel(attr), sign: sign,
+        current: player.attributes ? player.attributes[attr] : null };
+    }
+    var ageBase = player.age <= 19 ? 8 : player.age <= 23 ? 6.5
+      : player.age <= 27 ? 4 : player.age <= 31 ? 2.2 : 1.2;
+    return {
+      ok: true, player: player, focus: focus,
+      focusLabel: MG.TRAINING_FOCUSES[focus].label,
+      intensity: intensity, intensityLabel: inten.label,
+      plus: plusAttrs.map(function (a) { return entry(a, '+'); }),
+      minus: (TRAINING_NEGLECT[focus] || [])
+        .filter(function (a) { return plusAttrs.indexOf(a) < 0; })
+        .map(function (a) {
+          var e = entry(a, '-');
+          e.reason = 'tidak dilatih fokus ini (relatif terabaikan)';
+          return e;
+        }),
+      fitnessDelta: inten.fitness,
+      progressPerWeek: Math.round(ageBase * inten.mult * 10) / 10,
+      injuryRiskMult: inten.injury,
+      msg: 'Fokus ' + MG.TRAINING_FOCUSES[focus].label + ' (' +
+        inten.label + '): naik ' +
+        plusAttrs.map(function (a) { return MG.attrLabel(a); }).join(', ') +
+        ((TRAINING_NEGLECT[focus] || []).length
+          ? '; terabaikan ' + TRAINING_NEGLECT[focus]
+              .map(function (a) { return MG.attrLabel(a); }).join(', ')
+          : '; tanpa atribut terabaikan') +
+        '; kebugaran ' + (inten.fitness >= 0 ? '+' : '') + inten.fitness +
+        '/pekan.'
+    };
+  };
   // Satu pekan latihan untuk tim utama + akademi. Progres terukur:
   // progress 0-100, penuh = satu atribut fokus naik +1 (cap potensial
   // untuk rating; atribut cap 95). Intensitas berat lebih cepat tapi
@@ -501,9 +563,15 @@
         if (p.loanOutClubId) return; // latihan di klub peminjam
         var t = defaultTraining(p);
         var inten = MG.TRAINING_INTENSITIES[t.intensity];
+        var delta = { season: state.season, md: state.matchdayIndex || 0,
+          focus: t.focus, intensity: t.intensity, progressDelta: 0,
+          fitnessDelta: 0, attrGains: {}, attrLosses: {},
+          ratingDelta: 0, injured: false };
+        p.lastTrainingDelta = delta;
         if (p.injury > 0) {
           if (g.where !== 'utama') p.injury = Math.max(0, p.injury - 1);
           t.progress = Math.max(0, t.progress - 4);
+          delta.progressDelta = -4; delta.injured = true;
           return;
         }
         var ageBase = p.age <= 19 ? 8 : p.age <= 23 ? 6.5 : p.age <= 27 ? 4 : p.age <= 31 ? 2.2 : 1.2;
@@ -521,13 +589,18 @@
           : teamFocus === 'fisik' && t.focus === 'fisik' ? 1.15
           : teamFocus === 'taktik' ? 0.94 : 1;
         var sponsorMult = g.where !== 'utama' && MG.academySponsorActive(state) ? 1.06 : 1;
-        t.progress += ageBase * inten.mult * staffMult * mentorMult *
+        var progressGain = ageBase * inten.mult * staffMult * mentorMult *
           minutesMult * teamFocusMult * sponsorMult * rng.range(0.85, 1.15);
-        p.fitness = clamp((p.fitness == null ? 90 : p.fitness) + inten.fitness, 5, 100);
+        t.progress += progressGain;
+        delta.progressDelta = Math.round(progressGain * 10) / 10;
+        var fitnessBefore = p.fitness == null ? 90 : p.fitness;
+        p.fitness = clamp(fitnessBefore + inten.fitness, 5, 100);
+        delta.fitnessDelta = p.fitness - fitnessBefore;
         // Risiko cedera latihan, terutama intensitas berat.
         var injuryChance = 0.004 * inten.injury * fx.injuryRisk *
           (p.age >= 31 ? 1.6 : 1) * (p.fitness < 55 ? 1.8 : 1);
         if (rng.chance(injuryChance)) {
+          delta.injured = true;
           p.injury = rng.int(1, 3);
           p.injuryHistory = (p.injuryHistory || 0) + 1;
           if (MG.addNews) MG.addNews(state, {
@@ -549,12 +622,14 @@
           attrs.sort(function (a, b) { return p.attributes[a] - p.attributes[b]; });
           var key = rng.chance(0.65) ? attrs[0] : rng.pick(attrs);
           p.attributes[key] = clamp(p.attributes[key] + 1, 1, 95);
+          delta.attrGains[key] = (delta.attrGains[key] || 0) + 1;
           t.gains = (t.gains || 0) + 1;
           t.lastGain = MG.attrLabel(key) + ' naik ke ' + p.attributes[key];
           t.lastGainSeason = state.season;
           var ratingUp = false;
           if (p.rating < p.potential && rng.chance(p.age <= 23 ? 0.27 : 0.2)) {
             p.rating++;
+            delta.ratingDelta++;
             p.value = MG.valueFor ? MG.valueFor(p) : p.value;
             if (MG.valueScaleFor) p.value = Math.round(p.value *
               MG.valueScaleFor(state.financeScale || 1) / 50e6) * 50e6;

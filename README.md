@@ -1529,6 +1529,50 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.2 (Atribut, Regulasi & Hadiah)
+
+- **Atribut berwarna** hijau (tinggi) / kuning (tengah) / merah
+  (rendah) konsisten semua halaman + legenda. Latihan per atribut
+  menampilkan preview atribut naik (+) dan turun/terbebani (-)
+  sebelum diterapkan dan delta latihan terakhir sesudahnya.
+- **Perpanjang kontrak 1-5 musim** dengan negosiasi gaji: pemain
+  bisa menerima, counter, atau menolak sampai deal/gagal (maks 3
+  putaran), tanpa form angka mentah.
+- **Regulasi skuad per liga (37 liga)**: batas pemain per klub,
+  pemain asing/lokal, homegrown, kuota matchday/XI ditegakkan di
+  transfer, pinjaman, promosi akademi, dan lineup, dengan panel
+  status + peringatan di Skuat. Sumber: regulasi PSSI/I-League
+  (Super League asing 11, matchday 9, XI 7; Wikipedia musim
+  2025-26), Premier League Handbook (25 senior, maks 17
+  non-homegrown, U21 exempt), UEFA List A 25 + 8 locally trained
+  (uefa.com), AFC untuk hadiah ACL Elite (partisipasi, babak,
+  finalis, juara terpisah). Kuota liga lain yang belum terverifikasi
+  regulasi resmi terbaru dilabeli **adaptasi** di data
+  (`js/data-league-rules.js`), bukan klaim eksak; kuota non-UE
+  Eropa digabung pola UEFA 25/17.
+- **Chart pemain**: diagram SVG nilai pasar, rating, dan gaji dari
+  riwayat snapshot dinamis (detail untuk klub user agar save
+  ramping; fallback awal perkiraan berlabel). Fitur bandingkan
+  dengan rekan tim dihapus.
+- **Daftar pemain ringkas seperti Skuat** di Akademi, skuad klub
+  lain, Scouting, Marketplace, dan Minta Dijual (nama vertikal
+  diperbaiki); ketuk pemain membuka detail statistik + tombol ikon
+  Bid/Pinjam/Shortlist. Pemain inti berstatus **Tidak Dijual**
+  dengan alasan; bid di bawah premium ditolak.
+- **Reset Tim XI A/B/C** pilihan dasar rating, menit kurang, moral
+  turun, stamina/rotasi, pemain muda akademi, atau campuran.
+- **Musim Selesai redesign**: baris juara tiap kompetisi berlogo,
+  hasil user, top skor, evaluasi, dan kartu tawaran kerja.
+- **Hadiah lengkap** liga/kontinental/cup: uang partisipasi,
+  bonus lolos tiap babak knockout, hadiah peringkat liga,
+  finalis dan juara terpisah, penghargaan top skor/assist/clean
+  sheet/pemain muda terbaik/pemain terbaik beruang ke kas +
+  riwayat keuangan + berita, semua idempoten anti dobel.
+- Gap V3.1 ditutup: target sponsor promosi tidak lagi untuk klub
+  divisi atas, teks BosNormal, klik Lanjutkan saat splash fade.
+- Entry v49, SW v3-46, cache-bust 20261229-49, test baru
+  `tests/v32.js`.
+
 ## Manajer Garuda V3.1 (Keuangan Pribadi + Logo Sponsor)
 
 - **Keuangan pribadi manajer terpisah dari kas klub** (menu Karier
@@ -1832,7 +1876,8 @@ pekerjaan bertahap:
 | V3.0.1 | Redesign onboarding: splashscreen judul+versi, toggle ID/EN header, timnas tidak default di awal, Story Lisensi D/Grassroots + lisensi auto-naik, avatar flat people-icon prosedural | selesai |
 | V3.0 | Identitas pelatih: avatar bisa dipilih & di-customise, kewarganegaraan, tier lisensi pelatih, Story Mode mulai di negara pilihan, drama story diperbanyak, cutscene penyambutan dewan/suporter sesuai rating/lisensi/pamor, cutscene tanda tangan kontrak, kartu pelatih share sosmed seperti KTP + lisensi + riwayat achievement | selesai |
 | V3.1 | Keuangan pribadi + aset manajer (motor/mobil/sawah/kost/ruko/akademi/saham klub/klub sendiri) + logo sponsor vektor prosedural 313 brand | selesai |
-| V3.2+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
+| V3.2 | Atribut berwarna + latihan +/-, kontrak 1-5 musim nego, regulasi skuad/asing 37 liga, chart nilai/rating/gaji, list pemain ringkas + tidak dijual, reset XI berbasis kebutuhan, Musim Selesai redesign, hadiah partisipasi/babak/peringkat/penghargaan | selesai |
+| V3.3+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
 Wikipedia dengan rating kalibrasi game; status `real/semi-real/generated`

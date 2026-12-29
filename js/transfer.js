@@ -397,6 +397,86 @@
     return club ? (club.squad || []).find(function (p) { return p.id === playerId; }) || null : null;
   }
   MG.findTransferPlayer = findPlayer;
+
+  // ---- V3.2 pemain tidak dijual (not-for-sale) ---------------------------
+  // Deterministik per musim: 3 rating tertinggi + kapten (flag captain
+  // atau leadership tertinggi di antara inti) + pemain jauh di atas
+  // rata-rata skuad yang kontraknya aman dan tidak minta pergi.
+  // Toggle manual user (setNotForSale) tidak ditimpa recompute musim.
+  MG.ensureNotForSale = function (state, clubId) {
+    var cid = clubId || (state && state.userClubId);
+    var squad = ((state && state.clubs && state.clubs[cid]) || {}).squad || [];
+    if (!squad.length) return squad;
+    var avg = squad.reduce(function (sum, p) { return sum + p.rating; }, 0) / squad.length;
+    var byRating = squad.slice().sort(function (a, b) {
+      return b.rating - a.rating || String(a.id).localeCompare(String(b.id));
+    });
+    var topIds = {};
+    byRating.slice(0, 3).forEach(function (p) { topIds[p.id] = 1; });
+    var captain = squad.find(function (p) { return p.captain; }) ||
+      byRating.slice(0, 11).slice().sort(function (a, b) {
+        var la = (a.attributes && a.attributes.leadership) || 0;
+        var lb = (b.attributes && b.attributes.leadership) || 0;
+        return lb - la || b.rating - a.rating;
+      })[0];
+    squad.forEach(function (p) {
+      if (p.notForSaleManual) return; // keputusan user dihormati
+      if (p.notForSaleAutoSeason === state.season &&
+          typeof p.notForSale === 'boolean') return;
+      var core = !p.listed && !p.transferRequest && !p.unhappy &&
+        (p.contract || 0) >= 2 &&
+        (topIds[p.id] || (captain && p.id === captain.id) ||
+          p.rating >= avg + 9);
+      p.notForSale = !!core;
+      p.notForSaleAutoSeason = state.season;
+      p.notForSaleReason = core
+        ? (captain && p.id === captain.id ? 'kapten/pemimpin tim'
+          : topIds[p.id] ? 'pemain inti rating tertinggi klub'
+          : 'pemain kunci di atas rata-rata skuad') +
+          ' — klub tidak membuka negosiasi musim ini'
+        : null;
+    });
+    return squad;
+  };
+  MG.setNotForSale = function (state, playerId, value, reason) {
+    var found = null, ownerId = null;
+    Object.keys(state.clubs || {}).forEach(function (cid) {
+      var p = (state.clubs[cid].squad || []).find(function (x) {
+        return x.id === playerId;
+      });
+      if (p) { found = p; ownerId = cid; }
+    });
+    if (!found) return { ok: false, msg: 'Pemain tidak ditemukan.' };
+    found.notForSale = !!value;
+    found.notForSaleManual = true;
+    found.notForSaleReason = value
+      ? (reason || 'ditetapkan manajer sebagai pemain tidak dijual') : null;
+    return { ok: true, player: found, clubId: ownerId,
+      msg: found.name + (value ? ' ditandai tidak dijual.' :
+        ' kini boleh dinegosiasikan.') };
+  };
+  // Harga premium pemain tidak dijual: tawaran di bawah ini ditolak,
+  // tawaran mencapai premium membuat klub mau melepas (realistis:
+  // bintang inti hanya pergi dengan fee luar biasa).
+  MG.notForSalePremium = function (player) {
+    return Math.max(50e6, Math.round((player.value || 0) * 1.75 / 50e6) * 50e6);
+  };
+  function notForSaleBlock(state, sellerId, player, fee) {
+    if (!player || sellerId === 'free') return null;
+    MG.ensureNotForSale(state, sellerId);
+    if (!player.notForSale) return null;
+    // Klub user: NFS otomatis tidak memblokir penjualan yang user
+    // sendiri putuskan; hanya toggle manual yang memblokir.
+    if (sellerId === state.userClubId && !player.notForSaleManual) return null;
+    var premium = MG.notForSalePremium(player);
+    if (fee != null && (fee >= premium ||
+        (player.releaseClause && fee >= player.releaseClause))) return null;
+    return { ok: false, notForSale: true, player: player, premium: premium,
+      msg: clubName(sellerId) + ' menolak tawaran untuk ' + player.name +
+        ': ' + (player.notForSaleReason || 'pemain tidak dijual') +
+        '. Hanya fee premium ' + MG.fmtRp(premium) + ' yang membuka pintu.' };
+  }
+  MG.notForSaleBlock = notForSaleBlock;
   function positionCount(state, clubId, pos) {
     var club = state.clubs && state.clubs[clubId];
     return club ? (club.squad || []).filter(function (p) { return p.pos === pos; }).length : 0;
@@ -496,6 +576,16 @@
       return { ok: false, msg: 'Jendela transfer sedang tutup. ' + MG.transferWindowInfo(state).text };
     if (player.loanFrom && fromId !== player.loanFrom)
       return { ok: false, msg: player.name + ' sedang dipinjam dari ' + clubName(player.loanFrom) + ', tidak bisa dijual permanen oleh klub peminjam.' };
+    if (!opts.force) {
+      var nfs = notForSaleBlock(state, fromId, player, offer.fee);
+      if (nfs) return nfs;
+    }
+    // V3.2 aturan registrasi liga klub tujuan (skuad/asing/homegrown).
+    if (!opts.skipRegistrationCheck && MG.canRegisterPlayer) {
+      var reg = MG.canRegisterPlayer(state, toId, player);
+      if (!reg.ok) return { ok: false, msg: reg.msg, counts: reg.counts,
+        warnings: reg.warnings, violations: reg.violations };
+    }
     // Skuat penjual tidak boleh kosong posisi kunci.
     if (fromId !== 'free' && !opts.force) {
       var sellerSquad = state.clubs[fromId].squad;
@@ -607,7 +697,11 @@
     player.morale = clamp((player.morale || 60) + 8, 5, 99);
     player.loyalty = clamp(Math.round(player.loyalty * 0.45 + 28), 15, 80);
     player.scouted = toId === state.userClubId ? 100 : Math.max(player.scouted || 30, 60);
+    player.notForSale = false; player.notForSaleManual = false;
+    player.notForSaleReason = null; player.notForSaleAutoSeason = null;
     state.clubs[toId].squad.push(player);
+    if (MG.recordPlayerHistory)
+      MG.recordPlayerHistory(state, player, 'transfer');
     // Negosiasi lain untuk pemain ini gugur; shortlist dibersihkan.
     state.transferMarket.negotiations.forEach(function (n) {
       if (n.playerId === player.id && ['awaiting-user', 'counter', 'fee-agreed'].indexOf(n.status) >= 0)
@@ -660,6 +754,11 @@
     if (!player) { thread.status = 'rejected'; thread.reason = 'Pemain sudah tidak ada di klub penjual.'; return thread; }
     var offer = thread.offer;
     var asking = MG.transferAskingPrice(state, thread.fromClubId, player, thread.toClubId, offer);
+    // Pemain tidak dijual: harga minta = premium; tawaran biasa
+    // ditolak/dicounter ke premium dengan alasan eksplisit.
+    MG.ensureNotForSale(state, thread.fromClubId);
+    var nfsPremium = player.notForSale ? MG.notForSalePremium(player) : 0;
+    if (nfsPremium) asking = Math.max(asking, nfsPremium);
     thread.askingFee = asking;
     var release = player.releaseClause || Infinity;
     if (thread.fromClubId === 'free' || offer.fee >= release || offer.fee >= asking * 0.98 ||
@@ -687,9 +786,14 @@
     // Counter klub tidak pernah naik dari counter sebelumnya.
     if (thread.counterFee != null) counter = Math.min(counter, thread.counterFee);
     if (player.releaseClause) counter = Math.min(counter, player.releaseClause);
+    // Counter pemain tidak dijual tidak turun di bawah premium/klausul.
+    if (nfsPremium) counter = Math.max(counter,
+      Math.min(nfsPremium, player.releaseClause || nfsPremium));
     thread.counterFee = counter;
     thread.status = 'counter';
-    thread.reason = clubName(thread.fromClubId) + ' membalas: mereka minta ' + MG.fmtRp(counter) +
+    thread.reason = (nfsPremium ? player.name + ' berstatus tidak dijual (' +
+        (player.notForSaleReason || 'pemain inti') + '). ' : '') +
+      clubName(thread.fromClubId) + ' membalas: mereka minta ' + MG.fmtRp(counter) +
       ' untuk ' + player.name + ' (nilai pasar ' + MG.fmtRp(player.value) + ', kontrak ' +
       player.contract + ' musim' + (player.listed ? ', masuk daftar jual' : '') +
       (player.transferRequest ? ', pemain minta dijual' : '') + '). Putaran ' +
@@ -705,6 +809,11 @@
     MG.ensureTransferState(state);
     var player = findPlayer(state, sellerId, playerId);
     if (!player) return { ok: false, msg: 'Pemain tidak ditemukan.' };
+    if (MG.canRegisterPlayer) {
+      var regStart = MG.canRegisterPlayer(state, state.userClubId, player);
+      if (!regStart.ok) return { ok: false, msg: regStart.msg,
+        counts: regStart.counts, warnings: regStart.warnings };
+    }
     if (sellerId !== 'free' && !MG.transferWindowOpen(state))
       return { ok: false, msg: 'Jendela transfer sedang tutup. ' + MG.transferWindowInfo(state).text };
     var existing = state.transferMarket.negotiations.find(function (n) {
@@ -799,8 +908,9 @@
     var maxBuyerBudget = Math.max.apply(null, state.leagueIds
       .filter(function (id) { return id !== state.userClubId && state.clubs[id]; })
       .map(function (id) { return MG.aiTransferBudget(state, id); }).concat([0]));
+    MG.ensureNotForSale(state, state.userClubId);
     var candidates = squad.filter(function (p) {
-      return !p.loanFrom && (p.listed || p.transferRequest || p.unhappy || p.rating >= 74) &&
+      return !p.loanFrom && !p.notForSale && (p.listed || p.transferRequest || p.unhappy || p.rating >= 74) &&
         p.value <= maxBuyerBudget * 1.6;
     });
     if (!candidates.length) return null;
@@ -808,7 +918,8 @@
     MG.ensurePlayerAgent(p, state.userClubId);
     var buyers = state.leagueIds.filter(function (id) {
       return id !== state.userClubId && state.clubs[id] &&
-        positionCount(state, id, p.pos) <= (POS_MIN[p.pos] || 3) + 3;
+        positionCount(state, id, p.pos) <= (POS_MIN[p.pos] || 3) + 3 &&
+        (!MG.canRegisterPlayer || MG.canRegisterPlayer(state, id, p).ok);
     });
     if (!buyers.length) return null;
     var buyer = rng.pick(buyers);
@@ -1167,8 +1278,9 @@
       aiIds.filter(function (id) { return id !== buyerId; }).forEach(function (sellerId) {
         var sellerSquad = state.clubs[sellerId].squad;
         if (sellerSquad.length <= 19) return;
+        MG.ensureNotForSale(state, sellerId);
         sellerSquad.forEach(function (p) {
-          if (p.loanFrom) return;
+          if (p.loanFrom || p.notForSale) return;
           if (positionCount(state, sellerId, p.pos) <= (POS_MIN[p.pos] || 3)) return;
           var score = (p.pos === needPos ? 30 : 0) + p.rating +
             Math.max(0, p.potential - p.rating) * 0.7 -

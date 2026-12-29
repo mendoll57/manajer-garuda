@@ -502,6 +502,21 @@
   ];
   var TARGETS = ['Finis 10 besar', 'Lolos ke kompetisi kontinental',
     'Rata-rata kehadiran stadion meningkat', 'Promosi / finis zona promosi'];
+  // V3.2 FIX gap target sponsor: klub divisi teratas tidak bisa promosi,
+  // jadi target promosi diganti 'Finis 4 besar' (penawaran baru, kontrak
+  // lama/save lama, dan klub yang baru promosi ke divisi 1).
+  MG.commercialTargetsFor = function (state) {
+    return (state && state.division === 1)
+      ? TARGETS.map(function (t) {
+          return t === 'Promosi / finis zona promosi' ? 'Finis 4 besar' : t;
+        })
+      : TARGETS.slice();
+  };
+  MG.sanitizeCommercialTarget = function (state, target) {
+    if (state && state.division === 1 &&
+        target === 'Promosi / finis zona promosi') return 'Finis 4 besar';
+    return target;
+  };
 
   function slotDef(key) {
     return MG.COMMERCIAL_SLOTS.find(function (s) { return s.key === key; }) || MG.COMMERCIAL_SLOTS[0];
@@ -633,7 +648,8 @@
         originCode: brand.originCode, region: brand.region,
         baseValue: value, currentValue: value,
         bonus: bonus, bonusBase: bonus,
-        target: TARGETS[(i + MG.COMMERCIAL_SLOTS.indexOf(def)) % TARGETS.length],
+        target: MG.commercialTargetsFor(state)[
+          (i + MG.COMMERCIAL_SLOTS.indexOf(def)) % TARGETS.length],
         negoRound: 0, lastMsg: '', status: 'offered'
       };
     });
@@ -678,7 +694,11 @@
         if (!contract.status) contract.status = 'active';
         if (contract.paidThisSeason == null) contract.paidThisSeason = 0;
         if (contract.years == null) contract.years = 1;
+        contract.target = MG.sanitizeCommercialTarget(state, contract.target);
       }
+      (c.offers[def.key] || []).forEach(function (o) {
+        o.target = MG.sanitizeCommercialTarget(state, o.target);
+      });
     });
     // Harga tiket per kompetisi; harga lama menjadi harga liga.
     var club = MG.clubData ? MG.clubData(state.userClubId) : null;
@@ -945,9 +965,15 @@
       } else {
         contract.performanceReview = 'stabil';
       }
+      contract.target = MG.sanitizeCommercialTarget(state, contract.target);
+      var promoteSpots = (MG.leagueRule && state.leagueId &&
+        MG.leagueRule(state.leagueId))
+        ? MG.leagueRule(state.leagueId).promote : 3;
       var targetMet = contract.target === 'Finis 10 besar' ? pos <= 10
+        : contract.target === 'Finis 4 besar' ? pos <= 4
         : contract.target === 'Lolos ke kompetisi kontinental' ? pos <= 3
-        : contract.target === 'Promosi / finis zona promosi' ? pos <= 3 : true;
+        : contract.target === 'Promosi / finis zona promosi'
+          ? pos <= Math.max(1, promoteSpots || 3) : true;
       if (targetMet && contract.bonus > 0) {
         state.balance += contract.bonus;
         if (MG.logFinance) MG.logFinance(state, 'Bonus performa ' + def.label + ' (' + contract.name + ')', contract.bonus);

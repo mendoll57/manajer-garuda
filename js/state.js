@@ -334,48 +334,165 @@
     return squad.filter(function (p) { return p.contract <= 1; })
       .slice().sort(function (a, b) { return a.contract - b.contract || b.rating - a.rating; });
   };
+  // ---- V3.2 riwayat pemain (snapshot nilai/rating/gaji) -----------------
+  MG.recordPlayerHistory = function (state, player, label) {
+    if (!player) return null;
+    if (!Array.isArray(player.history)) player.history = [];
+    // Snapshot ramping (save tidak membengkak): cukup untuk chart
+    // nilai pasar/rating/gaji.
+    var snap = {
+      season: state ? state.season : null,
+      md: state ? (state.matchdayIndex || 0) : 0,
+      label: label || 'snapshot',
+      rating: player.rating == null ? null : player.rating,
+      value: player.value || 0, wage: player.wage || 0
+    };
+    var last = player.history[player.history.length - 1];
+    if (last && last.season === snap.season && last.md === snap.md &&
+        last.label === snap.label && last.value === snap.value &&
+        last.rating === snap.rating && last.wage === snap.wage) return last;
+    player.history.push(snap);
+    if (player.history.length > 40)
+      player.history = player.history.slice(-40);
+    return snap;
+  };
+  MG.ensurePlayerHistory = function (state, player, label) {
+    if (!player) return null;
+    if (!Array.isArray(player.history) || !player.history.length)
+      return MG.recordPlayerHistory(state, player, label || 'migrasi');
+    return player.history[player.history.length - 1];
+  };
+
+  // ---- V3.2 negosiasi perpanjangan kontrak ------------------------------
+  // Deterministik: tuntutan gaji dari gaya agen + loyalitas/moral +
+  // performa menit/statistik + durasi & umur. Tawaran >= tuntutan =
+  // diterima & diterapkan; dekat = counter (belum diterapkan); jauh =
+  // ditolak. Putaran >=3 final: tidak ada counter lagi.
+  MG.contractExtensionDemand = function (state, player, years) {
+    years = clamp(Math.round(Number(years) || 2), 1, 5);
+    var wageMult = 1.15, agentFee = 0;
+    if (MG.ensurePlayerAgent) {
+      MG.ensurePlayerAgent(player, state.userClubId);
+      var style = MG.AGENT_STYLES[player.agent.style] || { wagePush: 0.08 };
+      wageMult = 1.08 + style.wagePush +
+        (player.loyalty >= 80 ? -0.04 : player.unhappy ? 0.06 : 0);
+      var squad = (state.clubs[state.userClubId] || {}).squad || [];
+      var tm = MG.teamMatchesPlayed ? MG.teamMatchesPlayed(squad) : 0;
+      var wagePerf = MG.wagePerformanceFactor
+        ? MG.wagePerformanceFactor(player, tm) : 1;
+      wageMult = clamp(wageMult + (wagePerf - 1), 0.88, 1.45);
+      agentFee = Math.round((player.wage || 0) * 12 *
+        MG.agentFeeRate(player) / 1e6) * 1e6;
+    }
+    // Kontrak panjang: pemain muda minta premi komitmen, pemain tua
+    // justru menghargai keamanan (tuntutan sedikit turun).
+    wageMult += years >= 4 ? (player.age <= 27 ? 0.05 : -0.03)
+      : years === 1 ? 0.02 : 0;
+    if ((player.morale || 60) < 45) wageMult += 0.04;
+    if (player.transferRequest) wageMult += 0.05;
+    var demand = Math.max(1e6,
+      Math.round((player.wage || 1e6) * wageMult / 1e6) * 1e6);
+    // Durasi maksimum yang mau ditandatangani pemain tua.
+    var maxYears = player.age >= 36 ? 1 : player.age >= 34 ? 2
+      : player.age >= 32 ? 3 : 5;
+    return { wage: demand, agentFee: agentFee, maxYears: maxYears,
+      wageMult: Math.round(wageMult * 1000) / 1000 };
+  };
+  MG.negotiateContractExtension = function (state, playerId, opts) {
+    opts = opts || {};
+    var squad = (state.clubs[state.userClubId] || {}).squad || [];
+    var p = squad.find(function (x) { return x.id === playerId; });
+    if (!p) return { ok: false, status: 'rejected',
+      msg: 'Pemain tidak ditemukan di skuat.' };
+    var years = clamp(Math.round(Number(opts.years) || 2), 1, 5);
+    var round = Math.max(1, Math.round(Number(opts.round) || 1));
+    var demand = MG.contractExtensionDemand(state, p, years);
+    var wageOffer = Number(opts.wageOffer) || 0;
+    if (!wageOffer) wageOffer = Math.round((p.wage || 1e6) * 1.1 / 1e6) * 1e6;
+    function counter(counterYears, counterWage, reason) {
+      p.morale = clamp((p.morale || 60) - 1, 5, 99);
+      return { ok: false, status: 'counter', accepted: false, player: p,
+        round: round, demand: demand.wage, agentFee: demand.agentFee,
+        counter: { years: counterYears, wageOffer: counterWage },
+        msg: reason + ' Counter ' + p.name + ': ' + counterYears +
+          ' musim, gaji ' + MG.fmtRp(counterWage) + '/bulan.' };
+    }
+    function reject(reason) {
+      p.morale = clamp((p.morale || 60) - 4, 5, 99);
+      if (MG.addNews) MG.addNews(state, { cat: 'klub', kind: 'warn',
+        title: p.name + ' menolak perpanjangan kontrak', body: reason });
+      return { ok: false, status: 'rejected', accepted: false, player: p,
+        round: round, demand: demand.wage, agentFee: demand.agentFee,
+        counter: null, msg: reason };
+    }
+    if (years > demand.maxYears) {
+      if (round >= 3) return reject(p.name + ' menolak kontrak ' + years +
+        ' musim di usia ' + p.age + '. Ia hanya mau maks ' +
+        demand.maxYears + ' musim.');
+      return counter(demand.maxYears, demand.wage,
+        p.name + ' keberatan durasi ' + years + ' musim di usia ' + p.age + '.');
+    }
+    if (wageOffer < demand.wage * 0.92) {
+      return reject(p.name + ' menolak gaji ' + MG.fmtRp(wageOffer) +
+        '/bulan. Agennya meminta sekitar ' + MG.fmtRp(demand.wage) +
+        '/bulan untuk perpanjangan ' + years + ' musim.');
+    }
+    if (wageOffer < demand.wage) {
+      if (round >= 3 && wageOffer >= demand.wage * 0.97) {
+        // Putaran final: selisih kecil diterima pemain.
+      } else if (round >= 3) {
+        return reject('Negosiasi buntu di putaran final: ' + p.name +
+          ' tetap meminta ' + MG.fmtRp(demand.wage) + '/bulan.');
+      } else {
+        return counter(years, demand.wage,
+          'Tawaran gaji masih di bawah tuntutan.');
+      }
+    }
+    if (demand.agentFee > state.balance) {
+      return { ok: false, status: 'rejected', accepted: false, player: p,
+        round: round, demand: demand.wage, agentFee: demand.agentFee,
+        counter: null,
+        msg: 'Dana tidak cukup untuk fee agen ' +
+          (p.agent ? p.agent.name : '') + ' (' +
+          MG.fmtRp(demand.agentFee) + ') pada perpanjangan ' + p.name + '.' };
+    }
+    // Diterima: baru di sini kontrak/gaji diterapkan.
+    p.contract = (p.contract || 0) + years;
+    p.wage = Math.max(1e6, Math.round(wageOffer / 1e6) * 1e6);
+    p.morale = Math.min(99, (p.morale || 60) + 6);
+    if (p.loyalty != null) p.loyalty = clamp(p.loyalty + 6, 5, 98);
+    p.unhappy = false; p.transferRequest = false;
+    p.contractRenewedSeason = state.season;
+    if (demand.agentFee) {
+      state.balance -= demand.agentFee;
+      if (MG.logFinance) MG.logFinance(state,
+        'Fee agen perpanjangan ' + p.name +
+        (p.agent ? ' (' + p.agent.name + ')' : ''), -demand.agentFee);
+    }
+    MG.recordPlayerHistory(state, p, 'perpanjangan-kontrak');
+    var msg = 'Kontrak ' + p.name + ' diperpanjang ' + years +
+      ' musim. Kontrak baru: ' + p.contract + ' musim, gaji ' +
+      MG.fmtRp(p.wage) + '/bulan' +
+      (demand.agentFee ? ', fee agen ' + MG.fmtRp(demand.agentFee) : '') + '.';
+    if (MG.addNews) MG.addNews(state, msg, 'good');
+    return { ok: true, status: 'accepted', accepted: true, player: p,
+      round: round, years: years, wage: p.wage, demand: demand.wage,
+      agentFee: demand.agentFee, counter: null, msg: msg };
+  };
+  // Kompatibilitas lama: sekali klik +2 musim pada gaji tuntutan,
+  // hanya bila kontrak tersisa <=2 musim (anti klik berulang).
   MG.extendContract = function (state, playerId) {
     var squad = (state.clubs[state.userClubId] || {}).squad || [];
     var p = squad.find(function (x) { return x.id === playerId; });
     if (!p) return { ok: false, msg: 'Pemain tidak ditemukan di skuat.' };
     if (p.contract > 2) {
-      return { ok: false, player: p, msg: 'Kontrak ' + p.name + ' masih aman (' + p.contract +
+      return { ok: false, player: p, msg: 'Kontrak ' + p.name +
+        ' masih aman (' + p.contract +
         ' musim). Perpanjangan dibuka lagi saat kontrak tersisa 2 musim.' };
     }
-    // Agen ikut negosiasi perpanjangan: fee agen + tuntutan gaji
-    // mengikuti gaya agen & loyalitas (V2.5.1).
-    var agentFee = 0, wageMult = 1.15;
-    if (MG.ensurePlayerAgent) {
-      MG.ensurePlayerAgent(p, state.userClubId);
-      var style = MG.AGENT_STYLES[p.agent.style];
-      wageMult = 1.08 + style.wagePush + (p.loyalty >= 80 ? -0.04 : p.unhappy ? 0.06 : 0);
-      // V2.9.5: tuntutan gaji mengikuti menit + performa. Pemain
-      // jarang main lebih mau menerima kenaikan kecil / gaji turun.
-      var tmExt = MG.teamMatchesPlayed ? MG.teamMatchesPlayed(squad) : 0;
-      var wagePerf = MG.wagePerformanceFactor
-        ? MG.wagePerformanceFactor(p, tmExt) : 1;
-      wageMult = clamp(wageMult + (wagePerf - 1), 0.88, 1.45);
-      agentFee = Math.round(p.wage * 12 * MG.agentFeeRate(p) / 1e6) * 1e6;
-      if (agentFee > state.balance) {
-        return { ok: false, player: p, msg: 'Dana tidak cukup untuk fee agen ' + p.agent.name +
-          ' (' + MG.fmtRp(agentFee) + ') pada perpanjangan ' + p.name + '.' };
-      }
-    }
-    p.contract += 2;
-    p.wage = Math.max(1e6, Math.round(p.wage * wageMult / 1e6) * 1e6);
-    p.morale = Math.min(99, p.morale + 6);
-    if (p.loyalty != null) p.loyalty = clamp(p.loyalty + 6, 5, 98);
-    p.unhappy = false; p.transferRequest = false;
-    p.contractRenewedSeason = state.season;
-    if (agentFee) {
-      state.balance -= agentFee;
-      if (MG.logFinance) MG.logFinance(state, 'Fee agen perpanjangan ' + p.name + ' (' + p.agent.name + ')', -agentFee);
-    }
-    var msg = 'Kontrak ' + p.name + ' diperpanjang. Kontrak baru: ' + p.contract +
-      ' musim, gaji ' + MG.fmtRp(p.wage) + '/bulan' +
-      (agentFee ? ', fee agen ' + MG.fmtRp(agentFee) : '') + '.';
-    if (MG.addNews) MG.addNews(state, msg, 'good');
-    return { ok: true, player: p, msg: msg };
+    var demand = MG.contractExtensionDemand(state, p, 2);
+    return MG.negotiateContractExtension(state, playerId,
+      { years: 2, wageOffer: demand.wage, round: 1 });
   };
 
   function nextIdFactory(state) {
@@ -587,9 +704,7 @@
   function splitChampionPrize(state, label) {
     var scale = MG.incomeScaleFor ? MG.incomeScaleFor(state.financeScale || 1) : 1;
     var amount = Math.round(1.2e9 * scale);
-    state.balance += amount;
-    MG.logFinance(state, label, amount);
-    return amount;
+    return MG.payPrizeOnce(state, 'split:' + label, label, amount);
   }
   // Umumkan juara Apertura begitu paruh pertama selesai.
   MG.splitSeasonTick = function (state) {
@@ -798,7 +913,13 @@
     if (MG.ensureManager) MG.ensureManager(state);
     if (MG.ensureMatchSettings) MG.ensureMatchSettings(state);
     Object.keys(state.clubs).forEach(function (cid) {
-      state.clubs[cid].squad.forEach(function (p) { if (p.scouted == null) p.scouted = cid === state.userClubId ? 100 : 30; });
+      state.clubs[cid].squad.forEach(function (p) {
+        if (p.scouted == null) p.scouted = cid === state.userClubId ? 100 : 30;
+        MG.ensurePlayerHistory(state, p, 'awal-karier');
+      });
+    });
+    state.freeAgents.forEach(function (p) {
+      MG.ensurePlayerHistory(state, p, 'awal-karier');
     });
     MG.buildSeason(state, rng);
     MG.ensureTeamSchemes(state);
@@ -1291,6 +1412,208 @@
     return state.teamSchemes[scheme] ? state.teamSchemes[scheme].lineup : {};
   };
 
+  // ---- V3.2 validasi & perbaikan kuota asing lineup ----------------------
+  MG.validateLineup = function (state, clubId, xi, bench) {
+    if (MG.lineupRuleStatus) return MG.lineupRuleStatus(state, clubId, xi, bench);
+    return { ok: true, counts: {}, warnings: [], violations: [], msg: '' };
+  };
+  // Perbaiki XI/bench yang melanggar kuota asing: tukar pemain asing
+  // (rating terendah di slotnya) dengan pemain lokal segrup posisi dari
+  // bench/skuat. Slot formasi & GK tidak berubah grupnya.
+  MG.enforceLineupRules = function (state, clubId, picked) {
+    if (!picked || !picked.xi || !MG.squadRuleFor) return picked;
+    var rule = MG.squadRuleFor(state, clubId);
+    if (rule.maxForeignXI == null && rule.maxForeignMatchday == null)
+      return picked;
+    var squad = ((state.clubs || {})[clubId] || {}).squad || [];
+    var xi = picked.xi.slice(), bench = (picked.bench || []).slice();
+    function foreign(p) { return MG.isForeignPlayer(p, rule); }
+    function groupOf(slot) {
+      return MG.positionGroup ? MG.positionGroup(slot) : slot;
+    }
+    function foreignCount(list) {
+      return list.filter(function (e) {
+        return foreign(e.player || e);
+      }).length;
+    }
+    var guard = 0;
+    while (rule.maxForeignXI != null &&
+        foreignCount(xi) > rule.maxForeignXI && guard++ < 11) {
+      var inXi = {}; xi.forEach(function (e) { inXi[e.player.id] = 1; });
+      var swapped = false;
+      var order = xi.map(function (e, i) { return i; })
+        .filter(function (i) { return foreign(xi[i].player); })
+        .sort(function (a, b) { return xi[a].player.rating - xi[b].player.rating; });
+      for (var oi = 0; oi < order.length && !swapped; oi++) {
+        var idx = order[oi], slot = xi[idx].slot;
+        var cand = bench.concat(squad.filter(function (p) {
+          return !inXi[p.id] && bench.indexOf(p) < 0;
+        })).filter(function (p) {
+          return p && !foreign(p) && p.injury <= 0 && p.suspension <= 0 &&
+            (slot === 'GK') === (p.pos === 'GK') &&
+            groupOf(p.pos) === groupOf(slot);
+        }).sort(function (a, b) { return b.rating - a.rating; })[0];
+        if (!cand) continue;
+        var out = xi[idx].player;
+        xi[idx] = { player: cand, slot: slot };
+        bench = bench.filter(function (p) { return p.id !== cand.id; });
+        bench.push(out);
+        swapped = true;
+      }
+      if (!swapped) break; // tidak ada lokal seposisi: biarkan, status melapor
+    }
+    if (rule.maxForeignMatchday != null) {
+      var inXi2 = {}; xi.forEach(function (e) { inXi2[e.player.id] = 1; });
+      bench.sort(function (a, b) { return b.rating - a.rating; });
+      var kept = [], foreignMd = foreignCount(xi);
+      bench.forEach(function (p) {
+        if (foreign(p) && foreignMd >= rule.maxForeignMatchday) return;
+        if (foreign(p)) foreignMd++;
+        kept.push(p);
+      });
+      // Isi bench dari lokal skuat yang belum terpilih.
+      squad.filter(function (p) {
+        return !inXi2[p.id] && kept.indexOf(p) < 0 && !foreign(p) &&
+          p.injury <= 0 && p.suspension <= 0;
+      }).sort(function (a, b) { return b.rating - a.rating; })
+        .forEach(function (p) { if (kept.length < 9) kept.push(p); });
+      bench = kept.slice(0, 9);
+    }
+    return { xi: xi, bench: bench, scheme: picked.scheme || null };
+  };
+
+  // ---- V3.2 Reset XI per basis -------------------------------------------
+  // basis: rating | minutes | morale | stamina | youth | mixed.
+  // Skor benar-benar berbeda per basis; kandidat termasuk akademi
+  // U19/U23 (yang terpilih dipromosikan ke tim utama bila registrasi
+  // mengizinkan). Slot formasi aktif dipertahankan, GK tetap GK,
+  // kuota asing XI dihormati selama ada alternatif lokal.
+  MG.RESET_XI_BASES = ['rating', 'minutes', 'morale', 'stamina', 'youth', 'mixed'];
+  MG.resetSchemeXI = function (state, scheme, basis) {
+    MG.ensureTeamSchemes(state);
+    scheme = MG.SCHEME_KEYS.indexOf(scheme) >= 0 ? scheme : 'A';
+    basis = MG.RESET_XI_BASES.indexOf(basis) >= 0 ? basis : 'rating';
+    var formation = state.tactics ? state.tactics.formation : '4-3-3';
+    var slots = MG.effectiveFormationSlots(formation,
+      state.tactics ? state.tactics.slotPositions : null);
+    var squad = (state.clubs[state.userClubId] || {}).squad || [];
+    var academy = [];
+    if (MG.ensureAcademy) {
+      var ac = MG.ensureAcademy(state);
+      if (ac) academy = (ac.u23 || []).concat(ac.u19 || [])
+        .filter(function (p) { return !p.loanOutClubId && p.age >= 16; });
+    }
+    var academyIds = {};
+    academy.forEach(function (p) { academyIds[p.id] = 1; });
+    var candidates = squad.concat(academy).filter(function (p) {
+      return p.injury <= 0 && p.suspension <= 0;
+    });
+    var maxMinutes = Math.max.apply(null,
+      candidates.map(function (p) { return p.minutes || 0; }).concat([1]));
+    function score(p, slot) {
+      var eff = MG.effRating ? MG.effRating(p, slot) : p.rating;
+      var fit = MG.playerFitsSlot && MG.playerFitsSlot(p, slot) ? 0 : -1000;
+      var base;
+      if (basis === 'rating') base = eff * 2 + (p.form || 65) * 0.05;
+      else if (basis === 'minutes')
+        // Beri menit ke yang kurang bermain (rotasi), bukan yang
+        // sudah paling banyak menitnya.
+        base = eff * 0.35 + (1 - (p.minutes || 0) / maxMinutes) * 70;
+      else if (basis === 'morale')
+        // Angkat moral yang turun dengan memberi kesempatan main.
+        base = eff * 0.35 + (100 - (p.morale || 60)) * 0.8;
+      else if (basis === 'stamina')
+        // Yang staminanya turun diistirahatkan: pilih paling bugar.
+        base = eff * 0.35 + (p.fitness == null ? 90 : p.fitness) * 0.8 -
+          (p.workload || 0) * 3;
+      else if (basis === 'youth')
+        base = eff * 0.3 + Math.max(0, 30 - p.age) * 3.5 +
+          Math.max(0, (p.potential || p.rating) - p.rating) * 1.6 +
+          (academyIds[p.id] ? 14 : 0);
+      else // mixed: seimbang rating/moral/stamina/menit/potensial
+        base = eff * 1.1 + (p.morale || 60) * 0.18 +
+          (p.fitness == null ? 90 : p.fitness) * 0.18 +
+          ((p.minutes || 0) / maxMinutes) * 12 +
+          Math.max(0, (p.potential || p.rating) - p.rating) * 0.5 +
+          (academyIds[p.id] ? 4 : 0);
+      return base + fit;
+    }
+    var rule = MG.squadRuleFor ? MG.squadRuleFor(state, state.userClubId) : null;
+    var used = {}, result = new Array(slots.length), foreignXI = 0;
+    var pendingPromotions = [];
+    var order = slots.map(function (s2, i) { return i; }).sort(function (a, b) {
+      var pa = MG.POS_ORDER ? MG.POS_ORDER[slots[a]] : 0;
+      var pb = MG.POS_ORDER ? MG.POS_ORDER[slots[b]] : 0;
+      return (pa == null ? 9 : pa) - (pb == null ? 9 : pb);
+    });
+    order.forEach(function (idx) {
+      var slot = slots[idx];
+      var pool = candidates.filter(function (p) {
+        return !used[p.id] && (slot === 'GK') === (p.pos === 'GK');
+      });
+      // Kuota asing XI: lewati asing bila kuota penuh & ada lokal.
+      if (rule && rule.maxForeignXI != null && foreignXI >= rule.maxForeignXI) {
+        var locals = pool.filter(function (p) {
+          return !MG.isForeignPlayer(p, rule);
+        });
+        if (locals.length) pool = locals;
+      }
+      pool.sort(function (a, b) {
+        return score(b, slot) - score(a, slot) || b.rating - a.rating;
+      });
+      var chosen = null;
+      for (var i = 0; i < pool.length; i++) {
+        var cand = pool[i];
+        if (academyIds[cand.id] && MG.squadRuleStatus) {
+          // Hitung promosi pending agar total tidak melewati cap skuad/
+          // kuota asing registrasi.
+          var simState = { userClubId: state.userClubId,
+            leagueId: state.leagueId, countryId: state.countryId,
+            clubs: {} };
+          simState.clubs[state.userClubId] = {
+            squad: squad.concat(pendingPromotions) };
+          if (!MG.canRegisterPlayer(simState, state.userClubId, cand).ok)
+            continue;
+        }
+        chosen = cand; break;
+      }
+      if (!chosen && pool.length) chosen = pool[0];
+      if (chosen) {
+        used[chosen.id] = 1;
+        if (academyIds[chosen.id]) pendingPromotions.push(chosen);
+        if (rule && MG.isForeignPlayer(chosen, rule)) foreignXI++;
+        result[idx] = { player: chosen, slot: slot,
+          score: Math.round(score(chosen, slot) * 10) / 10,
+          academy: !!academyIds[chosen.id] };
+      }
+    });
+    var xi = result.filter(Boolean);
+    if (xi.length < 11)
+      return { ok: false, scheme: scheme, basis: basis, xi: xi,
+        msg: 'Kandidat tidak cukup untuk XI penuh (' + xi.length + '/11).' };
+    // Promosikan pemain akademi terpilih agar benar-benar bisa dimainkan
+    // lewat lineupOverride (yang hanya membaca skuad utama).
+    var promoted = [];
+    xi.forEach(function (e) {
+      if (!e.academy) return;
+      if (MG.promoteAcademyPlayer) {
+        var res = MG.promoteAcademyPlayer(state, e.player.id);
+        if (res.ok) promoted.push(e.player.id);
+      }
+    });
+    var lineup = {};
+    result.forEach(function (e, i) { if (e) lineup[i] = e.player.id; });
+    state.teamSchemes[scheme].lineup = lineup;
+    if (scheme === 'A') state.lineupOverride = lineup;
+    var status = MG.validateLineup(state, state.userClubId, xi, []);
+    return { ok: true, scheme: scheme, basis: basis, formation: formation,
+      slots: slots.slice(), xi: xi, lineup: lineup, promoted: promoted,
+      warnings: status.warnings, violations: status.violations,
+      msg: 'XI Tim ' + scheme + ' direset basis ' + basis + ' (' +
+        formation + ')' + (promoted.length
+          ? ', ' + promoted.length + ' pemain akademi dipromosikan' : '') + '.' };
+  };
+
   // ---- V2.9.5 pembaruan nilai pasar berkala ------------------------------
   // Dipanggil tiap 4 matchday untuk semua klub terinstansiasi + bebas
   // transfer. Nilai bergerak menuju target dinamis maks +-14% sekali
@@ -1317,7 +1640,9 @@
             ? clamp(pl.releaseClause / pl.value, 1.2, 3) : 2;
           pl.value = next;
           pl.releaseClause = Math.round(next * clauseRatio / 25e6) * 25e6;
-        }
+          if (clubId === state.userClubId) MG.recordPlayerHistory(state, pl, 'nilai-pasar');
+          else MG.ensurePlayerHistory(state, pl, 'nilai-pasar');
+        } else MG.ensurePlayerHistory(state, pl, 'nilai-pasar');
         if (clubId === state.userClubId && Math.abs(pct) >= 10 &&
             (pl.rating >= 80 || (MG.playerTier && MG.playerTier(pl).star)))
           news.push({ p: pl, pct: pct });
@@ -1367,6 +1692,8 @@
     if (isUser) picked = MG.applyLineupOverride(state, picked, tactics.formation,
       MG.schemeLineup(state, scheme));
     if (isUser) picked.scheme = scheme;
+    // V3.2 kuota asing XI/matchday liga ditegakkan untuk user + AI.
+    picked = MG.enforceLineupRules(state, clubId, picked);
     var bonusAtt = 0, bonusDef = 0, injuryRisk = 1;
     if (isUser) {
       var fx = MG.staffEffects(state);
@@ -1992,12 +2319,18 @@
 
     if (md.type === 'piala' || md.type === 'asean') {
       var comp2 = md.type === 'piala' ? state.cup : state.asean;
-      // Hadiah partisipasi per babak untuk user (makin jauh makin besar).
-      if (md.matches.some(function (m) { return m.homeId === state.userClubId || m.awayId === state.userClubId; }) &&
-          MG.competitionPrize) {
-        var roundPrize = MG.competitionPrize(state, md.type, md.round || 1, false);
-        state.balance += roundPrize;
-        MG.logFinance(state, 'Hadiah ' + comp2.name + ' babak ' + (md.round || 1), roundPrize);
+      // V3.2 hadiah piala terpisah & idempoten: partisipasi, tiap babak
+      // yang dicapai, finalis (kalah final), juara.
+      var userInRound = md.matches.some(function (m) {
+        return m.homeId === state.userClubId || m.awayId === state.userClubId;
+      });
+      if (userInRound && MG.competitionPrize) {
+        MG.payPrizeOnce(state, md.type + ':partisipasi',
+          'Hadiah partisipasi ' + comp2.name,
+          Math.round(MG.competitionPrize(state, md.type, 1, false) * 0.5));
+        MG.payPrizeOnce(state, md.type + ':babak-' + (md.round || 1),
+          'Hadiah ' + comp2.name + ' babak ' + (md.round || 1),
+          MG.competitionPrize(state, md.type, md.round || 1, false));
       }
       comp2.alive = winners;
       comp2.results = comp2.results.concat(md.matches.map(function (m) { return { homeId: m.homeId, awayId: m.awayId, homeGoals: m.result.homeGoals, awayGoals: m.result.awayGoals }; }));
@@ -2005,12 +2338,15 @@
         comp2.winner = winners[0];
         var prize = MG.competitionPrize ? MG.competitionPrize(state, md.type, md.round || 4, true) : 0;
         if (winners[0] === state.userClubId) {
-          state.balance += prize;
-          MG.logFinance(state, 'Hadiah juara ' + comp2.name, prize);
-          MG.addNews(state, 'JUARA ' + comp2.name.toUpperCase() + '! Hadiah ' + MG.fmtRp(prize) + ' masuk kas klub.', 'good');
+          var paidPrize = MG.payPrizeOnce(state, md.type + ':juara',
+            'Hadiah juara ' + comp2.name, prize);
+          MG.addNews(state, 'JUARA ' + comp2.name.toUpperCase() + '! Hadiah ' + MG.fmtRp(paidPrize) + ' masuk kas klub.', 'good');
           MG.applyConfidence(state, 10, 'Juara ' + comp2.name);
-        } else if (md.matches.some(function (m) { return m.homeId === state.userClubId || m.awayId === state.userClubId; })) {
-          MG.addNews(state, MG.clubData(winners[0]).name + ' menjuarai ' + comp2.name + '.', 'info');
+        } else if (userInRound) {
+          var finalistPrize = MG.payPrizeOnce(state, md.type + ':finalis',
+            'Hadiah finalis ' + comp2.name, Math.round(prize * 0.4));
+          MG.addNews(state, MG.clubData(winners[0]).name + ' menjuarai ' + comp2.name + '.' +
+            (finalistPrize ? ' Hadiah finalis ' + MG.fmtRp(finalistPrize) + ' masuk kas.' : ''), 'info');
         }
       }
     }
@@ -2028,10 +2364,9 @@
         superRec.played = true;
       }
       if (superRec && superRec.winner === state.userClubId) {
-        var superPrize = Math.round(600e6 *
-          (MG.incomeScaleFor ? MG.incomeScaleFor(state.financeScale || 1) : 1));
-        state.balance += superPrize;
-        MG.logFinance(state, 'Hadiah juara ' + superRec.name, superPrize);
+        var superPrize = MG.payPrizeOnce(state, 'supercup:juara',
+          'Hadiah juara ' + superRec.name, Math.round(600e6 *
+          (MG.incomeScaleFor ? MG.incomeScaleFor(state.financeScale || 1) : 1)));
         MG.applyConfidence(state, 6, 'Juara ' + superRec.name);
         MG.addNews(state, 'JUARA ' + superRec.name.toUpperCase() +
           '! Trofi pembuka musim masuk lemari, hadiah ' +
@@ -2054,11 +2389,28 @@
   };
 
 
+  // ---- V3.2 hadiah idempoten ---------------------------------------------
+  // Semua hadiah uang klub user lewat sini: kunci prizePaid mencegah
+  // pembayaran dobel walau endSeason/ronde diproses ulang. Amount
+  // selalu diskalakan financeScale oleh pemanggil.
+  MG.payPrizeOnce = function (state, key, label, amount) {
+    amount = Math.round(Number(amount) || 0);
+    if (!state || amount <= 0) return 0;
+    if (!state.prizePaid || typeof state.prizePaid !== 'object')
+      state.prizePaid = {};
+    var fullKey = state.season + ':' + key;
+    if (state.prizePaid[fullKey]) return 0;
+    state.prizePaid[fullKey] = amount;
+    state.balance += amount;
+    if (MG.logFinance) MG.logFinance(state, label, amount);
+    return amount;
+  };
+
   MG.calculateSeasonAwards = function (state, table) {
     var players = [];
     Object.keys(state.clubs).forEach(function (clubId) {
       state.clubs[clubId].squad.forEach(function (p) {
-        players.push({ playerId:p.id, name:p.name, clubId:clubId, goals:p.goals || 0, assists:p.assists || 0, apps:p.apps || 0, minutes:p.minutes || 0, rating:p.rating || 0, yellow:p.yellow || 0 });
+        players.push({ playerId:p.id, name:p.name, clubId:clubId, pos:p.pos, goals:p.goals || 0, assists:p.assists || 0, apps:p.apps || 0, minutes:p.minutes || 0, rating:p.rating || 0, yellow:p.yellow || 0, cleanSheets:p.cleanSheets || 0 });
       });
     });
     var eligible = players.filter(function (p) { return p.apps > 0; });
@@ -2071,6 +2423,10 @@
       var found = state.clubs[p.clubId].squad.find(function (x) { return x.id === p.playerId; });
       return found && found.age <= 21;
     }).sort(function (a,b) { return (b.goals+b.assists+b.rating*0.1)-(a.goals+a.assists+a.rating*0.1); })[0];
+    var topAssist = eligible.slice().sort(function (a,b) {
+      return b.assists-a.assists || b.goals-a.goals; })[0];
+    var topKeeper = eligible.filter(function (p) { return p.pos === 'GK'; })
+      .sort(function (a,b) { return b.cleanSheets-a.cleanSheets || b.apps-a.apps; })[0];
     var awards = [];
     function add(id, winner, value) {
       if (!winner) return;
@@ -2078,10 +2434,26 @@
     }
     if (table[0]) add('club_champion', { clubId:table[0].id, name:MG.clubData(table[0].id).name });
     add('golden_boot', top, top && top.goals + ' gol');
+    add('top_assist', topAssist, topAssist && topAssist.assists + ' assist');
+    add('golden_glove', topKeeper, topKeeper && topKeeper.cleanSheets + ' clean sheet');
     add('player_of_season', best, best && best.rating + ' rating • ' + best.goals + ' gol • ' + best.assists + ' assist');
     add('young_player', young, young && young.goals + ' gol • ' + young.assists + ' assist');
     state.awards = state.awards || [];
-    awards.forEach(function (a) { state.awards.unshift(a); });
+    // V3.2: hadiah uang penghargaan individu masuk kas bila pemenang
+    // dari klub user (idempoten, diskalakan financeScale, tidak meledak:
+    // maks 5 penghargaan x Rp250jt x skala pendapatan).
+    var awardCash = Math.round(250e6 *
+      (MG.incomeScaleFor ? MG.incomeScaleFor(state.financeScale || 1) : 1));
+    awards.forEach(function (a) {
+      if (!state.awards.some(function (x) {
+        return x.season === a.season && x.id === a.id;
+      })) state.awards.unshift(a);
+      if (a.id !== 'club_champion' && a.clubId === state.userClubId) {
+        a.cashPrize = MG.payPrizeOnce(state, 'award:' + a.id,
+          'Hadiah penghargaan ' + a.id.replace(/_/g, ' ') + ' (' + a.winnerName + ')',
+          awardCash);
+      }
+    });
     // V2.9.10: satu berita penting akhir musim, bukan empat berita
     // terpisah. Detail lengkap ada di lemari trofi menu Karier.
     if (awards.length) MG.addNews(state, {
@@ -2167,13 +2539,25 @@
     state.seasonSummary = summary;
     summary.awards = MG.calculateSeasonAwards(state, table);
     state.history.unshift(summary);
-    // Hadiah posisi liga.
+    // V3.2 hadiah liga terpisah & idempoten: partisipasi + posisi +
+    // juara. Total dijaga sekelas hadiah posisi lama (tidak meledak):
+    // partisipasi 30% basis, posisi 75% rumus lama, juara +45% basis.
     var prizeBase = !isID ? (state.division === 2 ? 3 : 8) : state.division === 1 ? 8 : state.division === 2 ? 5 : state.division === 3 ? 2.2 : 0.7;
     var prizeDec = isID && state.division === 4 ? 0.03 : isID && state.division === 3 ? 0.045 : 0.3;
-    var prize = Math.max(prizeBase * 0.25, prizeBase - pos * prizeDec) * 1e9 *
-      (MG.incomeScaleFor ? MG.incomeScaleFor(state.financeScale || 1) : 1);
-    state.balance += prize;
-    MG.logFinance(state, 'Hadiah posisi akhir liga (peringkat ' + pos + ')', prize);
+    var prizeScale = MG.incomeScaleFor ? MG.incomeScaleFor(state.financeScale || 1) : 1;
+    var participationPrize = MG.payPrizeOnce(state, 'liga:partisipasi',
+      'Hadiah partisipasi liga', prizeBase * 0.3e9 * prizeScale);
+    var prize = MG.payPrizeOnce(state, 'liga:posisi-' + pos,
+      'Hadiah posisi akhir liga (peringkat ' + pos + ')',
+      Math.max(prizeBase * 0.25, prizeBase - pos * prizeDec) * 0.75e9 * prizeScale);
+    var championPrize = champion === state.userClubId
+      ? MG.payPrizeOnce(state, 'liga:juara', 'Hadiah juara liga',
+          prizeBase * 0.45e9 * prizeScale) : 0;
+    summary.prizeBreakdown = { participation: participationPrize,
+      position: prize, champion: championPrize };
+    if (championPrize) MG.addNews(state, 'Hadiah juara liga ' +
+      MG.fmtRp(championPrize) + ' masuk kas (di luar hadiah partisipasi + posisi).', 'good');
+    prize = participationPrize + prize + championPrize;
     if (targetMet) {
       var boardBonus = Math.round(Math.max(120e6 * (MG.incomeScaleFor ? MG.incomeScaleFor(state.financeScale || 1) : 1), Math.min(2.5e9 * (MG.incomeScaleFor ? MG.incomeScaleFor(state.financeScale || 1) : 1), prize * 0.18)));
       state.balance += boardBonus;
@@ -2498,6 +2882,16 @@
     }
     state.aseanQualified = false; // V2.9.4: kualifikasi lewat kontinental (ACC/ACL)
     state.jobOffer = null;
+    // Snapshot akhir musim dengan nomor musim yang benar (sebelum ++).
+    Object.keys(state.clubs).forEach(function (cid) {
+      (state.clubs[cid].squad || []).forEach(function (pl) {
+        // Riwayat detail hanya klub user (save ramping); klub lain
+        // snapshot awal saja, chart memakai fallback berlabel.
+        if (cid === state.userClubId)
+          MG.recordPlayerHistory(state, pl, 'akhir-musim');
+        else MG.ensurePlayerHistory(state, pl, 'akhir-musim');
+      });
+    });
     state.season++;
     // Pemain: umur +1, kontrak -1, pensiun, bebas transfer bila kontrak habis (klub AI perpanjang otomatis sebagian).
     Object.keys(state.clubs).forEach(function (clubId) {
@@ -2533,6 +2927,8 @@
         p.wage = Math.max(1e6, Math.round(p.wage *
           clamp(1 + ((p.prevPerfFactor || 1) - 1) * 0.3, 0.88, 1.18) / 1e6) * 1e6);
         p.releaseClause = Math.round(p.value * 2 / 25e6) * 25e6;
+        if (clubId === state.userClubId) MG.recordPlayerHistory(state, p, 'awal-musim');
+        else MG.ensurePlayerHistory(state, p, 'awal-musim');
         return true;
       });
       // Isi ulang skuat AI yang menipis.
@@ -2754,6 +3150,14 @@
     if (!MG.transferWindowOpen(state)) return { ok: false, msg: 'Jendela transfer sedang tutup.' };
     var p = state.clubs[clubId].squad.find(function (x) { return x.id === playerId; });
     if (!p) return { ok: false, msg: 'Pemain tidak ditemukan.' };
+    if (MG.ensureNotForSale) MG.ensureNotForSale(state, clubId);
+    if (p.notForSale) return { ok: false, notForSale: true,
+      msg: MG.clubData(clubId).name + ' menolak meminjamkan ' + p.name +
+        ': ' + (p.notForSaleReason || 'pemain inti tidak dilepas') + '.' };
+    if (MG.canRegisterPlayer) {
+      var regLoan = MG.canRegisterPlayer(state, state.userClubId, p);
+      if (!regLoan.ok) return { ok: false, msg: regLoan.msg, counts: regLoan.counts, warnings: regLoan.warnings };
+    }
     var fee = Math.round(p.value * 0.08);
     if (fee > state.balance) return { ok: false, msg: 'Dana tidak cukup untuk biaya pinjaman.' };
     state.clubs[clubId].squad = state.clubs[clubId].squad.filter(function (x) { return x.id !== playerId; });
@@ -2763,6 +3167,7 @@
     (state.transferLog = state.transferLog || []).unshift({ dir:'in', name:p.name, note:'dipinjam dari ' + MG.clubData(clubId).name, fee:fee, season:state.season });
     MG.logFinance(state, 'Pinjaman masuk ' + p.name + ' (opsi beli ' + MG.fmtRp(p.loanOption) + ')', -fee);
     MG.addNews(state, p.name + ' dipinjam semusim dari ' + MG.clubData(clubId).name + ' dengan opsi beli ' + MG.fmtRp(p.loanOption) + '.', 'good');
+    MG.recordPlayerHistory(state, p, 'pinjaman-masuk');
     return { ok: true, msg: p.name + ' dipinjam semusim.' };
   };
 

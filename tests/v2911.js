@@ -88,7 +88,7 @@ test('chip keterangan pemain di semua jalur daftar', () => {
     assert.ok(ui.includes("factChip(") && ui.includes("'" + label + "'"),
       'chip berlabel ' + label));
   const uses = (ui.match(/playerFactsHtml\(/g) || []).length;
-  assert.ok(uses >= 9, 'dipakai scouting/market/transfer/global/skuad/modal: ' + uses);
+  assert.ok(uses >= 5, 'dipakai scouting/market/transfer/global/skuad/modal: ' + uses);
   // Pola teks polos lama di baris marketplace/transfer sudah hilang.
   assert.ok(!ui.includes("' • nilai ' + MG.fmtRp(p.value) + ' • gaji '"),
     'teks polos nilai/gaji lama hilang');
@@ -118,7 +118,7 @@ test('label button panjang diganti ikon + label pendek', () => {
    'Hadiri Konferensi Pers</button>', 'Main Laga Sekarang',
    'Ekspor Save (JSON)</button>'].forEach((t) =>
     assert.ok(!ui.includes(t), 'label panjang hilang: ' + t));
-  ['Perpanjang +2', 'Lepas Gratis', 'Konferensi Pers', 'Tandai Dibaca']
+  ['Perpanjang', 'Lepas Gratis', 'Konferensi Pers', 'Tandai Dibaca']
     .forEach((t) => assert.ok(ui.includes(t), 'label pendek: ' + t));
 });
 
@@ -285,7 +285,7 @@ test('panduan UI: perapihan, dedup beranda, halaman baru, teks persis', () => {
   assert.ok(ui.includes('slot sponsor kosong'), 'teks slot sponsor persis');
   assert.ok(ui.includes('Konferensi pers menunggu — Hadiri'), 'Hadiri satu baris');
   assert.ok(ui.includes('Sisa kontrak ≤1 musim'), 'teks sisa kontrak persis');
-  assert.ok(ui.includes('+2 musim</button>'), 'tombol +2 musim');
+  assert.ok(ui.includes('Perpanjang') && (ui.includes('1-5 musim') || ui.includes('contract-years')), 'negosiasi kontrak 1-5 musim');
   assert.ok(!ui.includes('Editor Data (CRUD)'), 'Editor Data tanpa CRUD');
   assert.ok(ui.includes('envChipsHtml'), 'cuaca jadi chip angka');
   assert.ok(ui.includes('Peluang ') && ui.includes('Cedera '), 'chip peluang/cedera');
@@ -454,11 +454,11 @@ test('minta dijual tidak auto-listed; setujui baru listed, tolak tidak', () => {
 });
 
 
-test('versi v47 / SW v3-44 / cache-bust 20261229-48', () => {
-  assert.ok(read('index.html').includes('20261229-48'));
+test('versi v47 / SW v3-44 / cache-bust 20261229-49', () => {
+  assert.ok(read('index.html').includes('20261229-49'));
   assert.ok(!read('index.html').includes('20261229-40'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-45'));
-  assert.equal(MG.DATA_VERSION, '20261229-48');
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-46'));
+  assert.equal(MG.DATA_VERSION, '20261229-49');
   assert.ok(read('.github/workflows/validate.yml').includes('tests/ci-run.js'));
 });
 

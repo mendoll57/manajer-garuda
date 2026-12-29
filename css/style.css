@@ -1831,3 +1831,88 @@ button.skuat-no:hover,button.skuat-no:focus-visible{border-color:var(--accent);o
 .asset-row .grow{flex:1;min-width:0}
 .asset-row .btn{flex:none;width:auto}
 .splash-btn{white-space:normal;overflow-wrap:anywhere}
+
+/* ===== V3.2 UI subset ===== */
+/* Angka atribut/rating berwarna: hijau tinggi, kuning sedang, merah
+   rendah. Warna terang di atas permukaan gelap (kontras terbaca). */
+.attr-num{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.attr-high{color:#4ade80}.attr-mid{color:#facc15}.attr-low{color:#f87171}
+.attr-none{color:var(--muted)}
+.badge.rating-badge{min-width:40px;text-align:center;flex:none}
+.badge.rating-badge.attr-high{background:rgba(74,222,128,.16);border-color:rgba(74,222,128,.6);color:#4ade80}
+.badge.rating-badge.attr-mid{background:rgba(250,204,21,.14);border-color:rgba(250,204,21,.6);color:#facc15}
+.badge.rating-badge.attr-low{background:rgba(248,113,113,.14);border-color:rgba(248,113,113,.6);color:#f87171}
+.pitch-rating.attr-high{background:#14532d;color:#bbf7d0}
+.pitch-rating.attr-mid{background:#713f12;color:#fef08a}
+.pitch-rating.attr-low{background:#7f1d1d;color:#fecaca}
+.staff-bar i.attr-high{background:#4ade80}
+.staff-bar i.attr-mid{background:#facc15}
+.staff-bar i.attr-low{background:#f87171}
+.attr-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0;font-size:13px;color:var(--muted)}
+.attr-group-title{margin:12px 0 6px;text-transform:capitalize}
+.attr-row{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}
+.attr-row .grow{flex:1;min-width:0}
+/* Baris pemain ringkas seperti Skuat di semua daftar; nama selalu
+   horizontal (tidak pernah vertikal/huruf per baris). */
+.compact-player-row{align-items:center}
+.compact-player-row .skuat-main{min-width:0}
+.player-name{overflow-wrap:break-word;word-break:normal;white-space:normal;line-height:1.3}
+.compact-player-row .player-line1{flex-wrap:wrap}
+.compact-no{min-width:48px;min-height:48px}
+.row-actions{margin:0 0 10px}
+.row-actions .btn{flex:1 1 0;min-width:0}
+.not-for-sale-badge{background:rgba(248,113,113,.16);border-color:rgba(248,113,113,.65);color:#fca5a5;font-size:11px;padding:1px 7px;white-space:nowrap;display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
+.not-for-sale-note{display:flex;gap:8px;align-items:flex-start;margin:10px 0;padding:12px;border:1px solid rgba(248,113,113,.55);border-radius:12px;background:rgba(248,113,113,.1);color:#fecaca}
+.player-modal-actions .btn{width:100%;min-height:var(--btn-h)}
+/* Latihan: preview +/- dan delta terakhir */
+.choice-row{flex-wrap:wrap}
+.choice-row .chip{flex:1 1 auto;min-height:var(--btn-h)}
+.training-preview{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);display:grid;gap:8px}
+.training-preview p{margin:0;line-height:1.6}
+.delta-chip{display:inline-flex;align-items:center;padding:2px 8px;margin:2px 0;border-radius:999px;font-size:13px;font-weight:700;border:1px solid var(--line);white-space:normal}
+.delta-plus{background:rgba(74,222,128,.14);border-color:rgba(74,222,128,.55);color:#86efac}
+.delta-minus{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.55);color:#fca5a5}
+.training-last{margin-top:10px;line-height:1.6}
+/* Negosiasi kontrak */
+.contract-feedback{margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);line-height:1.5}
+.contract-feedback.good{border-color:rgba(74,222,128,.6);color:#86efac}
+.contract-feedback.warn{border-color:rgba(250,204,21,.6);color:#fde68a}
+.contract-feedback.bad{border-color:rgba(248,113,113,.6);color:#fca5a5}
+.contract-counter{margin-top:12px;padding:12px;border:1px solid rgba(250,204,21,.55);border-radius:12px;display:grid;gap:10px}
+/* Grafik riwayat pemain */
+.history-charts{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:640px){.history-charts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.history-chart{margin:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);min-width:0}
+.history-chart figcaption{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;font-size:14px}
+.history-chart svg{display:block;width:100%;height:auto}
+.chart-axis{stroke:var(--line);stroke-width:1}
+.chart-line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.chart-dot{fill:var(--accent);stroke:var(--bg2);stroke-width:1.5}
+.chart-label{fill:var(--muted);font-size:10px}
+/* Regulasi skuat */
+.squad-rules{margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.squad-rules.has-warning{border-color:rgba(250,204,21,.65)}
+.squad-rules h3{margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.rule-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,44%),1fr));gap:8px}
+.rule-cell{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);display:grid;gap:2px;min-width:0}
+.rule-cell span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.rule-cell b{font-size:16px;overflow-wrap:break-word}
+.rule-cell.rule-bad{border-color:rgba(248,113,113,.65)}
+.rule-cell.rule-bad b{color:#fca5a5}
+.rule-warning{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;color:#fde68a;line-height:1.5}
+/* Musim selesai: baris juara/hasil/evaluasi, kartu tawaran kerja */
+.season-finished h3{margin:18px 0 8px}
+.season-rows{display:grid;gap:0}
+.season-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);min-width:0}
+.season-row:last-child{border-bottom:0}
+.season-row .grow{flex:1;min-width:0;display:grid;gap:2px}
+.season-label{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.season-row .small{display:block}
+.season-offers{display:grid;gap:12px}
+.season-offers .offer-row{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface2)}
+.season-offers .offer-row .flex .btn{flex:1 1 0;min-width:0;min-height:var(--btn-h)}
+/* Splash: tombol Lanjutkan/Mulai bisa diklik sejak frame pertama —
+   animasi fade tidak boleh menggeser/memudarkan area aksi. */
+.splash-main{animation:none;opacity:1;transform:none;pointer-events:auto}
+.splash-actions,.splash-btn{pointer-events:auto;touch-action:manipulation}
+.onboarding-wrap .card{animation:none;opacity:1;transform:none}

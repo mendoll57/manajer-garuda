@@ -760,6 +760,31 @@
     if (MG.ensurePersonalFinance) MG.ensurePersonalFinance(data);
     data.identityV30 = true;
     if (MG.crud && MG.crud.applyClubOverrides) MG.crud.applyClubOverrides(data);
+    // V3.2: riwayat snapshot pemain + penanda hadiah idempoten +
+    // not-for-sale inti deterministik. Save lama tidak direset.
+    if (!data.prizePaid || typeof data.prizePaid !== 'object')
+      data.prizePaid = {};
+    Object.keys(data.clubs || {}).forEach(function (clubId) {
+      ((data.clubs[clubId] || {}).squad || []).forEach(function (pl) {
+        if (MG.ensurePlayerHistory)
+          MG.ensurePlayerHistory(data, pl, 'migrasi');
+        else if (!Array.isArray(pl.history)) pl.history = [];
+      });
+      if (MG.ensureNotForSale) MG.ensureNotForSale(data, clubId);
+    });
+    (data.freeAgents || []).forEach(function (pl) {
+      if (MG.ensurePlayerHistory) MG.ensurePlayerHistory(data, pl, 'migrasi');
+    });
+    if (data.academy) ['u19', 'u23'].forEach(function (level) {
+      (data.academy[level] || []).forEach(function (pl) {
+        if (MG.ensurePlayerHistory) MG.ensurePlayerHistory(data, pl, 'migrasi');
+      });
+    });
+    if (MG.squadRuleStatus) {
+      var ruleStatus = MG.squadRuleStatus(data, data.userClubId);
+      data.squadRuleWarnings = ruleStatus.warnings.concat(ruleStatus.violations);
+    }
+    data.backendV32 = true;
     return data;
   };
 
