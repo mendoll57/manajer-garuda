@@ -1285,6 +1285,40 @@ auto zoom".
 - Cache-bust `20261229-36`, cache SW `manajer-garuda-v3-33`, test
   baru `tests/v296.js`.
 
+## Manajer Garuda V2.9.7 (Sponsor berkartu & penawaran berkala)
+
+- **Slot komersil berkartu berbatas jelas**: halaman Keuangan kini
+  ringkasan di atas (total komersial/musim, slot aktif/kosong,
+  penawaran masuk, reputasi klub), lalu tiap slot kartu sendiri
+  berisi logo teks parodi, nama sponsor, tier/asal/industri, nilai/
+  musim, sisa kontrak, bonus target, termin terbayar, dan button
+  seragam 48px **Perpanjang / Nego +10% / Nego +20% / Ganti** untuk
+  slot aktif atau **Lihat Penawaran** untuk slot kosong. Tidak ada
+  lagi teks sponsor menumpuk tanpa batas/button.
+- **Penawaran Masuk terpisah jelas** per slot yang dipilih: kartu
+  tawaran sendiri-sendiri dengan dropdown paket kontrak dan button
+  Terima Paket / Nego +10/+20/+30% / Tolak, risiko nego ditampilkan
+  jujur, tanpa form angka mentah.
+- **Sponsor diperbanyak 182 → 313 brand parodi** (brand besar
+  diplesetkan), industri 10 → 17 (baru: kesehatan, asuransi,
+  properti, ritel, media, logistik, kosmetik), pool lokal/nasional
+  tiap 24 negara diperdalam, regional/global lintas negara ditambah.
+- **Penawaran masuk berkala** tiap 6 pekan mengikuti reputasi/
+  prestasi klub (posisi liga, kepercayaan dewan, fanbase, divisi,
+  kontinental): slot kosong dapat tawaran segar, sponsor sisa
+  kontrak 1 musim membuka negosiasi perpanjang, ada berita.
+- **Perpanjang/nego/ganti**: perpanjang aman +2 musim nilai
+  menyesuaikan reputasi; nego naik +10/+20% odds jujur (diterima
+  +2 musim, counter +1 musim, ditolak kontrak berjalan tetap);
+  ganti sponsor aktif dari penawaran masuk dengan kompensasi putus
+  kontrak 15% nilai semusim bila sisa kontrak >1 musim.
+- **Review prestasi akhir musim**: finis 3 besar nilai sponsor naik
+  8%; finis zona bawah nilai turun 10% dan sponsor berdurasi
+  panjang bisa membatalkan sisa kontrak.
+- Migrasi save lama: sponsor aktif tidak hilang/berubah, berita
+  V2.9.7 sekali. Cache-bust `20261229-37`, cache SW
+  `manajer-garuda-v3-34`, test baru `tests/v297.js`.
+
 ## Keterbatasan jujur
 
 - Nama pemain & logo klub asli dari Wikipedia; 44/45 logo non-free/fair use milik klub (PSBS Biak CC0) — aman preview pribadi, berisiko merek bila dirilis publik/komersial. Staff fiktif. Skuat 3 klub Championship (Sriwijaya, Sulut, Kalteng) generate karena Wikipedia tidak punya skuat terkini
@@ -1353,7 +1387,7 @@ pekerjaan bertahap:
 | V2.9.4 | Kompetisi kontinental penuh dimainkan (UCL/UEL/UECL/ACL Elite/Two/ACC/Libertadores/Sudamericana/Concacaf/CWC: jadwal, grup/bracket, klasemen, top skor/assist/kartu/clean sheet, halaman sendiri + dropdown kompetisi lain) + audit promosi-degradasi semua wilayah + koefisien liga dinamis memengaruhi slot | selesai |
 | V2.9.5 | Sistem dinamis: nilai pasar & gaji dari menit bermain/statistik, target dewan dinamis per kompetisi mengikuti capaian/kekuatan/dana klub, skema Tim A/B/C per kompetisi (moral/stamina/menit), kondisi pemain berikon status & substitusi dinamis + rekomendasi live, fix pratinjau jadwal kontinental | selesai |
 | V2.9.6 | Nama staff sesuai negara klub + marketplace campuran berbendera, undangan melatih timnas banyak negara sesuai rating & peringkat FIFA (pool katalog berlabel), taktik klik/swipe card pitch + panel slot (dropdown bawah dihapus) | selesai |
-| V2.9.7 | Sponsor redesign: slot komersial berkartu berbatas jelas + sponsor lebih banyak | berikutnya |
+| V2.9.7 | Sponsor redesign: slot komersial berkartu berbatas jelas + button Perpanjang/Nego/Ganti/Lihat Penawaran, katalog 313 brand parodi 17 industri, penawaran masuk berkala mengikuti reputasi, review prestasi naik/turun/batal | selesai |
 | V2.9.8 | Tutorial awal karier, pencarian global, indikator autosave jelas, simulasi cepat seminggu/sebulan | berikutnya |
 | V2.9.9 | Lemari trofi & riwayat karier visual, ikon cedera/kebugaran di skuad, gabung Penghargaan ke Karier, berita rutin jadi ringkasan mingguan | berikutnya |
 | V2.9.10 | Bahasa Inggris opsional | berikutnya |
