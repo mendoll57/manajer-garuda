@@ -1133,3 +1133,8 @@ textarea{font-size:16px;border-radius:var(--ctl-radius)}
   .comp-body{padding:10px 8px}
   .comp-body .standings th,.comp-body .standings td{padding:5px 3px;font-size:11.5px}
 }
+
+/* V2.9.5 kondisi dinamis + rekomendasi substitusi live */
+.badge.cond-badge{display:inline-flex;align-items:center;gap:4px;vertical-align:middle}
+.sub-rec .flex{gap:8px;flex-wrap:wrap}
+.sub-rec .btn{flex:1 1 160px;width:auto}
