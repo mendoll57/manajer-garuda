@@ -101,7 +101,10 @@ test('timnas tidak di awal: onboarding tanpa toggle, newCareer mengabaikan opsi'
   const ui = read('js/ui.js');
   assert.ok(!/toggle-draft-national/.test(ui), 'toggle onboarding dihapus');
   assert.ok(!/Juga latih Timnas Indonesia/.test(ui), 'label toggle dihapus');
-  assert.match(ui, /Undangan timnas datang selama karier/, 'syarat tawaran dijelaskan di onboarding');
+  assert.ok(!ui.includes('Kursi pelatih Timnas Indonesia'),
+    'blok timnas hilang total dari onboarding V3.0.1');
+  assert.match(ui, /Anda belum melatih timnas/,
+    'undangan timnas hanya muncul selama game berjalan');
   const s = career(2821, { nationalTeam: true });
   assert.equal(s.national.coach, false, 'tidak langsung melatih Garuda');
   assert.equal(s.national.offer, null, 'tidak ada tawaran di awal');
@@ -161,8 +164,8 @@ test('spacing Berita & global konsisten, anti-zoom utuh, guard file', () => {
   assert.match(css, /\.listrow\{padding:var\(--pad-row\) 0/, 'baris daftar standar');
   assert.match(css, /input,select,textarea\{font-size:16px\}/, 'form tetap 16px anti-zoom');
   assert.ok(!/maximum-scale|user-scalable=no/.test(read('index.html')), 'pinch-zoom dibuka (panduan UI v2)');
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-46/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-43/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261229-47/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-44/);
   assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
 });
 

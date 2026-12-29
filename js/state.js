@@ -718,7 +718,11 @@
       tutorial: { seen: false, step: 0, skipped: false }, uxV299: true, uxV2910: true, uxV2911: true,
       language: opts.language === 'en' ? 'en' : (MG.language === 'en' && !opts.language ? 'en' : 'id'), uxV2912: true,
       worldLeagues: [], scouting: [], aiManagers: {}, clubOverrides: {},
-      identityInput: opts.identity || null, managerIdentity: null,
+      // V3.0.1 Story berangkat dari Grassroots, terkunci apa pun
+      // pilihan onboarding; mode lain bebas pilih tier awal.
+      identityInput: (opts.gameMode === 'story'
+        ? Object.assign({}, opts.identity || {}, { licenseTier:'grassroots' })
+        : opts.identity || null), managerIdentity: null,
       cutsceneQueue: [], storyDrama: null, identityV30: true
     };
     var nextId = nextIdFactory(state);

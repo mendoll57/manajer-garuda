@@ -454,11 +454,11 @@ test('minta dijual tidak auto-listed; setujui baru listed, tolak tidak', () => {
 });
 
 
-test('versi v46 / SW v3-43 / cache-bust 20261229-46', () => {
-  assert.ok(read('index.html').includes('20261229-46'));
+test('versi v47 / SW v3-44 / cache-bust 20261229-47', () => {
+  assert.ok(read('index.html').includes('20261229-47'));
   assert.ok(!read('index.html').includes('20261229-40'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-43'));
-  assert.equal(MG.DATA_VERSION, '20261229-46');
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-44'));
+  assert.equal(MG.DATA_VERSION, '20261229-47');
   assert.ok(read('.github/workflows/validate.yml').includes('tests/ci-run.js'));
 });
 

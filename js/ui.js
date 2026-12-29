@@ -11,6 +11,8 @@
     ? Number(localStorage.getItem('manajer-garuda-active-slot')) : 1; } catch (e) { activeSlot = 1; }
   var state = null;
   var screen = 'beranda';
+  var splashDone = false; // V3.0.1 splashscreen terpisah sebelum onboarding
+  var signingKey = null; // V3.0.1 fase tanda tangan cutscene kontrak
   var draft = { step: 1, manager: '', difficulty: 'normal', gameMode: 'normal', countryId: 'ID', leagueId: 'id-super', clubId: 'persija', clubQ: '', slot: activeSlot, seed: '', language: MG.getLanguage ? MG.getLanguage() : 'id',
     identity: { avatar: { preset:'klasik' }, nationalityCode:'IDN', licenseTier:'c' } };
   var editorColl = 'players';
@@ -199,15 +201,18 @@
   function trHtml(html) { return MG.translateHtml ? MG.translateHtml(html) : html; }
   function trText(text) { return MG.translateText ? MG.translateText(text) : text; }
   function confirmT(msg) { return confirm(trText(msg)); }
+  // V3.0.1: bahasa = button compact ID/EN di header/navbar saja
+  // (splash, onboarding, topbar game), bukan kartu toggle besar.
   function languageToggleHtml() {
     var cur = state ? lang() : (draft.language || lang());
-    return '<div class="card language-card"><h2>' + ic('globe',20) + ' Bahasa</h2>' +
-      '<div class="flex" role="group" aria-label="Bahasa">' +
-      (MG.LANGUAGES || [{id:'id',label:'Bahasa Indonesia'},{id:'en',label:'English'}]).map(function (l) {
-        return '<button class="btn ' + (cur === l.id ? 'active-outline' : 'secondary') +
-          '" data-act="set-language" data-id="' + l.id + '" aria-pressed="' +
-          (cur === l.id) + '">' + esc(l.label) + '</button>';
-      }).join('') + '</div></div>';
+    return '<div class="lang-toggle" role="group" aria-label="Bahasa / Language">' +
+      ic('globe', 16) +
+      [['id', 'ID'], ['en', 'EN']].map(function (l) {
+        return '<button type="button" class="lang-btn' +
+          (cur === l[0] ? ' active' : '') + '" data-act="set-language" data-id="' +
+          l[0] + '" aria-pressed="' + (cur === l[0]) + '" aria-label="' +
+          (l[0] === 'id' ? 'Bahasa Indonesia' : 'English') + '">' + l[1] + '</button>';
+      }).join('') + '</div>';
   }
   // V2.9.0: TIDAK ada form angka mentah. Semua nilai angka dipilih lewat
   // rectangle nilai terformat + button stepper persen / preset. Nilai
@@ -521,48 +526,76 @@
           (identity.nationalityCode === n.code ? ' selected' : '') + '>' +
           esc(n.name) + ' (' + n.code + ')</option>';
       }).join('') + '</select>' +
+      '<label>Umur</label><select id="identity-age-' + context +
+      '" class="identity-age-select" data-identity-context="' + context + '">' +
+      Array.from({ length:55 }, function (_, i) { return 21 + i; })
+        .map(function (age) {
+          return '<option value="' + age + '"' +
+            (identity.age === age ? ' selected' : '') + '>' + age +
+            ' tahun</option>';
+        }).join('') + '</select>' +
       '<label>Tier Lisensi</label><div class="identity-licenses">' +
       MG.LICENSE_TIERS.map(function (lic) {
-        var locked = context === 'state' && lic.id !== identity.licenseTier;
+        var storyLocked = context === 'draft' && draft.gameMode === 'story';
+        var locked = (context === 'state' && lic.id !== identity.licenseTier) ||
+          (storyLocked && lic.id !== 'grassroots');
         return '<button type="button" class="btn secondary identity-license' +
           (identity.licenseTier === lic.id ? ' active-outline' : '') +
           '" data-act="identity-license" data-id="' + context + ':' + lic.id +
           '" aria-pressed="' + (identity.licenseTier === lic.id) + '"' +
-          (locked ? ' disabled title="Naik lisensi lewat kursus/prestasi"' : '') +
-          '><b>' + esc(lic.label) + '</b><span>Rating ' + lic.startRating +
-          ' • maks kekuatan ' + lic.maxStrength + '</span></button>';
+          (locked ? ' disabled title="' + (storyLocked
+            ? 'Story berangkat dari Lisensi D (Grassroots); naik otomatis dari prestasi atau kursus'
+            : 'Naik lisensi lewat prestasi otomatis atau kursus') + '"' : '') +
+          '><b>' + esc(lic.label) + '</b><span>Rating awal ' +
+          lic.startRating + ' • maks kekuatan ' + lic.maxStrength +
+          '</span></button>';
       }).join('') + '</div>' +
       (context === 'draft' && draft.gameMode === 'story'
-        ? '<p class="small muted">Story: negara awal mengikuti kewarganegaraan ' +
-          'yang punya liga playable di katalog.</p>' : '') +
+        ? '<p class="small muted">Story berangkat dari <b>Lisensi D (Grassroots)</b> ' +
+          'di negara kewarganegaraanmu. Lisensi naik sendiri dari trofi, ' +
+          'promosi, rating, kemenangan, dan musim selesai — atau lebih ' +
+          'cepat lewat kursus berbayar.</p>' : '') +
       '</div>';
   }
   function coachCardHtml() {
     var d = MG.coachCardData(state);
     var identity = state.managerIdentity;
-    return '<div class="coach-card" id="coach-card" style="--club:' +
+    function field(label, value) {
+      return '<div class="idcard-field"><span>' + label + '</span><b>' +
+        value + '</b></div>';
+    }
+    return '<div class="coach-card idcard" id="coach-card" style="--club:' +
       esc(d.clubColor) + ';--club2:' + esc(d.clubColor2) + '">' +
-      '<div class="coach-card-top"><span>KARTU PELATIH</span>' +
-      '<span>MANAJER GARUDA</span></div>' +
-      '<div class="coach-card-main">' + avatarHtml(identity, 104) +
-      '<div class="grow"><h3>' + esc(d.name) + '</h3>' +
-      '<p>' + identityFlagHtml(identity, 30) + ' ' + esc(d.nationalityName) +
-      ' (' + esc(d.nationalityCode) + ')</p>' +
-      '<p>' + badge(d.clubId, 30) + ' <b>' + esc(d.clubName) + '</b></p>' +
-      '<div class="coach-card-badges"><span>' + esc(d.license.label) +
-      '</span><span>Rating ' + d.rating + '</span><span>Pamor ' + d.fame +
-      '</span></div></div></div>' +
-      '<div class="coach-card-facts">' +
-      '<div><span>Kontrak</span><b>s.d. ' + d.contract.untilSeason +
-      '</b></div><div><span>Gaji</span><b>' + MG.fmtRp(d.contract.salary) +
-      '/bln</b></div><div><span>Trofi</span><b>' + d.trophies +
-      '</b></div><div><span>Menang</span><b>' + d.winPct + '%</b></div></div>' +
-      '<div class="coach-card-history"><b>Achievement</b><span>' +
+      '<div class="idcard-head"><span>MANAJER GARUDA</span>' +
+      '<span>KARTU PELATIH</span></div>' +
+      '<div class="idcard-number"><span>NO. ID PELATIH</span><b>' +
+      esc(d.idNumber) + '</b></div>' +
+      '<div class="idcard-body">' +
+      '<div class="idcard-photo">' + avatarHtml(identity, 104) +
+      '<span>' + esc(d.license.short) + '</span></div>' +
+      '<div class="idcard-fields">' +
+      field('Nama', esc(d.name)) +
+      field('Umur', d.age + ' tahun') +
+      field('Kewarganegaraan', identityFlagHtml(identity, 22) + ' ' +
+        esc(d.nationalityName) + ' (' + esc(d.nationalityCode) + ')') +
+      field('Lisensi', esc(d.license.label)) +
+      field('Klub', badge(d.clubId, 22) + ' ' + esc(d.clubName)) +
+      field('Rating / Pamor', d.rating + ' / ' + d.fame) +
+      '</div></div>' +
+      '<div class="idcard-achieve"><span>Achievement</span><b>' +
       esc(d.achievements.length ? d.achievements.join(' • ')
-        : 'Belum ada trofi tercatat') + '</span><b>Riwayat</b><span>' +
-      esc(d.history.length ? d.history.join(' • ') : 'Musim pertama') +
-      '</span></div></div>' +
-      '<div class="flex mt"><button class="btn secondary" data-act="coach-card-download">' +
+        : 'Belum ada trofi tercatat') + '</b>' +
+      '<span class="idcard-achieve-sub">Trofi ' + d.trophies +
+      ' • Menang ' + d.winPct + '% • Kontrak s.d. ' +
+      d.contract.untilSeason + ' • ' + MG.fmtRp(d.contract.salary) +
+      '/bln</span></div>' +
+      '<div class="idcard-sign"><div class="idcard-sign-box">' +
+      '<span class="idcard-signature">' + esc(d.name) + '</span>' +
+      '<i></i><span>Tanda tangan pelatih</span></div>' +
+      '<div class="idcard-seal" aria-hidden="true">MG</div></div>' +
+      '</div>' +
+      '<div class="draft-actions mt">' +
+      '<button class="btn secondary" data-act="coach-card-download">' +
       ic('save', 18) + ' Unduh PNG</button>' +
       '<button class="btn secondary" data-act="coach-card-share">' +
       ic('globe', 18) + ' Share</button></div>';
@@ -582,6 +615,9 @@
         ' pekan lagi</span>'
         : elig.next ? '<span class="small muted">Berikutnya ' +
           esc(elig.next.label) + ': ' + esc(elig.reason) + '</span>' : '') +
+      (MG.licenseAutoProgress && MG.licenseAutoProgress(state)
+        ? '<span class="small muted">' +
+          esc(MG.licenseAutoProgress(state).text) + '</span>' : '') +
       '</div>' +
       '<div class="flex mt">' +
       (!course && elig.next ? '<button class="btn secondary" data-act="license-course">' +
@@ -602,6 +638,46 @@
           esc(c.effect) + '</span></button>';
       }).join('') + '</div></div>';
   }
+  // V3.0.1 dokumen kontrak: klausul dibaca dulu, setelah setuju
+  // inisial nama tertulis beranimasi di atas materai.
+  function contractDocHtml(scene, c, idn) {
+    var signed = signingKey === scene.key;
+    var salary = scene.salary || idn.contract.salary;
+    var until = scene.untilSeason || idn.contract.untilSeason;
+    var clauses = [
+      ['Klub', c.name],
+      ['Durasi', 'Sampai musim ' + until],
+      ['Gaji pelatih', MG.fmtRp(salary) + '/bulan'],
+      ['Lisensi', MG.licenseTier(idn.licenseTier).label],
+      ['Target dewan', MG.boardTargetsText ? MG.boardTargetsText(state)
+        : 'Sesuai target musim berjalan'],
+      ['Evaluasi', 'Kepercayaan dewan dinilai dari hasil, keuangan, ' +
+        'dan target; kegagalan beruntun dapat berujung pemecatan ' +
+        '(kecuali Sandbox).'],
+      ['Kesepakatan', 'Kedua pihak menyetujui pakta kontrak ini ' +
+        'di atas materai.']
+    ];
+    return '<div class="contract-doc' + (signed ? ' signed' : '') + '">' +
+      '<div class="contract-doc-head"><b>PAKTA KONTRAK PELATIH</b>' +
+      '<span>' + esc(c.name) + ' • Musim ' + state.season + '</span></div>' +
+      '<ol class="contract-clauses">' + clauses.map(function (cl) {
+        return '<li><b>' + cl[0] + ':</b> ' + esc(cl[1]) + '</li>';
+      }).join('') + '</ol>' +
+      '<div class="contract-sign-row">' +
+      '<div class="contract-sign-box">' +
+      (signed
+        ? '<span class="contract-initials">' +
+          esc(MG.coachInitials(state.manager)) + '</span>' +
+          '<span class="contract-signature">' + esc(state.manager) + '</span>'
+        : '<span class="contract-sign-hint">Baca klausul di atas, ' +
+          'lalu setuju untuk menandatangani.</span>') +
+      '<i></i><span>' + esc(state.manager) + ' — Pelatih</span></div>' +
+      '<div class="materai' + (signed ? ' stamped' : '') + '" aria-label="Materai">' +
+      '<b>MATERAI</b><span>MANAJER<br>GARUDA</span></div>' +
+      '<div class="contract-sign-box"><span class="contract-signature">' +
+      esc('Dewan ' + c.name) + '</span><i></i><span>Dewan klub</span></div>' +
+      '</div></div>';
+  }
   function cutsceneHtml() {
     if (!state || !state.cutsceneQueue || !state.cutsceneQueue.length) return '';
     var scene = state.cutsceneQueue[0];
@@ -614,16 +690,23 @@
         }).join('')
       : '';
     var title = scene.type === 'welcome' ? 'Selamat Datang, ' + state.manager
+      : scene.type === 'license' ? 'Naik Lisensi: ' + (scene.licenseLabel || '')
       : scene.renewal ? 'Kontrak Diperpanjang' : 'Tanda Tangan Kontrak';
     var body = scene.type === 'welcome'
       ? crowd.label + ' menyambut di ' + c.name + '. Dewan dan suporter ' +
         'menilai rating ' + Math.round(state.managerProfile.rating) + ', ' +
         MG.licenseTier(idn.licenseTier).label + ', pamor ' +
         MG.managerFame(state) + '.'
-      : state.manager + ' resmi menandatangani kontrak ' + c.name +
-        ' sampai musim ' + (scene.untilSeason || idn.contract.untilSeason) +
-        ' dengan gaji ' + MG.fmtRp(scene.salary || idn.contract.salary) +
-        '/bulan.';
+      : scene.type === 'license'
+        ? 'Federasi menaikkan lisensi ' + state.manager + ' ke ' +
+          (scene.licenseLabel || MG.licenseTier(idn.licenseTier).label) +
+          ' berkat ' + (scene.reason || 'prestasi karier') +
+          '. Klub lebih besar kini terbuka.'
+      : signingKey === scene.key
+        ? 'Kontrak resmi ditandatangani di atas materai. Karier di ' +
+          c.name + ' dimulai, bos!'
+        : 'Baca klausul kontrak ' + c.name + ' di bawah. Bila setuju, ' +
+          'tanda tangani untuk memulai karier.';
     return '<div class="cutscene-bg" role="dialog" aria-modal="true" aria-label="' +
       esc(title) + '"><section class="cutscene cutscene-' + scene.type +
       '" style="--club:' + esc(c.color || '#14532d') + ';--club2:' +
@@ -632,25 +715,81 @@
       avatarHtml(idn, 128) + '<div class="cutscene-crowd" aria-hidden="true">' +
       people + '</div></div>' +
       '<p class="news-kicker">' + (scene.type === 'welcome'
-        ? 'Penyambutan Dewan & Suporter' : 'Momen Resmi') + '</p>' +
+        ? 'Penyambutan Dewan & Suporter'
+        : scene.type === 'license' ? 'Lisensi Pelatih' : 'Momen Resmi') + '</p>' +
       '<h2>' + esc(title) + '</h2><p>' + esc(body) + '</p>' +
       '<div class="coach-card-badges"><span>' + identityFlagHtml(idn, 24) +
       ' ' + esc(idn.nationalityName) + '</span><span>' +
       esc(MG.licenseTier(idn.licenseTier).label) + '</span><span>Rating ' +
       Math.round(state.managerProfile.rating) + '</span></div>' +
-      (scene.type === 'signing'
-        ? '<div class="signature-line"><span>' + esc(state.manager) +
-          '</span><i></i><span>Dewan ' + esc(c.name) + '</span></div>' : '') +
-      '<div class="flex mt"><button class="btn secondary" data-act="cutscene-skip">' +
-      'Lewati</button><button class="btn primary" data-act="cutscene-next">' +
-      'Lanjut</button></div></section></div>';
+      (scene.type === 'signing' ? contractDocHtml(scene, c, idn) : '') +
+      (scene.type === 'signing' && signingKey !== scene.key
+        ? '<div class="draft-actions mt">' +
+          '<button class="btn secondary" data-act="cutscene-skip">Lewati</button>' +
+          '<button class="btn primary" data-act="cutscene-sign">' +
+          ic('scroll', 18) + ' Setuju &amp; Tanda Tangan</button></div>'
+        : '<div class="draft-actions mt">' +
+          '<button class="btn secondary" data-act="cutscene-skip">Lewati</button>' +
+          '<button class="btn primary" data-act="cutscene-next">Lanjut</button></div>') +
+      '</section></div>';
   }
 
   // ---------- Layar awal: onboarding Mode -> Negara -> Liga -> Klub ----------
   function draftStepsHtml() {
     var steps = ['Mode', 'Identitas', 'Negara', 'Liga', 'Klub', 'Ringkasan'];
-    return '<p class="small muted draft-step-label">Langkah ' + draft.step +
+    return '<div class="draft-progress" aria-label="Langkah ' + draft.step +
+      ' dari 6 — ' + steps[draft.step - 1] + '">' +
+      steps.map(function (s, i) {
+        return '<span class="draft-seg' + (i < draft.step ? ' done' : '') +
+          (i === draft.step - 1 ? ' current' : '') + '"><i></i><em>' + s +
+          '</em></span>';
+      }).join('') + '</div>' +
+      '<p class="small muted draft-step-label">Langkah ' + draft.step +
       ' dari 6 — ' + steps[draft.step - 1] + '</p>';
+  }
+  // V3.0.1 splashscreen: judul, versi, tagline, visual garuda/bola
+  // prosedural, tombol Mulai/Lanjutkan. Terpisah dari onboarding.
+  function splashArtHtml() {
+    return '<svg class="splash-art" viewBox="0 0 320 190" role="img" ' +
+      'aria-label="Garuda dan bola" xmlns="http://www.w3.org/2000/svg">' +
+      '<circle cx="160" cy="92" r="74" fill="rgba(255,255,255,.14)"/>' +
+      '<path d="M160 34c-14 20-38 30-72 30 12 8 18 18 20 32-12-4-24-4-36 2 20 22 48 34 88 34s68-12 88-34c-12-6-24-6-36-2 2-14 8-24 20-32-34 0-58-10-72-30z" fill="#facc15"/>' +
+      '<path d="M160 58c10 14 10 34 0 52-10-18-10-38 0-52z" fill="#b45309"/>' +
+      '<circle cx="160" cy="140" r="34" fill="#fff"/>' +
+      '<path d="M160 122l16 12-6 19h-20l-6-19z" fill="#14532d"/>' +
+      '<path d="M160 106v16M190 124l-14 10M176 166l-6-13M144 166l6-13M130 124l14 10" stroke="#14532d" stroke-width="4" fill="none"/>' +
+      '</svg>';
+  }
+  function renderSplash(slots) {
+    var saved = slots.filter(function (x) { return !x.empty && !x.corrupted && !x.sacked; });
+    var html = '<div class="splash"><header class="splash-head">' +
+      '<span class="splash-brand">' + ic('shield', 20) + ' Manajer Garuda</span>' +
+      languageToggleHtml() + '</header>' +
+      '<main class="splash-main">' + splashArtHtml() +
+      '<p class="splash-kicker">Simulasi Manajer Sepak Bola</p>' +
+      '<h1 class="splash-title">Manajer<br>Garuda</h1>' +
+      '<p class="splash-version">Versi 3.0.1</p>' +
+      '<p class="splash-tagline">Simulasi manajer klub Indonesia, ASEAN, Asia, Eropa &amp; Amerika Selatan.</p>' +
+      '<div class="splash-actions">' +
+      (saved.length
+        ? saved.map(function (x, i) {
+            return '<button class="btn ' + (i === 0 ? 'primary' : 'secondary') +
+              ' splash-btn" data-act="continue" data-id="' + x.slot + '">' +
+              ic('play', 18) + ' Lanjutkan — ' +
+              esc(club(x.clubId) ? (club(x.clubId).short || club(x.clubId).name) : x.clubId) +
+              '</button>';
+          }).join('') +
+          '<button class="btn secondary splash-btn" data-act="splash-start">' +
+          ic('plus', 18) + ' Karier Baru</button>'
+        : '<button class="btn primary splash-btn" data-act="splash-start">' +
+          ic('play', 18) + ' Mulai</button>') +
+      '</div>' +
+      '<p class="splash-foot">Gratis, tanpa akun, tersimpan otomatis di perangkat ini. Bisa dipasang sebagai PWA dan dimainkan offline.</p>' +
+      '</main></div>';
+    var restore = captureScroll('splash');
+    app.className = '';
+    app.innerHTML = trHtml(html);
+    restore();
   }
   function emptyState(icon, title, body, actionHtml) {
     return '<div class="empty-state">' + ic(icon || 'info', 28) + '<b>' + esc(title) + '</b>' +
@@ -658,9 +797,12 @@
   }
   function renderStart() {
     var slots = listSlots();
+    if (!splashDone) { renderSplash(slots); return; }
     var saved = slots.some(function (x) { return !x.empty && !x.sacked; });
-    var html = '<div class="wrap"><div class="hero"><div class="logo">' + ic('shield',44) + ic('ball',44) + '</div>' +
-      '<h1>Manajer Garuda</h1><p class="muted">Simulasi manajer klub Indonesia, ASEAN, Asia, Eropa &amp; Amerika Selatan.<br>Pilih mode, negara, liga, lalu klub Anda.</p></div>' + languageToggleHtml();
+    var html = '<div class="wrap onboarding-wrap"><header class="onboarding-head">' +
+      '<button type="button" class="btn secondary onboarding-brand" data-act="splash-back" aria-label="Kembali ke layar judul">' +
+      ic('shield', 18) + ' Manajer Garuda <span class="onboarding-ver">V3.0.1</span></button>' +
+      languageToggleHtml() + '</header>';
     if (saved && draft.step === 1) {
       html += '<div class="card"><h2>Karier tersimpan (3 slot)</h2>' + slots.map(function (x) {
         if (x.empty) return '<p class="small muted">Slot ' + x.slot + ' — kosong</p>';
@@ -687,8 +829,9 @@
         '<label>Kode dunia</label><input id="in-seed" placeholder="mis. garuda-2026" value="' + esc(draft.seed) + '">' +
         '<label>Simpan ke slot</label><select id="in-slot">' +
         [1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (draft.slot === n ? ' selected' : '') + '>Slot ' + n + '</option>'; }).join('') +
-        '</select></details><button class="btn primary mt" data-act="draft-next">Lanjut</button>';
+        '</select></details><div class="draft-actions mt"><button class="btn primary" data-act="draft-next">Lanjut</button></div>';
     } else if (draft.step === 2) {
+      if (draft.gameMode === 'story') draft.identity.licenseTier = 'grassroots';
       var draftIdentity = MG.defaultManagerIdentity(
         { userClubId:draft.clubId, season:2026 }, draft.identity);
       draft.identity = draftIdentity;
@@ -701,8 +844,8 @@
             'Negara ini belum punya liga playable di katalog; pilih negara ' +
             'katalog untuk Story, atau mode lain bebas 211 negara FIFA.</p>'
           : '') +
-        '<div class="flex mt"><button class="btn secondary" data-act="draft-back">Kembali</button>' +
-        '<button class="btn primary" data-act="draft-next">Lanjut: Negara</button></div>';
+        '<div class="draft-actions mt"><button class="btn secondary" data-act="draft-back" aria-label="Kembali ke mode">Kembali</button>' +
+        '<button class="btn primary" data-act="draft-next">Pilih Klub</button></div>';
     } else if (draft.step === 3) {
       if (draft.gameMode === 'story') {
         var lockedCountry = MG.catalogCountryForNationality(
@@ -724,7 +867,7 @@
               (locked ? '<br>Terkunci Story' : '') + '</div></button>';
           }).join('') + '</div>';
       });
-      html += '<div class="flex mt"><button class="btn secondary" data-act="draft-back">Kembali: Identitas</button></div>';
+      html += '<div class="draft-actions mt"><button class="btn secondary" data-act="draft-back" aria-label="Kembali ke identitas">Kembali</button></div>';
     } else if (draft.step === 4) {
       var country = MG.countryById(draft.countryId);
       html += '<h3 class="flex">' + MG.flagImg(draft.countryId, 40) + ' Liga di ' + esc(country ? country.name : draft.countryId) + '</h3><div class="grid">' +
@@ -737,7 +880,7 @@
             (l.pyramid ? ' • promosi/degradasi antardivisi' : ' • juara + kualifikasi kontinental') +
             '<br>Status data: ' + esc(l.dataStatus || 'semi-real') + (l.season ? ' • snapshot ' + esc(l.season) : '') + '</div></div></div></button>';
         }).join('') + '</div>' +
-        '<div class="flex mt"><button class="btn secondary" data-act="draft-back">Kembali: Negara</button></div>';
+        '<div class="draft-actions mt"><button class="btn secondary" data-act="draft-back" aria-label="Kembali ke negara">Kembali</button></div>';
     } else if (draft.step === 5) {
       var league = MG.leagueById(draft.leagueId);
       var clubs = MG.clubsInLeague(draft.leagueId)
@@ -745,7 +888,7 @@
         .sort(function (a, b) { return b.strength - a.strength; });
       html += '<h3 class="flex">' + (league ? MG.flagImg(league.country, 40) : '') + ' Pilih Klub — ' + esc(league ? league.name : '') + '</h3>' +
         '<div class="flex"><input id="in-clubq" class="grow" placeholder="Cari klub / kota..." value="' + esc(draft.clubQ) + '">' +
-        '<button class="btn secondary" style="width:auto" data-act="club-search">Cari</button></div>' +
+        '<button class="btn secondary club-search-btn" data-act="club-search" aria-label="Cari klub">' + ic('search', 18) + '</button></div>' +
         '<p class="small muted mt">Mode: <b>' + esc(MG.GAME_MODES[draft.gameMode].label) + '</b> • Manajer: <b>' + esc(draft.manager || '-') + '</b>. ' +
         'Logo klub asli dari Wikipedia; pemain asli Wikipedia bila tersedia (rating dimodelkan). Status data ditampilkan apa adanya.</p>' +
         '<div class="clubgrid mt">' + clubs.map(function (c) {
@@ -763,8 +906,8 @@
         }).join('') + '</div>' +
         (clubs.length ? '<p class="small muted mt">Klub terpilih: <b>' + esc(club(draft.clubId) ? club(draft.clubId).name : '-') + '</b>. Lanjut ke ringkasan sebelum mulai.</p>'
           : emptyState('search', 'Tidak ada klub cocok', 'Coba kata kunci klub/kota lain, atau kosongkan pencarian.')) +
-        '<div class="flex mt"><button class="btn secondary" data-act="draft-back">Kembali: Liga</button>' +
-        '<button class="btn" data-act="draft-next">Lanjut: Ringkasan</button></div>';
+        '<div class="draft-actions mt"><button class="btn secondary" data-act="draft-back" aria-label="Kembali ke liga">Kembali</button>' +
+        '<button class="btn primary" data-act="draft-next">Ringkasan</button></div>';
     } else {
       var sc = club(draft.clubId), sl = MG.leagueById(draft.leagueId), sco = MG.countryById(draft.countryId);
       html += '<h3>Ringkasan Karier</h3>' +
@@ -789,11 +932,8 @@
           ['Slot Save', 'Slot ' + draft.slot, draft.seed ? 'Seed ' + draft.seed : 'Seed acak']
         ]) + '</div>' +
         '<p class="small muted mt">Mitra komersial tidak dipilih sekarang — negosiasinya hanya di dalam game setelah karier dimulai.</p>' +
-        '<div class="card mt" style="margin-bottom:0"><div class="flex">' + MG.flagImg('ID', 44) +
-        '<div class="grow"><div style="font-weight:800">Kursi pelatih Timnas Indonesia</div>' +
-        '<div class="small muted">Undangan timnas datang selama karier mengikuti rating manajer & peringkat FIFA. Pantau di menu Timnas.</div></div></div></div>' +
-        '<div class="flex mt"><button class="btn secondary" data-act="draft-back">Kembali: Klub</button>' +
-        '<button class="btn" data-act="start-career">Mulai Karier di ' + esc(sc ? sc.name : 'Klub Terpilih') + '</button></div>';
+        '<div class="draft-actions mt"><button class="btn secondary" data-act="draft-back" aria-label="Kembali ke klub">Kembali</button>' +
+        '<button class="btn primary" data-act="start-career" aria-label="Mulai karier di ' + esc(sc ? sc.name : 'klub terpilih') + '">' + ic('play', 18) + ' Mulai Karier</button></div>';
     }
     html += '</div>';
     html += '<div class="card"><h2>Impor Save</h2><p class="small muted mb">Punya file ekspor JSON? Impor ke slot aktif (' + activeSlot + '), migrasi versi lama otomatis.</p>' +
@@ -839,6 +979,7 @@
       esc(state.manager) + '">' +
       avatarHtml(MG.ensureManagerIdentity(state), 34) + '</button>' +
       '<div class="grow clubname">' + esc(c.name) + '</div>' +
+      languageToggleHtml() +
       '<button class="btn secondary topbar-search" data-act="global-search-open" ' +
       'aria-label="Cari pemain, klub, negara, kompetisi" title="Cari">' +
       ic('search', 18) + '</button>' +
@@ -1117,7 +1258,7 @@
       ' Identitas Pelatih</h2>' +
       identityEditorHtml(MG.ensureManagerIdentity(state), 'state') +
       '<p class="small muted mt">Lisensi naik lewat kursus/prestasi di Karier.</p></div>' +
-      languageToggleHtml() + feedbackSettingsHtml();
+      feedbackSettingsHtml();
     html += '<div class="card"><h2>' + ic('save',20) + ' Save</h2>' +
       '<p class="small muted mb">Autosave slot ' + activeSlot + ' setiap aksi. Seed dunia: ' +
       esc(state.seed) + '.</p>' +
@@ -1630,22 +1771,32 @@
     var next = MG.nextNationalFixture(state);
     var valid = MG.nationalSquadValid(state);
     var meTeam = MG.nationalTeam(MG.nationalTeamId(state));
-    var html = '<div class="card"><div class="flex">' +
-      nationalFlagHtml(meTeam.id, 64) +
-      '<div class="grow"><h2 style="margin:0">Timnas ' + esc(meTeam.name) + '</h2>' +
-      '<div class="small muted">' + (nat.coach
-        ? 'Pelatih: <b>' + esc(state.manager) + '</b> (sejak musim ' + nat.sinceSeason + ', rangkap jabatan dengan klub)'
-        : 'Anda belum melatih timnas') +
-      ' • ' + esc(meTeam.confed) + ' • Siklus musim ini: ' +
-      esc(MG.nationalCycleLabel(state.season, state)) + '</div></div></div>' +
-      '<div class="mt">' + kpi([
-        ['Ranking FIFA', nat.ranking, Math.round(nat.points) + ' poin'],
-        ['Federasi', Math.round(nat.federationConfidence) + '%', nat.pressure ? 'Tekanan: ' + nat.pressure : 'Aman'],
-        ['Target', nat.target, ''],
-        ['Skuad', valid.size + ' pemain', valid.ok ? 'Valid 23-26' : valid.problems[0] || '']
-      ]) + '</div>' +
-      '<div class="meter"><i class="' + (nat.federationConfidence < 30 ? 'low' : nat.federationConfidence < 55 ? 'mid' : '') +
-      '" style="width:' + Math.round(nat.federationConfidence) + '%"></i></div></div>';
+    // V3.0.1: belum ada undangan diterima = halaman netral. Tidak ada
+    // timnas default (termasuk Indonesia) yang ditampilkan sebagai
+    // tim Anda; identitas tim hanya muncul setelah undangan diterima.
+    // Save lama yang sudah melatih timnas tidak diubah.
+    var html = nat.coach
+      ? '<div class="card"><div class="flex">' +
+        nationalFlagHtml(meTeam.id, 64) +
+        '<div class="grow"><h2 style="margin:0">Timnas ' + esc(meTeam.name) + '</h2>' +
+        '<div class="small muted">Pelatih: <b>' + esc(state.manager) +
+        '</b> (sejak musim ' + nat.sinceSeason +
+        ', rangkap jabatan dengan klub) • ' + esc(meTeam.confed) +
+        ' • Siklus musim ini: ' +
+        esc(MG.nationalCycleLabel(state.season, state)) + '</div></div></div>' +
+        '<div class="mt">' + kpi([
+          ['Ranking FIFA', nat.ranking, Math.round(nat.points) + ' poin'],
+          ['Federasi', Math.round(nat.federationConfidence) + '%', nat.pressure ? 'Tekanan: ' + nat.pressure : 'Aman'],
+          ['Target', nat.target, ''],
+          ['Skuad', valid.size + ' pemain', valid.ok ? 'Valid 23-26' : valid.problems[0] || '']
+        ]) + '</div>' +
+        '<div class="meter"><i class="' + (nat.federationConfidence < 30 ? 'low' : nat.federationConfidence < 55 ? 'mid' : '') +
+        '" style="width:' + Math.round(nat.federationConfidence) + '%"></i></div></div>'
+      : '<div class="card"><div class="flex">' + ic('flag', 40) +
+        '<div class="grow"><h2 style="margin:0">Timnas</h2>' +
+        '<div class="small muted">Anda belum melatih timnas. Kursi pelatih ' +
+        'timnas hanya datang lewat undangan federasi selama karier, ' +
+        'mengikuti rating manajer &amp; peringkat FIFA.</div></div></div></div>';
 
     if (nat.offers && nat.offers.length && !nat.coach) {
       html += '<div class="card attention"><h2>' + ic('flag', 20) +
@@ -1682,6 +1833,7 @@
         ' Jadwal dan hasil timnas tetap berjalan di bawah pelatih federasi.</p></div>';
     }
 
+    if (!nat.coach) return html;
     var tabs = [['ringkasan', 'Ringkasan'], ['skuad', 'Skuad Panggilan'],
       ['jadwal', 'Jadwal & Hasil'], ['turnamen', 'Turnamen'], ['caps', 'Caps & Gol']];
     html += '<div class="card"><div class="flex">' + tabs.map(function (t) {
@@ -5203,10 +5355,15 @@
         return y + Math.min(lines + 1, maxLines) * lineHeight;
       }
       function finish() {
-        ctx.fillStyle = '#fff'; ctx.font = '900 64px system-ui,sans-serif';
-        wrap(d.name, 430, 210, 680, 70, 2);
-        ctx.font = '700 36px system-ui,sans-serif';
-        ctx.fillText(d.nationalityName + ' (' + d.nationalityCode + ')', 430, 360);
+        ctx.fillStyle = '#fde68a'; ctx.font = '800 26px system-ui,sans-serif';
+        ctx.fillText('NO. ID PELATIH', 430, 178);
+        ctx.fillStyle = '#fff'; ctx.font = '800 44px ui-monospace,monospace';
+        ctx.fillText(d.idNumber, 430, 228);
+        ctx.font = '900 58px system-ui,sans-serif';
+        wrap(d.name, 430, 300, 680, 64, 1);
+        ctx.font = '700 34px system-ui,sans-serif';
+        ctx.fillText(d.age + ' tahun • ' + d.nationalityName +
+          ' (' + d.nationalityCode + ')', 430, 360);
         ctx.fillText(d.clubName, 430, 415);
         ctx.font = '800 34px system-ui,sans-serif';
         ctx.fillText(d.license.label + '  •  Rating ' + d.rating +
@@ -5217,10 +5374,14 @@
         ctx.fillText('Trofi ' + d.trophies + '  •  Menang ' + d.winPct +
           '%  •  ' + d.matches + ' laga', 64, 620);
         ctx.font = '600 27px system-ui,sans-serif';
-        var y = wrap('Achievement: ' + (d.achievements.join(' • ') ||
-          'Belum ada trofi tercatat'), 64, 665, 1070, 34, 2);
-        wrap('Riwayat: ' + (d.history.join(' • ') || 'Musim pertama'),
-          64, y + 8, 1070, 34, 1);
+        wrap('Achievement: ' + (d.achievements.join(' • ') ||
+          'Belum ada trofi tercatat'), 64, 650, 700, 34, 2);
+        ctx.font = 'italic 700 40px Georgia,serif';
+        ctx.fillText(d.name, 820, 668);
+        ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(820, 684); ctx.lineTo(1136, 684); ctx.stroke();
+        ctx.font = '600 22px system-ui,sans-serif';
+        ctx.fillText('Tanda tangan pelatih', 820, 714);
         canvas.toBlob(function (blob) {
           if (blob) resolve(blob); else reject(new Error('PNG gagal dibuat'));
         }, 'image/png');
@@ -5298,7 +5459,9 @@
       var sl = document.getElementById('in-slot');
       if (sl) draft.slot = Number(sl.value || draft.slot);
     }
-    if (act === 'set-language') {
+    if (act === 'splash-start') { splashDone = true; draft.step = 1; render(); }
+    else if (act === 'splash-back') { splashDone = false; render(); }
+    else if (act === 'set-language') {
       draft.language = id === 'en' ? 'en' : 'id';
       if (MG.setLanguage) MG.setLanguage(draft.language, state);
       if (state) save();
@@ -5320,7 +5483,8 @@
         targetIdentity.avatar[parts[1]] = parts.slice(2).join(':');
         targetIdentity.avatar.preset = 'custom';
       } else if (parts[0] === 'draft') {
-        targetIdentity.licenseTier = MG.licenseTier(parts[1]).id;
+        targetIdentity.licenseTier = draft.gameMode === 'story'
+          ? 'grassroots' : MG.licenseTier(parts[1]).id;
       }
       if (parts[0] === 'state' && state) save();
       if (modal && modal.title === 'Ubah Avatar' && state) {
@@ -5336,7 +5500,13 @@
         '<button class="btn primary mt" data-act="close-modal">Selesai</button>' };
       render();
     }
+    else if (act === 'cutscene-sign') {
+      if (state && state.cutsceneQueue && state.cutsceneQueue[0])
+        signingKey = state.cutsceneQueue[0].key;
+      render();
+    }
     else if (act === 'cutscene-next' || act === 'cutscene-skip') {
+      signingKey = null;
       if (state && state.cutsceneQueue) state.cutsceneQueue.shift();
       if (state && !state.cutsceneQueue.length &&
           MG.tutorialShouldShow(state)) tutorialModal(0);
@@ -5370,7 +5540,9 @@
     }
     else if (act === 'coach-card-download') { downloadCoachCard(); }
     else if (act === 'coach-card-share') { shareCoachCard(); }
-    else if (act === 'pick-mode') { readDraftInputs(); draft.gameMode = id; render(); }
+    else if (act === 'pick-mode') { readDraftInputs(); draft.gameMode = id;
+      if (id === 'story') draft.identity.licenseTier = 'grassroots';
+      render(); }
     else if (act === 'draft-next') {
       readDraftInputs();
       if (draft.step === 1 && !String(draft.manager || '').trim()) { toast('Isi nama manajer dulu, bos.', true); return; }
@@ -5446,7 +5618,7 @@
     }
     else if (act === 'new-game') {
       if (confirmT('Kembali ke menu utama? Karier tetap tersimpan di slot ' + activeSlot + '.')) {
-        stopLiveTimer(); live = null; save(); state = null; modal = null; render();
+        stopLiveTimer(); live = null; save(); state = null; modal = null; splashDone = false; render();
       }
     }
     else if (act === 'scout-assign') {
@@ -6244,6 +6416,17 @@
     }, 250);
   });
   document.addEventListener('change', function (ev) {
+    if (ev.target.classList &&
+        ev.target.classList.contains('identity-age-select')) {
+      var ageCtx = ev.target.getAttribute('data-identity-context');
+      var ageTarget = ageCtx === 'state' && state
+        ? MG.ensureManagerIdentity(state) : draft.identity;
+      ageTarget.age = Math.max(21, Math.min(75, Number(ev.target.value) || 35));
+      ageTarget.ageSeason = state ? state.season : 2026;
+      if (ageCtx === 'state' && state) save();
+      render();
+      return;
+    }
     if (ev.target.classList &&
         ev.target.classList.contains('identity-select')) {
       var ctx = ev.target.getAttribute('data-identity-context');

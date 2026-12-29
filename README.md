@@ -1529,6 +1529,50 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.0.1 (Redesign onboarding + splashscreen)
+
+- **Splashscreen awal terpisah** sebelum onboarding: judul besar
+  Manajer Garuda, badge **Versi 3.0.1**, tagline, visual garuda/bola
+  prosedural, tombol **Mulai** (atau **Lanjutkan** per slot tersimpan
+  + Karier Baru), animasi halus yang menghormati
+  `prefers-reduced-motion`.
+- **Onboarding 6 langkah lebih bersih**: header brand + versi,
+  progress segmen per langkah (Mode/Identitas/Negara/Liga/Klub/
+  Ringkasan), satu tujuan per layar, preview avatar lebih besar.
+- **Bahasa jadi button ID/EN compact** di header splash, header
+  onboarding, dan topbar game (segmented, status aktif jelas);
+  kartu toggle besar di onboarding/Pengaturan dihapus. Pilihan tetap
+  tersimpan per save + global perangkat.
+- **Timnas tidak lagi default di awal**: kartu "Kursi pelatih Timnas
+  Indonesia" di ringkasan onboarding dihapus dan halaman Timnas
+  netral ("Anda belum melatih timnas") sampai undangan federasi
+  diterima — tidak ada timnas yang ditampilkan sebagai tim Anda
+  sebelum itu. Save lama yang sudah melatih timnas tidak diubah.
+- **Lisensi Story berangkat dari Lisensi D (Grassroots)** (terkunci di onboarding
+  dan pembuatan karier; mode lain tetap bebas pilih tier awal).
+  Lisensi **naik sendiri** seiring karier — trofi/promosi, rating,
+  kemenangan, atau musim selesai, salah satu cukup — dicek akhir
+  musim dan saat pindah klub, dengan berita + cutscene kecil.
+  Kursus berbayar tetap opsional untuk mempercepat.
+- **Avatar gaya flat people-icon** (bust man/woman): lingkaran
+  pastel, bahu lebar, leher/telinga, rambut flat, variasi
+  wajah/rambut/kulit/pakaian/warna/aksesori tetap. Semua SVG
+  prosedural digambar sendiri; tidak memakai/menyalin gambar stok
+  berwatermark.
+- **Button onboarding seragam** semua halaman langkah: rectangle
+  sama lebar/tinggi (grid 2 kolom), label pendek/ikon saja
+  (Mulai Karier, Kembali, Pilih Klub, cari klub ikon).
+- **ID card pelatih redesign ala KTP/SIM**: nomor ID pelatih
+  deterministik paling atas, foto/avatar, nama, umur (dipilih di
+  onboarding), kewarganegaraan, lisensi, klub, rating/pamor,
+  achievement, tanda tangan di bawah; PNG unduhan mengikuti format.
+- **Cutscene kontrak dua fase**: baca klausul pakta kontrak dulu
+  (durasi, gaji, lisensi, target dewan, evaluasi), tekan
+  **Setuju & Tanda Tangan**, inisial nama tertulis beranimasi di
+  dokumen bermaterai, baru karier dimulai.
+- Entry v47, SW v3-44, cache-bust 20261229-47, test baru
+  `tests/v301.js`.
+
 ## Manajer Garuda V3.0 (Identitas Pelatih)
 
 - Onboarding kini 6 langkah: Mode → Identitas → Negara → Liga →
@@ -1756,7 +1800,8 @@ pekerjaan bertahap:
 | V2.9.11.1 | Validate CI 4 shard paralel, Target Dewan menu Lainnya, statistik bergaris, tutup eksploitasi sponsor, Fasilitas redesign, pencarian halus, FIFA 211 + SUM resmi, prioritas kualifikasi, aturan liga + zona kontinental | selesai |
 | V2.9.12 | Bahasa Inggris opsional (toggle onboarding/Pengaturan, tersimpan per save + global, format locale) | selesai |
 | V2.9.12.1 | Skuat tanpa card, nomor punggung editable unik, tutup gap terjemahan production | selesai |
-| V3.0 | Identitas pelatih: avatar bisa dipilih & di-customise, kewarganegaraan, tier lisensi pelatih, Story Mode mulai di negara pilihan, drama story diperbanyak, cutscene penyambutan dewan/suporter sesuai rating/lisensi/pamor, cutscene tanda tangan kontrak, kartu pelatih share sosmed seperti KTP + lisensi + riwayat achievement | berikutnya |
+| V3.0.1 | Redesign onboarding: splashscreen judul+versi, toggle ID/EN header, timnas tidak default di awal, Story Lisensi D/Grassroots + lisensi auto-naik, avatar flat people-icon prosedural | selesai |
+| V3.0 | Identitas pelatih: avatar bisa dipilih & di-customise, kewarganegaraan, tier lisensi pelatih, Story Mode mulai di negara pilihan, drama story diperbanyak, cutscene penyambutan dewan/suporter sesuai rating/lisensi/pamor, cutscene tanda tangan kontrak, kartu pelatih share sosmed seperti KTP + lisensi + riwayat achievement | selesai |
 | V3.1+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari

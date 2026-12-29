@@ -1702,3 +1702,112 @@ button.skuat-no:hover,button.skuat-no:focus-visible{border-color:var(--accent);o
 .cutscene{opacity:1;animation:cutscene-slide .45s ease both}
 @keyframes cutscene-slide{from{transform:translateY(16px) scale(.98)}to{transform:none}}
 .cutscene-stage .coach-avatar{opacity:1;animation:cutscene-slide .7s ease both}
+
+/* V3.0.1 splashscreen + onboarding redesign + toggle ID/EN header */
+.lang-toggle{display:inline-flex;align-items:center;gap:4px;flex:none;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--surface2,var(--bg2));color:var(--muted)}
+.lang-btn{min-width:40px;min-height:36px;padding:6px 10px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:800;letter-spacing:.04em;cursor:pointer;touch-action:manipulation}
+.lang-btn.active{background:var(--accent,#16a34a);color:#fff}
+.topbar .lang-toggle{margin-left:auto}
+.topbar .lang-toggle + .topbar-search{margin-left:0}
+.splash{min-height:100dvh;display:flex;flex-direction:column;background:radial-gradient(120% 90% at 50% 0%,#166534 0%,#052e16 58%,#02120a 100%);color:#fff}
+.splash-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));max-width:1180px;width:100%;margin:0 auto;box-sizing:border-box}
+.splash-brand{display:inline-flex;align-items:center;gap:8px;font-weight:800}
+.splash .lang-toggle{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#d1fae5}
+.splash .lang-btn{color:#d1fae5}
+.splash .lang-btn.active{background:#facc15;color:#052e16}
+.splash-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:16px 20px calc(24px + env(safe-area-inset-bottom));max-width:640px;width:100%;margin:0 auto;box-sizing:border-box;animation:splash-in .5s ease both}
+.splash-art{width:min(300px,78vw);height:auto;animation:splash-float 3.2s ease-in-out infinite alternate}
+.splash-kicker{margin:0;font-size:12px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#fde68a}
+.splash-title{margin:0;font-size:clamp(44px,13vw,76px);line-height:.98;font-weight:900;letter-spacing:-.01em;color:#fff}
+.splash-version{margin:0;padding:4px 14px;border:1px solid rgba(250,204,21,.65);border-radius:999px;color:#fde68a;font-weight:800;font-size:14px}
+.splash-tagline{margin:0;max-width:44ch;color:#d1fae5;font-size:15px;line-height:1.5}
+.splash-actions{display:grid;gap:8px;width:min(420px,100%);margin-top:8px}
+.splash-btn{width:100%;min-height:52px;justify-content:center}
+.splash-foot{margin:4px 0 0;font-size:12px;color:rgba(209,250,229,.75);max-width:48ch}
+@keyframes splash-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes splash-float{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+.onboarding-wrap{max-width:860px}
+.onboarding-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+.onboarding-brand{width:auto;flex:none;font-weight:800}
+.onboarding-ver{color:var(--muted);font-weight:700;font-size:12px}
+.draft-progress{display:flex;gap:4px;margin:4px 0 8px}
+.draft-seg{flex:1;display:grid;gap:4px;min-width:0}
+.draft-seg i{display:block;height:6px;border-radius:999px;background:var(--line)}
+.draft-seg.done i{background:var(--accent,#16a34a)}
+.draft-seg em{font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.draft-seg.current em{color:var(--text);font-weight:800}
+.identity-preview .coach-avatar{width:128px!important;height:128px!important;flex:none}
+.identity-preview{align-items:center}
+@media(max-width:640px){.draft-seg em{display:none}.draft-seg.current em{display:block}.topbar .lang-btn{min-width:34px;padding:6px 7px}.identity-preview .coach-avatar{width:104px!important;height:104px!important}}
+@media(prefers-reduced-motion:reduce){.splash-main,.splash-art{animation:none!important}}
+@media(max-width:640px){
+  .topbar-in{gap:6px;padding:8px}
+  .topbar .club-badge{display:none}
+  .topbar .topbar-search{display:none}
+  .topbar .lang-toggle{margin-left:0;padding:3px}
+  .topbar .lang-toggle svg{display:none}
+  .topbar .lang-btn{min-width:32px;min-height:40px;padding:6px}
+  .topbar .clubname{font-size:15px;min-width:0}
+}
+
+/* V3.0.1 rectangle lisensi full-width seragam selebar dropdown */
+.identity-licenses{display:grid;grid-template-columns:1fr;gap:8px;width:100%}
+.identity-license{width:100%;box-sizing:border-box}
+.identity-license{justify-content:flex-start;text-align:left}
+
+/* V3.0.1 button onboarding seragam + onboarding fresh */
+.draft-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.draft-actions .btn{width:100%;min-height:48px;justify-content:center;box-sizing:border-box}
+.draft-actions .btn:only-child{grid-column:1/-1}
+.club-search-btn{width:48px;min-width:48px;min-height:48px;flex:none;justify-content:center}
+.identity-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.identity-option{width:100%;justify-content:center;box-sizing:border-box}
+.onboarding-wrap .card{border-radius:20px;animation:splash-in .35s ease both}
+.onboarding-wrap .clubpick{border-radius:16px;transition:transform .15s ease,border-color .15s ease}
+.onboarding-wrap .clubpick:active{transform:scale(.98)}
+.identity-age-select{width:100%}
+/* V3.0.1 ID card pelatih ala KTP/SIM */
+.idcard{padding:0;border-radius:20px;background:linear-gradient(150deg,var(--club) 0%,#052e16 72%);border:1px solid rgba(250,204,21,.55)}
+.idcard::after{background:radial-gradient(90% 70% at 85% 0%,rgba(250,204,21,.28),transparent 60%)}
+.idcard-head{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;background:rgba(0,0,0,.32);font-size:12px;font-weight:900;letter-spacing:.14em;color:#fde68a}
+.idcard-number{display:grid;gap:2px;padding:12px 16px 4px}
+.idcard-number span{font-size:11px;letter-spacing:.18em;color:rgba(255,255,255,.75);font-weight:800}
+.idcard-number b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(20px,6vw,28px);letter-spacing:.08em;color:#fff}
+.idcard-body{display:flex;gap:16px;padding:12px 16px;align-items:flex-start}
+.idcard-photo{display:grid;justify-items:center;gap:6px;flex:none}
+.idcard-photo .coach-avatar{border-radius:16px;overflow:hidden;border:2px solid rgba(250,204,21,.7);background:#fff}
+.idcard-photo span{padding:2px 10px;border-radius:999px;background:#facc15;color:#052e16;font-size:12px;font-weight:900}
+.idcard-fields{flex:1;min-width:0;display:grid;gap:8px}
+.idcard-field{display:grid;gap:1px;border-bottom:1px solid rgba(255,255,255,.22);padding-bottom:6px}
+.idcard-field span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.72);font-weight:800}
+.idcard-field b{color:#fff;font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}
+.idcard-achieve{display:grid;gap:2px;margin:0 16px;padding:12px;border-radius:12px;background:rgba(0,0,0,.3)}
+.idcard-achieve span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#fde68a;font-weight:800}
+.idcard-achieve b{color:#fff;overflow-wrap:anywhere}
+.idcard-achieve .idcard-achieve-sub{text-transform:none;letter-spacing:0;color:rgba(255,255,255,.82);font-size:12px}
+.idcard-sign{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:12px 16px 16px}
+.idcard-sign-box{display:grid;gap:2px;min-width:150px}
+.idcard-signature{font-family:"Segoe Script","Brush Script MT",Georgia,serif;font-style:italic;font-size:22px;color:#fff;transform:rotate(-3deg)}
+.idcard-sign-box i{border-bottom:2px solid rgba(255,255,255,.8)}
+.idcard-sign-box span:last-child{font-size:11px;color:rgba(255,255,255,.75)}
+.idcard-seal{width:56px;height:56px;flex:none;display:grid;place-items:center;border:2px dashed rgba(250,204,21,.8);border-radius:50%;color:#fde68a;font-weight:900;transform:rotate(-10deg)}
+@media(max-width:640px){.idcard-body{gap:12px}.idcard-photo .coach-avatar{width:88px!important;height:88px!important}}
+/* V3.0.1 dokumen kontrak + materai + animasi tanda tangan */
+.contract-doc{margin-top:16px;padding:16px;border-radius:16px;background:#fffdf4;color:#1f2937;text-align:left;box-shadow:var(--shadow)}
+.contract-doc-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:2px solid #14532d;padding-bottom:8px}
+.contract-doc-head b{letter-spacing:.08em;color:#14532d}
+.contract-doc-head span{font-size:12px;color:#6b7280}
+.contract-clauses{margin:12px 0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.45}
+.contract-sign-row{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-top:16px}
+.contract-sign-box{display:grid;gap:2px;min-width:140px;flex:1}
+.contract-sign-box i{border-bottom:2px solid #374151}
+.contract-sign-box span:last-child{font-size:12px;color:#6b7280}
+.contract-sign-hint{font-size:13px;color:#6b7280;font-style:italic}
+.contract-signature{font-family:"Segoe Script","Brush Script MT",Georgia,serif;font-style:italic;font-size:20px;color:#111827;transform:rotate(-3deg)}
+.contract-initials{font-family:"Segoe Script","Brush Script MT",Georgia,serif;font-size:34px;font-weight:700;color:#14532d;display:inline-block;overflow:hidden;white-space:nowrap;animation:sign-write 1.1s steps(12) both}
+@keyframes sign-write{from{max-width:0;opacity:.2}to{max-width:160px;opacity:1}}
+.materai{width:76px;height:92px;flex:none;display:grid;place-items:center;align-content:center;gap:2px;text-align:center;background:linear-gradient(160deg,#fde68a,#f59e0b);color:#78350f;border:2px dashed #b45309;border-radius:6px;transform:rotate(-6deg);font-size:11px}
+.materai b{letter-spacing:.14em}
+.materai.stamped{animation:materai-stamp .45s ease both}
+@keyframes materai-stamp{from{transform:rotate(-6deg) scale(1.6);opacity:.3}to{transform:rotate(-6deg) scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.contract-initials,.materai.stamped,.onboarding-wrap .card{animation:none!important}}

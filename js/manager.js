@@ -23,21 +23,26 @@
 
   // ---- V3.0 Identitas Pelatih -------------------------------------------
   MG.LICENSE_TIERS = [
-    { id:'grassroots', label:'Grassroots', short:'GR', startRating:45,
+    { id:'grassroots', label:'Lisensi D (Grassroots)', short:'D', startRating:45,
       maxStrength:72, minDivision:3, salaryMult:0.55, courseCost:2.5e8,
-      courseWeeks:4, needRating:50, needHonours:0 },
+      courseWeeks:4, needRating:50, needHonours:0,
+      auto:{ rating:52, honours:1, wins:15, seasons:1 } },
     { id:'c', label:'Lisensi C', short:'C', startRating:55,
       maxStrength:79, minDivision:2, salaryMult:0.8, courseCost:7.5e8,
-      courseWeeks:6, needRating:58, needHonours:0 },
+      courseWeeks:6, needRating:58, needHonours:0,
+      auto:{ rating:62, honours:2, wins:40, seasons:3 } },
     { id:'b', label:'Lisensi B', short:'B', startRating:62,
       maxStrength:84, minDivision:1, salaryMult:1, courseCost:1.5e9,
-      courseWeeks:8, needRating:66, needHonours:1 },
+      courseWeeks:8, needRating:66, needHonours:1,
+      auto:{ rating:72, honours:4, wins:90, seasons:6 } },
     { id:'a', label:'Lisensi A', short:'A', startRating:70,
       maxStrength:89, minDivision:1, salaryMult:1.35, courseCost:3e9,
-      courseWeeks:10, needRating:74, needHonours:2 },
+      courseWeeks:10, needRating:74, needHonours:2,
+      auto:{ rating:82, honours:7, wins:160, seasons:10 } },
     { id:'pro', label:'Lisensi Pro', short:'PRO', startRating:78,
       maxStrength:99, minDivision:1, salaryMult:1.8, courseCost:0,
-      courseWeeks:0, needRating:100, needHonours:99 }
+      courseWeeks:0, needRating:100, needHonours:99,
+      auto:null }
   ];
   MG.licenseTier = function (id) {
     return MG.LICENSE_TIERS.find(function (x) { return x.id === id; }) ||
@@ -123,6 +128,8 @@
     var license = MG.licenseTier(input.licenseTier || 'c');
     return {
       avatar: MG.normalizeAvatar(input.avatar),
+      age: Math.max(21, Math.min(75, Math.round(input.age) || 35)),
+      ageSeason: input.ageSeason || (state && state.season) || 2026,
       nationalityCode: nat.code, nationalityName: nat.name,
       nationalityIso2: nat.iso2, confederation: nat.confederation,
       licenseTier: license.id, licenseCourse: input.licenseCourse || null,
@@ -203,11 +210,17 @@
     if (!next) return { ok:false, next:null, reason:'Sudah Lisensi Pro.' };
     var p = state.managerProfile || {};
     var honours = (p.trophies || 0) + (p.promotions || 0);
-    var ok = (p.rating || 0) >= next.needRating || honours >= next.needHonours;
+    var rating = Math.round(p.rating || 0);
+    var ok = rating >= next.needRating || honours >= next.needHonours;
+    // Kursus selalu bisa diambil; rating/trofi hanya syarat diskon 50%,
+    // jadi teksnya jangan terdengar seperti syarat wajib naik lisensi.
     return { ok:ok, next:next, honours:honours,
-      reason: ok ? 'Syarat prestasi terpenuhi.'
-        : 'Butuh rating ' + next.needRating + ' atau ' + next.needHonours +
-          ' trofi/promosi.' };
+      reason: ok
+        ? 'Syarat diskon kursus 50% terpenuhi (rating ' + rating +
+          ', trofi/promosi ' + honours + ').'
+        : 'Kursus bisa diambil kapan saja; diskon 50% kalau rating ≥ ' +
+          next.needRating + ' atau trofi/promosi ≥ ' + next.needHonours +
+          ' (sekarang rating ' + rating + ', trofi/promosi ' + honours + ').' };
   };
   MG.licenseCourseCost = function (state) {
     var elig = MG.licenseEligible(state);
@@ -254,35 +267,121 @@
       body:'Lisensi baru membuka klub yang lebih besar dan gaji tawaran lebih tinggi.' });
     return target;
   };
+  // V3.0.1 lisensi naik sendiri seiring karier: trofi/promosi, rating,
+  // kemenangan, atau musim selesai — salah satu cukup. Kursus berbayar
+  // tetap jalur mempercepat. Dicek akhir musim + pindah klub, maks
+  // satu tier per cek agar tidak melompat berantai.
+  MG.licenseAutoProgress = function (state) {
+    var next = MG.nextLicense(state);
+    if (!next || !next.auto) return null;
+    var cur = MG.licenseTier(state.managerIdentity.licenseTier);
+    var need = cur.auto;
+    var p = state.managerProfile || {};
+    var honours = (p.trophies || 0) + (p.promotions || 0);
+    var seasons = (p.history || []).length;
+    var rating = Math.round(p.rating || 0);
+    var wins = p.wins || 0;
+    var met = rating >= need.rating ? 'rating ' + rating
+      : honours >= need.honours ? honours + ' trofi/promosi'
+      : wins >= need.wins ? wins + ' kemenangan'
+      : seasons >= need.seasons ? seasons + ' musim selesai' : null;
+    return { next:next, need:need, rating:rating, honours:honours,
+      wins:wins, seasons:seasons, met:met,
+      text:'Naik otomatis ke ' + next.label + ' bila rating ≥ ' + need.rating +
+        ', trofi/promosi ≥ ' + need.honours + ', menang ≥ ' + need.wins +
+        ', atau ' + need.seasons + ' musim selesai (sekarang rating ' + rating +
+        ', trofi/promosi ' + honours + ', menang ' + wins + ', musim ' +
+        seasons + '). Kursus berbayar mempercepat.' };
+  };
+  MG.licenseAutoCheck = function (state, context) {
+    if (!state || !state.managerIdentity) return null;
+    if (state.managerIdentity.licenseCourse) return null;
+    var prog = MG.licenseAutoProgress(state);
+    if (!prog || !prog.met) return null;
+    var target = prog.next;
+    state.managerIdentity.licenseTier = target.id;
+    if (state.managerProfile)
+      state.managerProfile.rating = clamp(
+        Math.max(state.managerProfile.rating, target.startRating - 4), 0, 100);
+    if (MG.addNews) MG.addNews(state, { cat:'story', importance:'penting',
+      clubId: state.userClubId,
+      title: target.label + ' diraih otomatis',
+      body: 'Federasi menaikkan lisensi ' + state.manager + ' ke ' +
+        target.label + ' berkat ' + prog.met + ' (' +
+        (context || 'prestasi karier') + '). Klub yang lebih besar dan ' +
+        'gaji tawaran lebih tinggi kini terbuka.' });
+    if (MG.queueCutscene) MG.queueCutscene(state, { type:'license',
+      key:'license-auto-' + target.id + '-' + state.season,
+      clubId: state.userClubId, licenseLabel: target.label,
+      reason: prog.met });
+    return target;
+  };
+  // V3.0.1 avatar gaya flat people-icon (bust man/woman) prosedural
+  // sendiri: lingkaran pastel, bahu lebar, leher, telinga, rambut flat,
+  // wajah sederhana. Terinspirasi gaya umum ikon orang, BUKAN salinan
+  // gambar stok mana pun; semua path digambar di sini.
   MG.avatarSVG = function (identity, size) {
     var a = MG.normalizeAvatar(identity && identity.avatar ? identity.avatar : identity);
     var s = size || 96;
+    var skinShade = { '#f1c6a5':'#dfa87e', '#e0ac82':'#c98d5f',
+      '#c68863':'#a96f4c', '#8d5524':'#71431c', '#6f4428':'#57331d' }[a.skin] || '#a96f4c';
+    var hairColor = a.hair === 'hijab' ? a.color : '#2b211b';
+    // Rambut belakang (panjang/hijab) di belakang bahu.
+    var backHair = '';
+    if (a.hair === 'panjang')
+      backHair = '<path d="M26 104V46c0-20 12-32 26-32s26 12 26 32v58z" fill="#3a2418"/>';
+    else if (a.hair === 'hijab')
+      backHair = '<path d="M20 104c0-44 10-90 32-90s32 46 32 90z" fill="' + a.color + '"/>';
+    // Pakaian flat bust: bahu lebar memenuhi dasar lingkaran.
+    var outfit;
+    if (a.outfit === 'tracksuit')
+      outfit = '<path d="M8 104c4-20 20-30 44-30s40 10 44 30z" fill="' + a.color + '"/>' +
+        '<path d="M52 76v28" stroke="#fff" stroke-width="5"/>' +
+        '<path d="M34 82l-10 22M70 82l10 22" stroke="#fff" stroke-width="5" fill="none"/>';
+    else if (a.outfit === 'kemeja')
+      outfit = '<path d="M8 104c4-20 20-30 44-30s40 10 44 30z" fill="#f8fafc"/>' +
+        '<path d="M38 75l14 14 14-14 4 29H34z" fill="' + a.color + '"/>';
+    else if (a.outfit === 'blazer')
+      outfit = '<path d="M8 104c4-20 20-30 44-30s40 10 44 30z" fill="' + a.color + '"/>' +
+        '<path d="M40 74l12 16 12-16-3 30H43z" fill="#fdf2e9"/>';
+    else // jas
+      outfit = '<path d="M8 104c4-20 20-30 44-30s40 10 44 30z" fill="' + a.color + '"/>' +
+        '<path d="M39 74l13 17 13-17-4 30H43z" fill="#f8fafc"/>' +
+        '<path d="M52 89l-4 15h8z" fill="#111827"/>';
+    var faceRx = a.face === 'bulat' ? 24 : a.face === 'kotak' ? 21 : 20;
+    var faceRy = a.face === 'bulat' ? 23 : 27;
+    var ears = a.hair === 'hijab' ? '' :
+      '<circle cx="' + (52 - faceRx) + '" cy="52" r="5" fill="' + a.skin + '"/>' +
+      '<circle cx="' + (52 + faceRx) + '" cy="52" r="5" fill="' + a.skin + '"/>';
     var hair = '';
-    if (a.hair === 'pendek') hair = '<path d="M28 38c2-16 12-24 24-24s22 8 24 24c-8-7-16-10-24-10s-16 3-24 10z" fill="#241a14"/>';
-    else if (a.hair === 'spike') hair = '<path d="M28 40l6-22 7 13 7-18 7 16 8-13 5 24c-13-9-27-9-40 0z" fill="#241a14"/>';
-    else if (a.hair === 'keriting') hair = '<g fill="#1c1410"><circle cx="34" cy="28" r="10"/><circle cx="48" cy="21" r="11"/><circle cx="63" cy="25" r="10"/><circle cx="72" cy="36" r="8"/><circle cx="29" cy="38" r="8"/></g>';
-    else if (a.hair === 'panjang') hair = '<path d="M25 82V42c0-19 12-29 27-29s27 10 27 29v40H66V43c-8-8-20-8-28 0v39z" fill="#3a2418"/>';
-    else if (a.hair === 'hijab') hair = '<path d="M22 88c0-38 8-68 30-68s30 30 30 68H66c-2-22-4-40-14-40S38 66 36 88z" fill="' + a.color + '"/>';
-    var faceRx = a.face === 'bulat' ? 25 : a.face === 'kotak' ? 22 : 21;
-    var faceRy = a.face === 'bulat' ? 24 : 28;
+    if (a.hair === 'pendek')
+      hair = '<path d="M30 44c0-16 10-26 22-26s22 10 22 26c-7-9-14-12-22-12s-15 3-22 12z" fill="' + hairColor + '"/>';
+    else if (a.hair === 'spike')
+      hair = '<path d="M30 46l4-24 8 12 7-17 7 15 8-12 6 26c-12-10-28-10-40 0z" fill="' + hairColor + '"/>';
+    else if (a.hair === 'keriting')
+      hair = '<g fill="#1c1410"><circle cx="34" cy="32" r="10"/><circle cx="47" cy="24" r="11"/><circle cx="61" cy="25" r="10"/><circle cx="71" cy="36" r="8"/><circle cx="30" cy="42" r="8"/></g>';
+    else if (a.hair === 'panjang')
+      hair = '<path d="M28 50c0-20 11-32 24-32s24 12 24 32c-6-11-14-16-24-16s-18 5-24 16z" fill="#3a2418"/>';
+    else if (a.hair === 'hijab')
+      hair = '<path d="M28 88c-2-30 6-64 24-64s26 34 24 64H68c-1-24-5-42-16-42S37 64 36 88z" fill="' + a.color + '"/>';
     var accessory = a.accessory === 'kacamata'
-      ? '<g fill="none" stroke="#111827" stroke-width="3"><circle cx="42" cy="50" r="8"/><circle cx="62" cy="50" r="8"/><path d="M50 50h4"/></g>'
+      ? '<g fill="none" stroke="#111827" stroke-width="3"><circle cx="43" cy="52" r="8"/><circle cx="61" cy="52" r="8"/><path d="M51 52h2"/></g>'
       : a.accessory === 'topi'
-        ? '<path d="M24 34c8-13 48-13 56 0l10 5H14z" fill="' + a.color + '"/>'
+        ? '<path d="M26 38c6-14 46-14 52 0l12 6H14z" fill="' + a.color + '"/>'
         : a.accessory === 'anting'
-          ? '<circle cx="29" cy="62" r="3" fill="#facc15"/><circle cx="75" cy="62" r="3" fill="#facc15"/>' : '';
-    var outfit = a.outfit === 'tracksuit'
-      ? '<path d="M18 104c3-18 15-27 34-27s31 9 34 27z" fill="' + a.color + '"/><path d="M52 78v26" stroke="#fff" stroke-width="4"/><path d="M30 84l-7 20M74 84l7 20" stroke="#fff" stroke-width="4"/>'
-      : a.outfit === 'kemeja'
-        ? '<path d="M18 104c3-18 15-27 34-27s31 9 34 27z" fill="#f8fafc"/><path d="M40 78l12 13 12-13 5 26H35z" fill="' + a.color + '"/>'
-        : '<path d="M18 104c3-18 15-27 34-27s31 9 34 27z" fill="' + a.color + '"/><path d="M39 77l13 16 13-16-4 27H43z" fill="#f8fafc"/><path d="M52 91l-4 13h8z" fill="#111827"/>';
+          ? '<circle cx="' + (52 - faceRx) + '" cy="60" r="3.2" fill="#facc15"/><circle cx="' + (52 + faceRx) + '" cy="60" r="3.2" fill="#facc15"/>' : '';
     return '<svg class="coach-avatar-svg" width="' + s + '" height="' + s +
       '" viewBox="0 0 104 104" role="img" aria-label="Avatar pelatih" ' +
-      'xmlns="http://www.w3.org/2000/svg"><rect width="104" height="104" rx="24" fill="#e7f0e9"/>' +
-      outfit + '<ellipse cx="52" cy="52" rx="' + faceRx + '" ry="' + faceRy +
+      'xmlns="http://www.w3.org/2000/svg">' +
+      '<circle cx="52" cy="52" r="52" fill="#dcefe2"/>' +
+      backHair + outfit +
+      '<rect x="44" y="66" width="16" height="14" rx="6" fill="' + skinShade + '"/>' +
+      ears +
+      '<ellipse cx="52" cy="50" rx="' + faceRx + '" ry="' + faceRy +
       '" fill="' + a.skin + '"/>' + hair +
-      '<circle cx="43" cy="52" r="2.6" fill="#1f2937"/><circle cx="61" cy="52" r="2.6" fill="#1f2937"/>' +
-      '<path d="M43 66c5 5 13 5 18 0" fill="none" stroke="#7c3f2c" stroke-width="3" stroke-linecap="round"/>' +
+      '<circle cx="44" cy="52" r="2.6" fill="#1f2937"/><circle cx="60" cy="52" r="2.6" fill="#1f2937"/>' +
+      '<path d="M52 55v5" stroke="' + skinShade + '" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M44 66c5 5 11 5 16 0" fill="none" stroke="#7c3f2c" stroke-width="3" stroke-linecap="round"/>' +
       accessory + '</svg>';
   };
   MG.queueCutscene = function (state, scene) {
@@ -346,6 +445,26 @@
     return { ok:true, contract:contract,
       msg:'Kontrak diperpanjang sampai musim ' + contract.untilSeason + '.' };
   };
+  MG.coachInitials = function (name) {
+    return String(name || 'Bos').trim().split(/\s+/).slice(0, 3)
+      .map(function (w) { return w.charAt(0).toUpperCase(); }).join('') || 'B';
+  };
+  // Nomor ID pelatih ala NIK: deterministik dari nama+klub+musim mulai,
+  // stabil selama karier yang sama.
+  MG.coachIdNumber = function (state) {
+    var idn = state.managerIdentity || {};
+    var seedStr = String(state.manager || '') + '|' +
+      (idn.contract && idn.contract.signedSeason || state.season || 2026) +
+      '|' + (idn.nationalityCode || 'IDN');
+    var h = 2166136261;
+    for (var i = 0; i < seedStr.length; i++) {
+      h = Math.imul(h ^ seedStr.charCodeAt(i), 16777619) >>> 0;
+    }
+    var digits = String(h).padStart(10, '0').slice(0, 10);
+    var nat = (idn.nationalityCode || 'IDN').slice(0, 3);
+    return nat + '-' + digits.slice(0, 4) + '-' + digits.slice(4, 8) +
+      '-' + digits.slice(8, 10);
+  };
   MG.coachCardData = function (state) {
     var idn = MG.ensureManagerIdentity(state);
     var p = state.managerProfile || {};
@@ -360,6 +479,10 @@
       });
     return {
       name: state.manager, avatar:idn.avatar,
+      age: (idn.age || 35) + Math.max(0,
+        (state.season || 2026) - (idn.ageSeason || state.season || 2026)),
+      idNumber: MG.coachIdNumber(state),
+      initials: MG.coachInitials(state.manager),
       nationalityCode:idn.nationalityCode, nationalityName:idn.nationalityName,
       nationalityIso2:idn.nationalityIso2,
       license:MG.licenseTier(idn.licenseTier), rating:Math.round(p.rating || 55),
@@ -518,6 +641,7 @@
     });
     p.history = p.history.slice(0, 30);
     if (state.gameMode === 'story') MG.storySeasonCheck(state, summary);
+    MG.licenseAutoCheck(state, 'akhir musim');
     return delta;
   };
 
@@ -1073,6 +1197,7 @@
   // ulang untuk liga tujuan — state transition penuh via MG.switchClub).
   MG.acceptJobOffer = function (state, offerId) {
     MG.ensureManager(state);
+    MG.licenseAutoCheck(state, 'evaluasi pindah klub');
     var offer = (state.jobOffers || []).find(function (o) { return o.id === offerId; }) ||
       (state.jobOffer && state.jobOffer.id === offerId ? state.jobOffer : null);
     if (!offer) return { ok: false, msg: 'Tawaran tidak ditemukan atau sudah kedaluwarsa.' };

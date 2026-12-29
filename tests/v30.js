@@ -21,10 +21,10 @@ function career(opts) {
     gameMode: 'normal', seed: 3001 }, opts || {}));
 }
 
-test('versi v46 / SW v3-43 / cache-bust 20261229-46', () => {
-  assert.ok(read('index.html').includes('js/ui.js?v=20261229-46'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-43'));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261229-46'"));
+test('versi v47 / SW v3-44 / cache-bust 20261229-47', () => {
+  assert.ok(read('index.html').includes('js/ui.js?v=20261229-47'));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-44'));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261229-47'"));
 });
 
 test('avatar preset + customise SVG prosedural tersimpan', () => {
@@ -82,6 +82,24 @@ test('kursus lisensi berbayar, berwaktu, lalu naik tier', () => {
   for (let i = 0; i < 8; i++) MG.licenseTick(s);
   assert.equal(s.managerIdentity.licenseTier, 'b');
   assert.equal(s.managerIdentity.licenseCourse, null);
+});
+
+test('teks lisensi konsisten: rating awal vs syarat diskon kursus', () => {
+  const s = career();
+  s.managerProfile.rating = 55;
+  s.managerProfile.trophies = 1;
+  s.managerProfile.promotions = 0;
+  const elig = MG.licenseEligible(s);
+  assert.equal(elig.next.id, 'b');
+  assert.equal(elig.ok, true);
+  assert.ok(elig.reason.includes('diskon kursus 50% terpenuhi'));
+  assert.ok(elig.reason.includes('rating 55'));
+  s.managerProfile.trophies = 0;
+  const notYet = MG.licenseEligible(s);
+  assert.equal(notYet.ok, false);
+  assert.ok(notYet.reason.includes('bisa diambil kapan saja'));
+  assert.ok(notYet.reason.includes('rating ≥ 66'));
+  assert.ok(read('js/ui.js').includes('<span>Rating awal '));
 });
 
 test('cutscene sambutan + tanda tangan semua mode dan keramaian diskalakan', () => {

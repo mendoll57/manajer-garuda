@@ -53,6 +53,11 @@
 
   // Kamus frasa UI utama (menu, button, label, kartu, tutorial, berita).
   var PHRASES = [
+    ['Simulasi Manajer Sepak Bola', 'Football Manager Simulation'],
+    ['Versi 3.0.1', 'Version 3.0.1'],
+    ['Kembali ke layar judul', 'Back to title screen'],
+    ['Anda belum melatih timnas. Kursi pelatih timnas hanya datang lewat undangan federasi selama karier, mengikuti rating manajer & peringkat FIFA.', 'You do not coach a national team yet. A national team job only comes via a federation invitation during your career, based on manager rating & FIFA ranking.'],
+    ['Anda belum melatih timnas', 'You do not coach a national team yet'],
     ['Simulasi manajer klub Indonesia, ASEAN, Asia, Eropa & Amerika Selatan.', 'Football club manager simulation across Indonesia, ASEAN, Asia, Europe & South America.'],
     ['Pilih mode, negara, liga, lalu klub Anda.', 'Choose a mode, country, league, then your club.'],
     ['Karier tersimpan (3 slot)', 'Saved careers (3 slots)'],
@@ -126,6 +131,7 @@
     ['Kesulitan', 'Difficulty'],
     ['Seed acak', 'Random seed'],
     ['Mulai Karier di', 'Start Career at'],
+    ['Mulai', 'Start'],
     ['Klub Terpilih', 'Selected Club'],
     ['Bebas bereksperimen: tidak bisa dipecat, dana awal besar dan bisa ditambah, Editor Data tanpa batas. Rating tetap dicatat, tawaran klub hanya opsional.', 'Free experimentation: cannot be sacked, large top-up-able funds, unlimited Data Editor. Rating is still tracked, job offers are optional.'],
     ['Karier standar: tekanan dewan dan pemecatan berlaku. Rating manajer naik-turun mengikuti hasil dan menentukan kualitas tawaran klub.', 'Standard career: board pressure and sackings apply. Manager rating follows results and drives job offer quality.'],
