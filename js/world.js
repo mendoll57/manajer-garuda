@@ -598,6 +598,19 @@
           'kewarganegaraan dengan bendera asal.'
       });
     }
+    // V2.9.7 sponsor berkartu: kontrak aktif save lama tidak disentuh,
+    // hanya berita sekali + penanda refresh penawaran berkala.
+    if (!data.sponsorV297) {
+      data.sponsorV297 = true;
+      if (MG.addNews) MG.addNews(data, {
+        cat: 'klub', kind: 'info', importance: 'penting',
+        title: 'Sponsor berkartu & penawaran berkala (V2.9.7)',
+        body: 'Slot komersial kini kartu berbatas jelas dengan button ' +
+          'Perpanjang, Nego, Ganti, dan Lihat Penawaran. Katalog sponsor ' +
+          'diperbanyak jadi 313 brand parodi, penawaran masuk diperbarui ' +
+          'tiap 6 pekan mengikuti reputasi klub. Kontrak aktifmu tidak berubah.'
+      });
+    }
     // V2.9.4: semua kompetisi kontinental; save lama di-seed musim berjalan.
     if (MG.migrateContinentalSave) MG.migrateContinentalSave(data);
     if (MG.ensureBoardTargets && data.board && !data.board.targets) {

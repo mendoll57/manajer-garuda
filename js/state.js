@@ -1448,6 +1448,10 @@
     // V2.9.5 nilai pasar dinamis berkala (tiap 4 matchday).
     if (md > 0 && md % 4 === 0 && MG.updateDynamicValues)
       MG.updateDynamicValues(state);
+    // V2.9.7 penawaran sponsor masuk berkala tiap 6 matchday,
+    // mengikuti reputasi/prestasi klub saat ini.
+    if (md > 0 && md % 6 === 0 && MG.refreshCommercialOffers)
+      MG.refreshCommercialOffers(state);
     // Evaluasi posisi vs target BERKALA (tiap 4 pekan), bukan hukuman
     // dobel tiap pekan. Tren 5 laga terakhir ikut dinilai.
     var table2 = MG.computeTable(state.leagueIds, state.results.filter(function (r) { return r.type === 'liga'; }));

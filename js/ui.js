@@ -45,6 +45,7 @@
     sort: 'potensi', page: 1 };
   var jadwalFilter = 'semua';
   var schemeEdit = 'A'; // V2.9.5 skema Tim A/B/C yang sedang diedit
+  var sponsorFocus = null; // V2.9.7 slot sponsor yang penawarannya dibuka
   var nationalPos = '';
   var nationalQ = '';
   // V2.9.2: taktik tanpa drag-and-drop/tap-swap; pemain dipilih lewat
@@ -2698,58 +2699,149 @@
     }
     html += '</div>';
 
-    // Slot komersial multi-slot.
+    // V2.9.7 Slot komersial: ringkasan, kartu slot berbatas jelas
+    // dengan button, penawaran masuk terpisah per slot fokus. Tidak
+    // ada lagi teks menumpuk tanpa batas/button.
+    var sum = MG.commercialSummary ? MG.commercialSummary(state) : null;
     html += '<div class="card"><h2>' + ic('shirt',20) + ' Slot Komersial &amp; Sponsor</h2>' +
       '<p class="small muted">Dir. Komersial rating ' + fx.commercial +
-      ' • dibayar 4 termin/musim • nego maks 130%. Slot kosong = pemasukan hilang.</p>';
+      ' • dibayar 4 termin/musim • nego maks 130% • penawaran masuk ' +
+      'diperbarui tiap 6 pekan mengikuti reputasi.</p>';
+    if (sum) {
+      html += '<div class="sponsor-summary">' +
+        '<div class="sponsor-sum-box"><span>Total Komersial</span><b>' +
+          MG.fmtRp(sum.totalPerSeason) + '/musim</b></div>' +
+        '<div class="sponsor-sum-box"><span>Slot Aktif</span><b>' +
+          sum.activeSlots + '/' + sum.totalSlots + '</b></div>' +
+        '<div class="sponsor-sum-box"><span>Slot Kosong</span><b>' +
+          sum.emptySlots + '</b></div>' +
+        '<div class="sponsor-sum-box"><span>Penawaran Masuk</span><b>' +
+          sum.incomingOffers + '</b></div>' +
+        '<div class="sponsor-sum-box"><span>Reputasi Klub</span><b>' +
+          sum.reputation + ' • ' + esc(sum.reputationLabel) + '</b></div>' +
+        '</div>';
+    }
+    var focusKey = sponsorFocus;
     if (com && MG.COMMERCIAL_SLOTS) {
+      if (!focusKey || !MG.COMMERCIAL_SLOTS.some(function (d) { return d.key === focusKey; })) {
+        var firstEmpty = MG.COMMERCIAL_SLOTS.find(function (d) {
+          return !(com.slots[d.key] && com.slots[d.key].status === 'active');
+        });
+        focusKey = firstEmpty ? firstEmpty.key : 'main';
+      }
+      html += '<div class="sponsor-grid">';
       MG.COMMERCIAL_SLOTS.forEach(function (def) {
         var contract = com.slots[def.key];
-        html += '<h3>' + esc(def.label) + '</h3><p class="small muted">' + esc(def.desc) + '</p>';
-        if (contract && contract.status === 'active') {
-          html += '<p><b>' + esc(contract.name) + '</b>' +
-            (contract.tier ? ' <span class="badge">' + esc(contract.tier) + ' • ' + esc(contract.origin || '') + '</span>' : '') +
-            ' — aktif ' + contract.years + ' musim, ' +
-            MG.fmtRp(contract.perSeason) + '/musim, bonus target ' + MG.fmtRp(contract.bonus || 0) +
-            ' (' + esc(contract.target || '-') + '). Termin terbayar musim ini: ' + MG.fmtRp(contract.paidThisSeason || 0) + '.</p>';
+        var active = contract && contract.status === 'active';
+        var offerCount = (com.offers[def.key] || [])
+          .filter(function (o) { return o.status === 'offered'; }).length;
+        html += '<section class="sponsor-slot-card' +
+          (focusKey === def.key ? ' focused' : '') + (active ? '' : ' empty') + '">' +
+          '<div class="sponsor-slot-head"><h3>' + esc(def.label) + '</h3>' +
+          '<span class="badge ' + (active ? 'green' : 'red') + '">' +
+          (active ? 'Aktif' : 'Kosong') + '</span></div>' +
+          '<p class="small muted sponsor-slot-desc">' + esc(def.desc) + '</p>';
+        if (active) {
+          var initials = esc(contract.name.split(/\s+/).map(function (w) {
+            return w.charAt(0);
+          }).join('').slice(0, 3).toUpperCase());
+          html += '<div class="sponsor-brand"><span class="sponsor-logo" ' +
+            'aria-hidden="true">' + initials + '</span><div class="grow"><b>' +
+            esc(contract.name) + '</b><div class="small muted">' +
+            esc(contract.tier || 'nasional') + ' • ' + esc(contract.origin || '') +
+            (contract.category ? ' • ' + esc(contract.category) : '') +
+            '</div></div></div>' +
+            '<div class="sponsor-facts">' +
+            '<div><span>Nilai</span><b>' + MG.fmtRp(contract.perSeason) + '/musim</b></div>' +
+            '<div><span>Sisa kontrak</span><b>' + contract.years + ' musim</b></div>' +
+            '<div><span>Bonus target</span><b>' + MG.fmtRp(contract.bonus || 0) + '</b></div>' +
+            '<div><span>Termin terbayar</span><b>' + MG.fmtRp(contract.paidThisSeason || 0) + '</b></div>' +
+            '</div>' +
+            '<p class="small muted">Target: ' + esc(contract.target || '-') +
+            (contract.performanceReview ? ' • Review prestasi: ' +
+              esc(contract.performanceReview) : '') + '</p>' +
+            '<div class="sponsor-actions">' +
+            '<button class="btn small" data-act="renew-commercial" data-slot="' + def.key +
+              '" data-id="' + def.key + '" data-pct="0">Perpanjang</button>' +
+            '<button class="btn secondary small" data-act="renew-commercial" data-slot="' + def.key +
+              '" data-id="' + def.key + '" data-pct="10">Nego +10%</button>' +
+            '<button class="btn secondary small" data-act="renew-commercial" data-slot="' + def.key +
+              '" data-id="' + def.key + '" data-pct="20">Nego +20%</button>' +
+            '<button class="btn secondary small" data-act="focus-sponsor" data-slot="' + def.key +
+              '" data-id="' + def.key + '">Ganti (' + offerCount + ' tawaran)</button>' +
+            '</div>';
         } else {
-          var offers = (com.offers[def.key] || []).filter(function (o) { return o.status === 'offered'; });
-          html += offers.length ? offers.map(function (o) {
-            var current = o.currentValue || o.baseValue;
-            var roundsLeft = Math.max(0, (MG.COMMERCIAL_NEGO_MAX_ROUNDS || 3) - (o.negoRound || 0));
-            var odds10 = MG.commercialNegoOdds ? MG.commercialNegoOdds(state, o, 10) : null;
-            var odds30 = MG.commercialNegoOdds ? MG.commercialNegoOdds(state, o, 30) : null;
-            var packs = MG.commercialPackages ? MG.commercialPackages(state, def.key, o) : [];
-            return '<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="flex"><div class="grow"><b>' + esc(o.name) + '</b> ' +
-              '<span class="badge">' + esc(o.tier || 'nasional') + ' • ' + esc(o.origin || '') + '</span> ' +
-              '<span class="badge">' + esc(o.category || '') + '</span>' +
-              '<div class="small muted">' + o.years + ' musim • Target: ' + esc(o.target) +
-              '<br>Penawaran awal: ' + MG.fmtRp(o.baseValue) + '/musim • Bonus: ' + MG.fmtRp(o.bonus) +
-              (current !== o.baseValue ? '<br><b class="good">Hasil nego sementara: ' + MG.fmtRp(current) + '/musim</b>' : '') +
-              (o.lastMsg ? '<br>' + esc(o.lastMsg) : '') + '</div></div></div>' +
-              '<label class="small">Paket kontrak</label>' +
-              '<select id="com-pack-' + esc(o.id) + '">' + packs.map(function (p) {
-                return '<option value="' + p.key + '">' + esc(p.label) + ' — ' +
-                  MG.fmtRp(p.perSeason) + '/musim, ' + p.years + ' musim, bonus ' + MG.fmtRp(p.bonus) + '</option>';
-              }).join('') + '</select>' +
-              '<div class="flex mt">' +
-              '<button class="btn small" data-act="sign-commercial" data-slot="' + def.key + '" data-id="' + esc(o.id) + '">Terima Paket</button>' +
-              (roundsLeft > 0
-                ? [10, 20, 30].map(function (pct) {
-                    return '<button class="btn secondary small" data-act="nego-commercial" data-slot="' + def.key +
-                      '" data-id="' + esc(o.id) + '" data-pct="' + pct + '">Nego +' + pct + '%</button>';
-                  }).join('')
-                : '<span class="small muted">Nego mentok, terima atau tolak.</span>') +
-              '<button class="btn danger small" data-act="reject-commercial" data-slot="' + def.key + '" data-id="' + esc(o.id) + '">Tolak</button></div>' +
-              (odds10 && roundsLeft > 0
-                ? '<p class="small muted">Risiko nego jujur: +10% diterima ~' + odds10.accept + '%, counter ~' + odds10.counter +
-                  '%, sponsor pergi ~' + odds10.walk + '%. +30% diterima ~' + odds30.accept + '%, counter ~' + odds30.counter +
-                  '%, sponsor pergi ~' + odds30.walk + '%. Sisa ronde nego: ' + roundsLeft + '.</p>'
-                : '') +
-              '</div>';
-          }).join('') : '<p class="small muted">Belum ada penawaran untuk slot ini.</p>';
+          html += '<div class="sponsor-brand"><span class="sponsor-logo empty" ' +
+            'aria-hidden="true">?</span><div class="grow"><b>Belum ada sponsor</b>' +
+            '<div class="small muted">' + offerCount +
+            ' penawaran masuk menunggu keputusan</div></div></div>' +
+            '<div class="sponsor-actions">' +
+            '<button class="btn small" data-act="focus-sponsor" data-slot="' + def.key +
+              '" data-id="' + def.key + '">Lihat Penawaran</button>' +
+            '</div>';
         }
+        html += '</section>';
       });
+      html += '</div>';
+      // Penawaran masuk terpisah jelas untuk slot fokus.
+      var fdef = MG.COMMERCIAL_SLOTS.find(function (d) { return d.key === focusKey; });
+      var fcontract = com.slots[focusKey];
+      var foffers = (com.offers[focusKey] || [])
+        .filter(function (o) { return o.status === 'offered'; });
+      html += '<h3 class="sponsor-incoming-title">Penawaran Masuk — ' + esc(fdef.label) + '</h3>' +
+        (fcontract && fcontract.status === 'active'
+          ? '<p class="small muted">Slot terisi ' + esc(fcontract.name) +
+            '. Menerima tawaran di bawah mengganti sponsor (kompensasi 15% ' +
+            'nilai semusim bila sisa kontrak &gt;1 musim).</p>' : '');
+      html += foffers.length ? '<div class="sponsor-incoming-grid">' + foffers.map(function (o) {
+        var current = o.currentValue || o.baseValue;
+        var roundsLeft = Math.max(0, (MG.COMMERCIAL_NEGO_MAX_ROUNDS || 3) - (o.negoRound || 0));
+        var odds10 = MG.commercialNegoOdds ? MG.commercialNegoOdds(state, o, 10) : null;
+        var odds30 = MG.commercialNegoOdds ? MG.commercialNegoOdds(state, o, 30) : null;
+        var packs = MG.commercialPackages ? MG.commercialPackages(state, fdef.key, o) : [];
+        var initials = esc(o.name.split(/\s+/).map(function (w) {
+          return w.charAt(0);
+        }).join('').slice(0, 3).toUpperCase());
+        return '<section class="sponsor-incoming-card">' +
+          '<div class="sponsor-brand"><span class="sponsor-logo" aria-hidden="true">' +
+          initials + '</span><div class="grow"><b>' + esc(o.name) + '</b>' +
+          '<div class="small muted">' + esc(o.tier || 'nasional') + ' • ' +
+          esc(o.origin || '') + ' • ' + esc(o.category || '') + '</div></div></div>' +
+          '<div class="sponsor-facts">' +
+          '<div><span>Penawaran</span><b>' + MG.fmtRp(current) + '/musim</b></div>' +
+          '<div><span>Durasi</span><b>' + o.years + ' musim</b></div>' +
+          '<div><span>Bonus</span><b>' + MG.fmtRp(o.bonus) + '</b></div>' +
+          '<div><span>Awal</span><b>' + MG.fmtRp(o.baseValue) + '/musim</b></div>' +
+          '</div>' +
+          '<p class="small muted">Target: ' + esc(o.target) +
+          (o.lastMsg ? '<br>' + esc(o.lastMsg) : '') + '</p>' +
+          '<label class="small">Paket kontrak</label>' +
+          '<select id="com-pack-' + esc(o.id) + '">' + packs.map(function (pk) {
+            return '<option value="' + pk.key + '">' + esc(pk.label) + ' — ' +
+              MG.fmtRp(pk.perSeason) + '/musim, ' + pk.years + ' musim, bonus ' +
+              MG.fmtRp(pk.bonus) + '</option>';
+          }).join('') + '</select>' +
+          '<div class="sponsor-actions mt">' +
+          '<button class="btn small" data-act="sign-commercial" data-slot="' + fdef.key +
+            '" data-id="' + esc(o.id) + '">Terima Paket</button>' +
+          (roundsLeft > 0
+            ? [10, 20, 30].map(function (pct) {
+                return '<button class="btn secondary small" data-act="nego-commercial" data-slot="' +
+                  fdef.key + '" data-id="' + esc(o.id) + '" data-pct="' + pct + '">Nego +' + pct + '%</button>';
+              }).join('')
+            : '<span class="small muted">Nego mentok, terima atau tolak.</span>') +
+          '<button class="btn danger small" data-act="reject-commercial" data-slot="' + fdef.key +
+            '" data-id="' + esc(o.id) + '">Tolak</button></div>' +
+          (odds10 && roundsLeft > 0
+            ? '<p class="small muted">Risiko nego jujur: +10% diterima ~' + odds10.accept +
+              '%, counter ~' + odds10.counter + '%, sponsor pergi ~' + odds10.walk +
+              '%. +30% diterima ~' + odds30.accept + '%, counter ~' + odds30.counter +
+              '%, sponsor pergi ~' + odds30.walk + '%. Sisa ronde nego: ' + roundsLeft + '.</p>'
+            : '') +
+          '</section>';
+      }).join('') + '</div>'
+        : '<p class="small muted">Belum ada penawaran untuk slot ini. Penawaran ' +
+          'baru masuk tiap 6 pekan mengikuti reputasi klub.</p>';
     }
     html += '</div>';
 
@@ -4390,10 +4482,22 @@
       if (MG.rejectIncomingOffer) MG.rejectIncomingOffer(state);
       else state.pendingOffer = null;
       save(); render(); toast('Tawaran ditolak.');
+    } else if (act === 'focus-sponsor') {
+      sponsorFocus = el.getAttribute('data-slot') || 'main';
+      render();
+    } else if (act === 'renew-commercial') {
+      var renewRes = MG.renewCommercialContract(state,
+        el.getAttribute('data-slot') || 'main', Number(el.getAttribute('data-pct')) || 0);
+      if (renewRes.ok) save();
+      render(); toast(renewRes.msg, !renewRes.ok);
     } else if (act === 'sign-sponsor' || act === 'sign-commercial') {
       var slotKey = el.getAttribute('data-slot') || 'main';
       var packSel = document.getElementById('com-pack-' + id);
-      var result = MG.signCommercialOffer(state, slotKey, id, null, packSel ? packSel.value : 'standar');
+      var packKey = packSel ? packSel.value : 'standar';
+      var existing = state.commercial && state.commercial.slots[slotKey];
+      var result = existing && existing.status === 'active' && MG.replaceCommercialContract
+        ? MG.replaceCommercialContract(state, slotKey, id, packKey)
+        : MG.signCommercialOffer(state, slotKey, id, null, packKey);
       toast(result.msg, !result.ok); if (result.ok) { save(); render(); }
     } else if (act === 'nego-commercial') {
       var negoRes = MG.negotiateCommercialOffer(state, el.getAttribute('data-slot') || 'main', id,
