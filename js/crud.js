@@ -9,7 +9,8 @@
 //
 // Semua operasi mengembalikan { ok:true, entity } atau { ok:false, errors:[...] }.
 // Penghapusan punya safeguard: klub pengguna tidak bisa dihapus (metadata hanya
-// bisa direset), skuat utama pengguna minimal 14 pemain, staff inti pengguna
+// bisa direset), skuat klub minimal lantai Skuat (16 total, GK 2,
+// DF 4, MF 4, FW 2; MG.SQUAD_MIN), staff inti pengguna
 // tidak bisa dihapus tanpa pengganti (rekrut dari pasar staff).
 (function (root) {
   'use strict';
@@ -94,6 +95,36 @@
       if (free[k].id === id) return { player: free[k], clubId: null, squad: free, index: k };
     }
     return null;
+  }
+  // V3.10: lantai Editor = lantai Skuat. Simulasi hitungan skuat asal
+  // setelah pindah klub / ganti grup posisi; tolak bila di bawah minimum.
+  function squadFloorError(state, fp, patch) {
+    if (!fp.clubId || !MG.SQUAD_MIN) return null;
+    var moving = patch.clubId !== undefined && patch.clubId !== fp.clubId;
+    var newPos = patch.pos !== undefined ? patch.pos : fp.player.pos;
+    var groupOf = function (pos) {
+      return MG.positionGroup ? MG.positionGroup(pos) : pos;
+    };
+    if (!moving && groupOf(newPos) === groupOf(fp.player.pos)) return null;
+    var counts = { total: 0, GK: 0, DF: 0, MF: 0, FW: 0 };
+    (fp.squad || []).forEach(function (pl) {
+      if (pl.id === fp.player.id) {
+        if (moving) return;
+        counts.total++; counts[groupOf(newPos)]++;
+      } else {
+        counts.total++; counts[groupOf(pl.pos)]++;
+      }
+    });
+    var min = MG.SQUAD_MIN;
+    var bad = [];
+    if (counts.total < min.total) bad.push('total ' + counts.total + '/' + min.total);
+    ['GK', 'DF', 'MF', 'FW'].forEach(function (g) {
+      if (counts[g] < min[g]) bad.push(g + ' ' + counts[g] + '/' + min[g]);
+    });
+    if (!bad.length) return null;
+    return 'Ditolak: skuat asal jatuh di bawah minimum Editor/Skuat (' +
+      bad.join(', ') + '; minimum total ' + min.total + ', GK ' + min.GK +
+      ', DF ' + min.DF + ', MF ' + min.MF + ', FW ' + min.FW + ').';
   }
   function findStaff(state, id) {
     var roles = Object.keys(state.staff || {});
@@ -210,6 +241,8 @@
         var mergedP = Object.assign({}, fp.player, patch);
         var errsP = crud.validate(coll, mergedP);
         if (errsP.length) return { ok: false, errors: errsP };
+        var floorErr = squadFloorError(state, fp, patch);
+        if (floorErr) return { ok: false, errors: [floorErr] };
         // Pindah klub lewat editor (opsional).
         if (patch.clubId !== undefined && patch.clubId !== fp.clubId) {
           fp.squad.splice(fp.index, 1);

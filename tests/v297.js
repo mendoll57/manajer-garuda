@@ -221,10 +221,10 @@ test('ekonomi sim: semusim sponsor penuh saldo sehat, penawaran berkala jalan', 
 });
 
 test('guard versi v47 / SW v3-44 / validate', () => {
-  assert.ok(read('index.html').includes('?v=20261230-58'));
+  assert.ok(read('index.html').includes('?v=20261230-59'));
   assert.ok(!read('index.html').includes('20261229-36'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-55'));
-  assert.equal(MG.DATA_VERSION, '20261230-58');
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-56'));
+  assert.equal(MG.DATA_VERSION, '20261230-59');
   assert.ok(read('.github/workflows/validate.yml').includes('tests/ci-run.js'));
 });
 

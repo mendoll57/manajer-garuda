@@ -269,13 +269,20 @@
   // langsung). Callback selalu dipanggil, termasuk bila file tidak ada
   // (klub tanpa data asli memakai pemain generated berlabel generated).
   var squadDataLoaded = {};
+  // V3.10: skuad Super League sudah bundled di js/data-real.js
+  // (MG.REAL_SQUADS 18/18 klub), jadi data/players/id-super.js memang
+  // tidak ada dan tidak boleh diminta (404 berulang). Liga lain punya
+  // file per-liga; daftar ini eksplisit agar tes katalog menjaganya.
+  MG.BUNDLED_SQUAD_LEAGUES = { 'id-super': true };
   // V2.9.3.1: versi data untuk cache-bust file data pemain (naikkan
   // bersama entry index.html tiap rilis). Tanpa ini, 404 lama (file liga
   // baru belum ter-deploy) bisa ter-cache HTTP dan pencarian bintang
   // liga itu kosong terus meski production sudah diperbaiki.
-  MG.DATA_VERSION = '20261230-58';
+  MG.DATA_VERSION = '20261230-59';
   MG.loadSquadData = function (leagueIds, done) {
-    var ids = (leagueIds || []).filter(function (id) { return id && !squadDataLoaded[id]; });
+    var ids = (leagueIds || []).filter(function (id) {
+      return id && !squadDataLoaded[id] && !MG.BUNDLED_SQUAD_LEAGUES[id];
+    });
     if (typeof document === 'undefined' || !ids.length) { if (done) done(); return; }
     var pending = ids.length;
     ids.forEach(function (id) {

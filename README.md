@@ -1529,6 +1529,46 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.10 (Fatal Lanjutan)
+
+- Scope laporan playtest 2026-12-30 lanjutan (dedup UI tetap V3.11).
+  (1) Pindah klub akhir musim tidak mengulang musim: menerima tawaran
+  sebelum lanjut musim menjalankan rollover penuh dulu (pinjaman pulang,
+  promosi/degradasi, umur +1, kontrak -1, akademi/staff/komersial),
+  baru pindah untuk musim berikutnya. Riwayat musim lalu tetap klub
+  lama; jalur `acceptJobOffer`, `nextSeason(true/id/objek)` semua sama,
+  tengah musim tetap pindah di musim yang sama.
+- (2) Live match nyata, bukan predetermined: laga diproses di salinan
+  trial dari snapshot pra-laga dan pekan utama belum maju sampai laga
+  selesai/commit. Mentalitas menyerang/bertahan menghitung ulang lambda
+  sisa laga (menyerang membuka peluang dua arah + stamina/possession),
+  substitusi instruksi benar-benar mengganti pemain untuk sisa laga;
+  event menit yang sudah ditonton tidak ditulis ulang, skor/statistik/
+  rating akhir konsisten dari satu hasil final. Pindah menu saat live
+  memunculkan banner **Balik Nonton Live**, aksi pengubah state ditahan
+  sampai commit agar tidak tertimpa.
+- (3) Juara Copa Libertadores/Sudamericana tampil sekali di ringkasan
+  musim (sumber `continentalWinners`; fallback summary lama saja).
+  (4) Sim 4 Pekan tidak berhenti mati karena tawaran transfer: pilihan
+  jelas **Tangani Tawaran** atau **Abaikan & Lanjut Sim**; tawaran tetap
+  menunggu dan dilaporkan, tidak dihapus diam-diam.
+- (5) `data/players/id-super.js` tidak lagi diminta (404): skuad Super
+  League memang bundled di `js/data-real.js` 18/18, liga bundled
+  ditandai eksplisit. Pasuruan United, Tri Brata Rafflesia, dan 9 klub
+  prosedural lain memakai badge prosedural berlabel langsung
+  (`logoFile:false`) tanpa request PNG hilang; logo asli lain tetap.
+- (6) Batas Editor sama persis lantai Skuat: total 16, GK 2, DF 4,
+  MF 4, FW 2 untuk hapus, pindah klub/bebas transfer, dan ganti grup
+  posisi lewat Editor. (7) Karier baru default ke slot kosong pertama,
+  opsi slot berlabel kosong/terisi-akan-ditimpa, ringkasan menampilkan
+  status slot, dan menimpa slot terisi wajib konfirmasi. Label
+  MD/matchday kalender menjadi **Pekan** 1-based (jendela Pekan 1-7 &
+  20-25); istilah resmi FIFA matchday tetap.
+- Berita pengumuman V3.10 sekali untuk save lama (`uxV310`) + karier
+  baru. Entry v59, SW v3-56, cache-bust 20261230-59, test `tests/v310.js`.
+- Antrean berikutnya: V3.11 dedup UI/header sesuai daftar 390px user,
+  lalu taktik pitch, gabung cari pemain, regression blueprint.
+
 ## Manajer Garuda V3.9 (Alur & Keseimbangan)
 
 - Scope laporan playtest 2026-12-30 (saldo/lisensi/Liga 4/difficulty/
@@ -1558,9 +1598,8 @@ auto zoom".
   musim "Super League Pekan 34" bukan "Pekan 55".
 - Berita pengumuman V3.9 sekali untuk save lama (`uxV39`) + karier
   baru. Entry v58, SW v3-55, cache-bust 20261230-58, test `tests/v39.js`.
-- Antrean berikutnya (belum dikerjakan): duplikat juara ringkasan,
-  Sim 4 Pekan berhenti, live match pindah menu, file/logo hilang,
-  regression blueprint.
+- Antrean berikutnya saat itu (fatal lanjutan) dikerjakan di V3.10;
+  dedup UI masuk V3.11.
 
 ## Manajer Garuda V3.8 (Bug Kritis: Pinjaman, Kiper, Regenerasi AI)
 
@@ -2066,7 +2105,8 @@ pekerjaan bertahap:
 | V3.7 | Blueprint fase 7: modal/bottom sheet/drawer/dialog, detail pemain/staff, negosiasi, sponsor, pencarian global, tutorial, laporan laga, live match + gap V3.6 | selesai |
 | V3.8 | Bug kritis: pinjaman kembali ke klub asal, lantai skuad/kiper + emergency squad, regenerasi youth AI tahunan | selesai |
 | V3.9 | Alur & keseimbangan: krisis keuangan bertahap + embargo/ultimatum/pecat, lisensi awal Normal maks B, grup Liga 4 stabil, Sulit aiBonus 2,6, label pekan cocok laga | selesai |
-| V3.10+ | Berikutnya berurutan: duplikat juara ringkasan, Sim 4 berhenti, live match pindah menu, file/logo hilang, regression blueprint | berikutnya |
+| V3.10 | Fatal lanjutan: pindah klub akhir musim tidak mengulang musim, mentalitas/substitusi live nyata + balik nonton, juara Lib/Suda sekali, Sim 4 abaikan tawaran, anti-404 data/logo, lantai Editor=Skuat, slot kosong default, label Pekan | selesai |
+| V3.11 | Dedup UI/header 390px: satu baris ringkasan, Berita/Kompetisi/Skuat ringkas, menu berkelompok, komentar live di atas statistik | berikutnya |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
 Wikipedia dengan rating kalibrasi game; status `real/semi-real/generated`

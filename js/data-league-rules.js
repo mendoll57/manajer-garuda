@@ -87,7 +87,7 @@
   MG.SQUAD_RULES = {
     'id-super': SR(35, 11, null, 9, 7, 24, null, false,
       'Regulasi Super League Indonesia (kuota asing 11/9/7)',
-      'Skuad maks 35, asing terdaftar 11, matchday 9, XI 7; min lokal 24 tersirat dari 35-11.'),
+      'Skuad maks 35, asing terdaftar 11, skuad laga 9, XI 7; min lokal 24 tersirat dari 35-11.'),
     'id-championship': SR(30, 3, null, 3, 3, 27, null, false,
       'Adaptasi Championship Indonesia',
       'Adaptasi: kuota asing kecil divisi 2 (belum terverifikasi resmi), skuad 30.'),
@@ -102,7 +102,7 @@
       'Adaptasi kuota asing Malaysia (angka disederhanakan, bukan klaim resmi).'),
     'th-thai1': SR(35, 9, null, 7, 5, 26, null, false,
       'Adaptasi Thai League 1',
-      'Adaptasi: asing+Asia+ASEAN digabung maks 9 terdaftar, 7 matchday, 5 XI.'),
+      'Adaptasi: asing+Asia+ASEAN digabung maks 9 terdaftar, 7 skuad laga, 5 XI.'),
     'vn-vleague': SR(30, 3, null, 3, 3, 27, null, false,
       'V.League 1 Vietnam (3 asing)',
       'Maks 3 pemain asing; naturalisasi tidak dimodelkan terpisah.'),
@@ -120,7 +120,7 @@
       'Adaptasi: 6 asing terdaftar (termasuk slot Asia digabung), 5 di XI.'),
     'sa-spl': SR(35, 10, null, 8, 8, 25, null, false,
       'Saudi Pro League (10 asing)',
-      '10 asing terdaftar (termasuk 2 U21 di real life, digabung), maks 8 matchday/XI.'),
+      '10 asing terdaftar (termasuk 2 U21 di real life, digabung), maks 8 skuad laga/XI.'),
     'us-mls': SR(30, 8, null, null, null, null, null, false,
       'MLS roster rules (international slots)',
       'Adaptasi: roster senior 30, 8 slot internasional (real life bisa diperdagangkan antar klub).'),
@@ -144,10 +144,10 @@
       'Tanpa cap asing terdaftar; maks 9 asing di daftar pertandingan/XI, cap skuad game 40.'),
     'br-serieb': SR(40, null, null, 9, 9, null, null, false,
       'CBF Brasil (9 asing di match sheet)',
-      'Sama Serie A: maks 9 asing matchday/XI, cap skuad game 40.'),
+      'Sama Serie A: maks 9 asing skuad laga/XI, cap skuad game 40.'),
     'ar-primera': SR(35, 6, null, 5, 5, 29, null, false,
       'Adaptasi AFA Argentina',
-      'Adaptasi: 6 asing terdaftar, 5 matchday/XI.'),
+      'Adaptasi: 6 asing terdaftar, 5 skuad laga/XI.'),
     'ar-nacional': SR(35, 4, null, 4, 4, 31, null, false,
       'Adaptasi Primera Nacional Argentina',
       'Adaptasi kuota asing divisi 2 Argentina (disederhanakan).'),
@@ -156,7 +156,7 @@
       'Adaptasi: 6 asing terdaftar, 5 di XI.'),
     'cl-primera': SR(35, 6, null, 5, 5, 29, null, false,
       'Adaptasi ANFP Chile',
-      'Adaptasi: 6 asing terdaftar, 5 matchday/XI.'),
+      'Adaptasi: 6 asing terdaftar, 5 skuad laga/XI.'),
     'co-primera': SR(35, 4, null, 4, 3, 31, null, false,
       'Adaptasi Dimayor Kolombia',
       'Adaptasi: 4 asing terdaftar, 3 di XI.')
@@ -305,7 +305,7 @@
     if (rule.maxForeignXI != null && foreignXI > rule.maxForeignXI)
       violations.push('Asing di XI ' + foreignXI + '/' + rule.maxForeignXI);
     if (rule.maxForeignMatchday != null && foreignMatchday > rule.maxForeignMatchday)
-      violations.push('Asing di matchday ' + foreignMatchday + '/' + rule.maxForeignMatchday);
+      violations.push('Asing di skuad laga ' + foreignMatchday + '/' + rule.maxForeignMatchday);
     if (rule.maxForeignXI != null && foreignXI === rule.maxForeignXI)
       warnings.push('Kuota asing XI penuh ' + foreignXI + '/' + rule.maxForeignXI);
     return { ok: violations.length === 0, rule: rule,

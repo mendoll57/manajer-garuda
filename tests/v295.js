@@ -328,11 +328,11 @@ test('UI: skema tim, ikon kondisi, rekomendasi live, nol form angka baru', () =>
   assert.match(css, /--btn-h:48px/);
 });
 
-test('versi V2.9.5: cache-bust 20261230-58, SW v3-32, validate timeout+step', () => {
+test('versi V2.9.5: cache-bust 20261230-59, SW v3-32, validate timeout+step', () => {
   const index = read('index.html');
-  assert.ok((index.match(/20261230-58/g) || []).length >= 20);
-  assert.match(read('sw.js'), /manajer-garuda-v3-55/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-58'/);
+  assert.ok((index.match(/20261230-59/g) || []).length >= 20);
+  assert.match(read('sw.js'), /manajer-garuda-v3-56/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-59'/);
   const validate = read('.github/workflows/validate.yml');
   assert.match(validate, /timeout-minutes: 10/);
   assert.match(validate, /tests\/ci-run\.js/);

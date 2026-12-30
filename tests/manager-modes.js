@@ -74,14 +74,26 @@ test('katalog: negara -> liga -> klub utuh, semua klub punya badge/warna/liga/ne
   assert.equal(new Set(ids).size, ids.length, 'id klub katalog unik');
 });
 
-test('Liga Nusantara: logo asli Wikipedia (badge prosedural hanya fallback), tidak ada "Belum diverifikasi"', () => {
+test('Liga Nusantara: 21 logo asli Wikipedia, 3 badge prosedural berlabel jujur, tidak ada "Belum diverifikasi"', () => {
   assert.equal(MG.CLUBS_L3.length, 24);
+  const procedural = MG.CLUBS_L3.filter(c => c.logoType === 'procedural');
+  assert.deepEqual(procedural.map(c => c.id).sort(), [
+    'idn-l3-pasuruan-united',
+    'idn-l3-persikutim-patriot-united',
+    'idn-l3-putra-sang-fajar-fc'
+  ].sort());
   for (const c of MG.CLUBS_L3) {
-    assert.equal(c.logoType, 'wikipedia-nonfree');
     assert.equal(c.dataStatus, 'semi-real');
     assert.ok(!String(c.stadium).includes('Belum diverifikasi'));
     assert.ok(MG.badgeSVG(c, 48).includes('<svg'), 'fallback badge tetap tersedia');
-    assert.ok(MG.dataStatusLabel(c).includes('Wikipedia'));
+    if (c.logoType === 'procedural') {
+      assert.equal(c.logoFile, false, c.name + ' tidak meminta PNG yang tidak ada');
+      assert.equal(MG.hasRealLogo(c), false);
+      assert.ok(MG.dataStatusLabel(c).includes('badge prosedural'), c.name + ' label prosedural jujur');
+    } else {
+      assert.equal(c.logoType, 'wikipedia-nonfree');
+      assert.ok(MG.dataStatusLabel(c).includes('Wikipedia'));
+    }
   }
 });
 

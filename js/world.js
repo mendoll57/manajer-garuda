@@ -802,6 +802,24 @@
         else (data.freeAgents = data.freeAgents || []).push(pl);
       });
     });
+    if (!data.uxV310) {
+      data.uxV310 = true;
+      if (MG.addNews) MG.addNews(data, {
+        cat: 'klub', kind: 'info', importance: 'penting',
+        title: 'Fatal lanjutan diperbaiki (V3.10)',
+        body: 'Pindah klub di akhir musim tidak lagi mengulang musim: ' +
+          'riwayat, umur, dan kontrak maju normal. Mentalitas dan ' +
+          'substitusi live kini benar-benar memengaruhi sisa laga, ' +
+          'pindah menu saat live ada tombol Balik Nonton Live dan pekan ' +
+          'belum maju sebelum laga selesai. Juara Libertadores/' +
+          'Sudamericana tidak dobel, Sim 4 Pekan bisa mengabaikan ' +
+          'tawaran transfer sementara, file/logo hilang tidak lagi 404, ' +
+          'batas Editor sama dengan lantai Skuat, slot karier baru ' +
+          'memilih slot kosong, dan label MD menjadi Pekan. ' +
+          'Progres kariermu tidak berubah.',
+        action: { screen: 'berita', label: 'Lihat Berita' }
+      });
+    }
     if (!data.uxV39) {
       data.uxV39 = true;
       if (MG.rebalanceLiga4Groups) MG.rebalanceLiga4Groups(data);
@@ -1169,7 +1187,7 @@
         'per kompetisi supaya stamina dan moral terjaga.',
       actionLabel: 'Buka Taktik', screen: 'taktik' },
     { id: 'pekan', icon: 'play', title: '3. Mainkan pekan',
-      body: 'Tekan Main Laga untuk satu matchday, atau Sim 1/4 Pekan di ' +
+      body: 'Tekan Main Laga untuk satu pekan, atau Sim 1/4 Pekan di ' +
         'Beranda untuk maju cepat. Sim cepat berhenti bila ada tawaran, ' +
         'undangan timnas, atau kontrak kritis yang perlu keputusan.',
       actionLabel: 'Ke Beranda', screen: 'beranda' },
@@ -1386,7 +1404,9 @@
   // Laga (hasil, keuangan, dunia latar, kontinental semua jalan).
   // Berhenti SEBELUM pekan berikutnya bila keputusan penting muncul,
   // dan tidak pernah melewati akhir musim.
-  MG.fastSim = function (state, weeks) {
+  MG.fastSim = function (state, weeks, opts) {
+    opts = opts || {};
+    var ignoreTransfer = !!opts.ignoreTransferOffers;
     var target = Math.max(1, Math.min(8, Math.round(Number(weeks) || 1)));
     var beforeBalance = state.balance || 0;
     var beforeNews = {};
@@ -1402,6 +1422,8 @@
       // membuat sim 1 pekan mustahil; ia menghentikan sim panjang
       // setelah pekan pertama, dan selalu dilaporkan di ringkasan.
       var hard = blockers.filter(function (b) {
+        if (ignoreTransfer &&
+            (b.type === 'negotiation' || b.type === 'offer')) return false;
         return !(b.type === 'contract' && i === 0);
       });
       if (hard.length) { stopped = hard[0]; break; }
@@ -1414,7 +1436,7 @@
       var report = MG.playNextMatchday(state);
       if (state.matchdayIndex === mdBefore && !state.seasonOver) {
         stopped = { type: 'no-fixture', screen: 'jadwal',
-          label: 'Tidak ada matchday tersisa untuk disimulasikan' };
+          label: 'Tidak ada pekan tersisa untuk disimulasikan' };
         break;
       }
       if (report && report.res) {
@@ -1431,6 +1453,8 @@
           bye: true });
       }
       var after = MG.fastSimBlockers(state).filter(function (b) {
+        if (ignoreTransfer &&
+            (b.type === 'negotiation' || b.type === 'offer')) return false;
         return b.type !== 'contract' || i + 1 < target;
       });
       if (after.length && i + 1 < target) { stopped = after[0]; break; }
@@ -1467,7 +1491,11 @@
       news: important, newsCount: newNews.length, digestItems: digestItems, injuries: injuries,
       balanceBefore: beforeBalance, balanceAfter: state.balance || 0,
       balanceDelta: (state.balance || 0) - beforeBalance,
-      matchdayIndex: state.matchdayIndex, seasonOver: !!state.seasonOver };
+      matchdayIndex: state.matchdayIndex, seasonOver: !!state.seasonOver,
+      ignoredTransferOffers: ignoreTransfer,
+      pendingTransfer: MG.fastSimBlockers(state).filter(function (b) {
+        return b.type === 'negotiation' || b.type === 'offer';
+      }) };
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = MG;

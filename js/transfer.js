@@ -358,9 +358,9 @@
         fromMd: current.fromMd, toMd: current.toMd, matchday: md,
         weeksLeft: left, isDeadlineDay: left === 0, nearDeadline: left <= 2,
         text: left === 0
-          ? 'DEADLINE DAY — ' + current.label + ' tutup setelah pekan ini (matchday ' + current.toMd + ').'
-          : current.label + ' TERBUKA sampai matchday ' + current.toMd +
-            ' (' + left + ' pekan lagi, deadline day di matchday ' + current.toMd + ').'
+          ? 'DEADLINE DAY — ' + current.label + ' tutup setelah pekan ini (' + MG.pekanLabel(current.toMd) + ').'
+          : current.label + ' TERBUKA sampai ' + MG.pekanLabel(current.toMd) +
+            ' (' + left + ' pekan lagi, deadline day di ' + MG.pekanLabel(current.toMd) + ').'
       };
     }
     return {
@@ -368,9 +368,10 @@
       fromMd: next ? next.fromMd : null, toMd: next ? next.toMd : null,
       matchday: md, weeksLeft: null, isDeadlineDay: false, nearDeadline: false,
       text: next
-        ? 'Jendela transfer TUTUP. Berikutnya: ' + next.label + ' matchday ' +
-          next.fromMd + '–' + next.toMd + ' (deadline day matchday ' + next.toMd + ').'
-        : 'Jendela transfer TUTUP sampai musim berikutnya (awal musim matchday 0–6).'
+        ? 'Jendela transfer TUTUP. Berikutnya: ' + next.label + ' ' +
+          MG.pekanLabel(next.fromMd) + '–' + (next.toMd + 1) +
+          ' (deadline day ' + MG.pekanLabel(next.toMd) + ').'
+        : 'Jendela transfer TUTUP sampai musim berikutnya (awal musim Pekan 1–7).'
     };
   };
 

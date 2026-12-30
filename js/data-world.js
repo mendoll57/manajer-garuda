@@ -411,7 +411,17 @@
         c.color2 = i % 3 === 0 ? '#facc15' : '#ffffff';
         if (L3_CITY[c.name]) c.city = L3_CITY[c.name];
         if (!c.stadium || c.stadium === 'Belum diverifikasi') c.stadium = 'Stadion ' + (c.city || 'Indonesia');
-        c.dataStatus = 'semi-real'; c.logoType = 'wikipedia-nonfree'; c.playerData = 'real-squad';
+        c.dataStatus = 'semi-real';
+        // V3.10: Liga Nusantara mayoritas punya logo Wikipedia asli;
+        // pengecualian tanpa file ditandai eksplisit di bawah. Liga 4
+        // mempertahankan status per klub (prosedural tidak boleh
+        // ditimpa menjadi klaim logo Wikipedia, mis. Tri Brata).
+        if (tier === 3) {
+          c.logoType = 'wikipedia-nonfree';
+          c.playerData = 'real-squad';
+        } else if (c.logoType === 'procedural') {
+          c.logoFile = false;
+        }
       }
       if (!c.color2) c.color2 = '#ffffff';
     });
@@ -420,6 +430,19 @@
   tagIndonesia(MG.CLUBS_L2, 'id-championship', 2, 'real', 'wikipedia-nonfree');
   tagIndonesia(MG.CLUBS_L3, 'id-nusantara', 3, 'semi-real', 'procedural');
   tagIndonesia(MG.CLUBS_L4, 'id-liga4', 4, 'semi-real', 'procedural');
+  // V3.10: klub tanpa file logo asli (termasuk Pasuruan United &
+  // Tri Brata Rafflesia laporan user) memakai badge prosedural
+  // berlabel langsung, tanpa request PNG yang 404.
+  var NO_LOGO_FILE = {
+    'idn-l3-pasuruan-united': 1,
+    'idn-l3-persikutim-patriot-united': 1,
+    'idn-l3-putra-sang-fajar-fc': 1
+  };
+  (MG.CLUBS_L3 || []).concat(MG.CLUBS_L4 || []).forEach(function (c) {
+    if (NO_LOGO_FILE[c.id] || c.logoType === 'procedural') {
+      c.logoFile = false; c.logoType = 'procedural';
+    }
+  });
   (MG.CLUBS_ASEAN || []).forEach(function (c) {
     var w = MG.WORLD_CLUBS.find(function (x) { return x.id === c.id; });
     if (w) { c.country = w.country; c.leagueId = w.leagueId; c.color2 = w.color2; c.founded = w.founded; }
@@ -474,7 +497,9 @@
   // badge prosedural hanya fallback onerror bila file tidak ada/gagal dimuat.
   // V2.5.2: klub tanpa logo asli ditandai logoFile:false -> badge prosedural
   // langsung, tidak berpura-pura punya logo asli.
-  MG.hasRealLogo = function (club) { return !!club && club.logoFile !== false; };
+  MG.hasRealLogo = function (club) {
+    return !!club && club.logoFile !== false && club.logoType !== 'procedural';
+  };
   MG.dataStatusLabel = function (club) {
     if (!club) return '';
     if (club.reserve) return 'Tim B/reserve • tidak bisa promosi • logo asli Wikipedia';

@@ -342,15 +342,15 @@ test('ekonomi representatif semusim tetap seimbang dengan transfer lanjutan', ()
 
 test('guard file fase C: script, cache-bust 23, SW v3-20, UI transfer', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(index, /js\/transfer\.js\?v=20261230-58/, 'transfer.js dimuat cache-bust 23');
+  assert.match(index, /js\/transfer\.js\?v=20261230-59/, 'transfer.js dimuat cache-bust 23');
   assert.ok(!index.includes('20261228-14'), 'cache-bust lama bersih');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /manajer-garuda-v3-55/, 'SW v3-20');
+  assert.match(sw, /manajer-garuda-v3-56/, 'SW v3-20');
   assert.match(sw, /js\/transfer\.js/, 'transfer.js di precache SW');
   const ui = fs.readFileSync(path.join(root, 'js/ui.js'), 'utf8');
   for (const label of ['Negosiasi Berjalan', 'Klausul &amp; Kewajiban Transfer',
     'Deadline Day', 'Agen &amp; Loyalitas', 'buy-sellon', 'buy-installment',
-    'execute-buyback', 'counter-incoming', 'Jendela: matchday']) {
+    'execute-buyback', 'counter-incoming', 'Jendela: Pekan']) {
     assert.ok(ui.includes(label), 'UI memuat: ' + label);
   }
   const css = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8');

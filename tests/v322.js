@@ -5,7 +5,7 @@ const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'
 let passed=0;function test(n,fn){fn();passed++;console.log('ok -',n);}
 ['utils','i18n','data-clubs','data-expansion','data-indonesia-tiers','data-real','icons','data-world','data-lower','data-southamerica','data-liga4','data-fifa','data-league-rules','generate','engine','state','live','manager'].forEach(m=>require('../js/'+m+'.js'));
 const MG=globalThis.MG,ui=read('js/ui.js'),css=read('css/style.css');
-test('versi v51 SW v3-48',()=>{assert.match(read('index.html'),/20261230-58/);assert.match(read('sw.js'),/manajer-garuda-v3-55/);assert.match(ui,/Versi 3\./);});
+test('versi v51 SW v3-48',()=>{assert.match(read('index.html'),/20261230-59/);assert.match(read('sw.js'),/manajer-garuda-v3-56/);assert.match(ui,/Versi 3\./);});
 test('mode deskripsi pendek maks 2 baris',()=>{Object.values(MG.GAME_MODES).forEach(m=>{assert.ok(m.short&&m.short.length<=52,m.id+' '+m.short);});assert.match(ui,/modepick-desc/);assert.match(css,/\.modepick\{[^}]*min-height:48px/);assert.match(css,/-webkit-line-clamp:2/);});
 test('semua langkah compact',()=>{['country-grid','club-grid-compact','identity-nation-age','draft-row2','import-details'].forEach(c=>{assert.ok(ui.includes(c),c);assert.ok(css.includes('.'+c),c+' css');});assert.match(css,/\.draft-step-label\{display:none\}/);});
 test('button seragam onboarding',()=>{assert.match(css,/\.draft-actions \.btn\{min-height:46px\}/);assert.match(css,/\.identity-license\{min-height:40px/);});

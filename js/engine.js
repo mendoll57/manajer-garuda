@@ -307,29 +307,34 @@
   // detail=true menghasilkan laporan momen; false = simulasi cepat AI vs AI.
   MG.simMatch = function (rng, home, away, opts) {
     opts = opts || {};
-    var hp = MG.teamPower(home.xi, home.tactics);
-    var ap = MG.teamPower(away.xi, away.tactics);
-    var hAtt = hp.attack + (home.bonusAtt || 0), hDef = hp.defense + (home.bonusDef || 0);
-    var aAtt = ap.attack + (away.bonusAtt || 0), aDef = ap.defense + (away.bonusDef || 0);
-    // xG dasar Liga: ~1,35 gol/tim/laga; selisih kekuatan menggeser secara eksponensial.
-    var homeAdv = opts.neutral ? 0 : 2.6; // keunggulan kandang dalam poin rating
-    var lambdaH = clamp(1.32 * Math.exp((hAtt - aDef + homeAdv) / 16), 0.18, 3.6);
-    var lambdaA = clamp(1.12 * Math.exp((aAtt - hDef) / 16), 0.15, 3.4);
-    if (away.travelFatigue) lambdaA *= (1 - away.travelFatigue);
-    if (home.travelFatigue) lambdaH *= (1 - home.travelFatigue);
-    // Lingkungan: cuaca menggeser peluang kedua tim; lapangan menggeser
-    // sesuai gaya main masing-masing tim.
     var env = opts.env || null;
     var styleH = MG.teamStyleIndex(home.xi, home.tactics);
     var styleA = MG.teamStyleIndex(away.xi, away.tactics);
-    if (env && env.weather) {
-      lambdaH *= env.weather.chanceMult;
-      lambdaA *= env.weather.chanceMult;
+    // Lambda dihitung fungsi agar instruksi live (mentalitas) bisa
+    // menghitung ulang sisa laga dengan XI/taktik saat itu juga.
+    function computeLambdas(xiH, tacticsH, xiA, tacticsA) {
+      var hp2 = MG.teamPower(xiH, tacticsH);
+      var ap2 = MG.teamPower(xiA, tacticsA);
+      var hAtt = hp2.attack + (home.bonusAtt || 0), hDef = hp2.defense + (home.bonusDef || 0);
+      var aAtt = ap2.attack + (away.bonusAtt || 0), aDef = ap2.defense + (away.bonusDef || 0);
+      var homeAdv = opts.neutral ? 0 : 2.6;
+      var lH = clamp(1.32 * Math.exp((hAtt - aDef + homeAdv) / 16), 0.18, 3.6);
+      var lA = clamp(1.12 * Math.exp((aAtt - hDef) / 16), 0.15, 3.4);
+      if (away.travelFatigue) lA *= (1 - away.travelFatigue);
+      if (home.travelFatigue) lH *= (1 - home.travelFatigue);
+      if (env && env.weather) {
+        lH *= env.weather.chanceMult;
+        lA *= env.weather.chanceMult;
+      }
+      if (env && env.pitch) {
+        lH *= MG.pitchChanceMult(env.pitch.quality, styleH);
+        lA *= MG.pitchChanceMult(env.pitch.quality, styleA);
+      }
+      return { lambdaH: lH, lambdaA: lA, hp: hp2, ap: ap2 };
     }
-    if (env && env.pitch) {
-      lambdaH *= MG.pitchChanceMult(env.pitch.quality, styleH);
-      lambdaA *= MG.pitchChanceMult(env.pitch.quality, styleA);
-    }
+    var initialLambda = computeLambdas(home.xi, home.tactics, away.xi, away.tactics);
+    var hp = initialLambda.hp, ap = initialLambda.ap;
+    var lambdaH = initialLambda.lambdaH, lambdaA = initialLambda.lambdaA;
 
     var res = {
       homeId: home.club.id, awayId: away.club.id,
@@ -355,12 +360,97 @@
     }
 
     var sides = [
-      { key: 'H', team: home, lambda: lambdaH, xi: home.xi.slice(), bench: (home.bench || []).slice(), subsUsed: 0, windows: 0 },
-      { key: 'A', team: away, lambda: lambdaA, xi: away.xi.slice(), bench: (away.bench || []).slice(), subsUsed: 0, windows: 0 }
+      { key: 'H', team: home, tactics: Object.assign({}, home.tactics), lambda: lambdaH, xi: home.xi.slice(), bench: (home.bench || []).slice(), subsUsed: 0, windows: 0 },
+      { key: 'A', team: away, tactics: Object.assign({}, away.tactics), lambda: lambdaA, xi: away.xi.slice(), bench: (away.bench || []).slice(), subsUsed: 0, windows: 0 }
     ];
     var subMinutes = [46, 60, 72, 82];
+    // V3.10 instruksi live nyata: [{minute,type:'mentality',side,mentality},
+    // {minute,type:'sub',side,outId,inId}]. Berlaku untuk menit SETELAH
+    // menit instruksi; event/skor sebelum itu tidak berubah.
+    var liveInstructions = (opts.liveInstructions || []).map(function (x) {
+      return Object.assign({}, x, { applied: false });
+    }).sort(function (a, b) { return a.minute - b.minute; });
+    res.liveInstructions = [];
+    var MENTAL_RANK = { bertahan: -1, seimbang: 0, menyerang: 1 };
+    function applyLiveInstructions(minute) {
+      liveInstructions.forEach(function (instr) {
+        if (instr.applied || instr.minute >= minute) return;
+        instr.applied = true;
+        var side = instr.side === 'A' ? sides[1] : sides[0];
+        var other = instr.side === 'A' ? sides[0] : sides[1];
+        if (instr.type === 'mentality' &&
+            MENTAL_RANK[instr.mentality] != null) {
+          var beforeH = sides[0].lambda, beforeA = sides[1].lambda;
+          var oldMentality = side.tactics.mentality || 'seimbang';
+          var rankDiff = MENTAL_RANK[instr.mentality] -
+            (MENTAL_RANK[oldMentality] || 0);
+          side.tactics.mentality = instr.mentality;
+          var next = computeLambdas(sides[0].xi, sides[0].tactics,
+            sides[1].xi, sides[1].tactics);
+          sides[0].lambda = next.lambdaH;
+          sides[1].lambda = next.lambdaA;
+          // Dorongan live tambahan: menyerang membuka laga dua arah,
+          // bertahan menutupnya. Di atas efek teamPower mentalitas.
+          side.lambda *= 1 + 0.07 * rankDiff;
+          other.lambda *= 1 + 0.04 * rankDiff;
+          res.lambdaH = sides[0].lambda;
+          res.lambdaA = sides[1].lambda;
+          var possShift = 2 * rankDiff * (91 - minute) / 90;
+          res.stats.possH = Math.round(clamp(res.stats.possH +
+            (side.key === 'H' ? possShift : -possShift), 28, 72));
+          res.liveInstructions.push({ minute: instr.minute,
+            appliedMinute: minute, type: 'mentality', side: side.key,
+            from: oldMentality, mentality: instr.mentality,
+            lambdaHBefore: beforeH, lambdaABefore: beforeA,
+            lambdaHAfter: sides[0].lambda, lambdaAAfter: sides[1].lambda });
+          if (opts.detail) res.events.push({ minute: minute,
+            type: 'tactic', side: side.key,
+            text: side.team.club.name + ' mengubah mentalitas menjadi ' +
+              instr.mentality + ' — instruksi berlaku untuk sisa laga.' });
+        } else if (instr.type === 'sub') {
+          var outEntry = side.xi.find(function (e) {
+            return e.player.id === instr.outId && e.slot !== 'GK';
+          });
+          var inn = side.bench.find(function (pl) {
+            return pl.id === instr.inId && pl.pos !== 'GK';
+          });
+          if (!inn && outEntry) {
+            inn = side.bench.filter(function (pl) { return pl.pos !== 'GK'; })
+              .sort(function (a, b) {
+                return (MG.playerFitsSlot(b, outEntry.slot) ? 60 : 0) +
+                  MG.effRating(b, outEntry.slot) -
+                  ((MG.playerFitsSlot(a, outEntry.slot) ? 60 : 0) +
+                  MG.effRating(a, outEntry.slot));
+              })[0];
+          }
+          if (outEntry && inn && side.subsUsed < 5) {
+            side.bench = side.bench.filter(function (pl) {
+              return pl.id !== inn.id;
+            });
+            side.xi = side.xi.map(function (e) {
+              return e.player.id === outEntry.player.id
+                ? { player: inn, slot: e.slot } : e;
+            });
+            side.subsUsed++; side.windows++;
+            res.subs.push({ minute: minute, side: side.key,
+              outId: outEntry.player.id, outName: outEntry.player.name,
+              inId: inn.id, inName: inn.name, clubId: side.team.club.id,
+              reason: 'instruksi manajer saat live', liveInstruction: true });
+            res.liveInstructions.push({ minute: instr.minute,
+              appliedMinute: minute, type: 'sub', side: side.key,
+              outId: outEntry.player.id, inId: inn.id });
+            if (opts.detail) res.events.push({ minute: minute,
+              type: 'sub', side: side.key, playerId: inn.id,
+              text: side.team.club.name + ' melakukan pergantian atas ' +
+                'instruksi manajer: ' + inn.name + ' masuk menggantikan ' +
+                outEntry.player.name + '.' });
+          }
+        }
+      });
+    }
 
     for (var minute = 1; minute <= 90; minute++) {
+      applyLiveInstructions(minute);
       // Jendela pergantian: maks 5 pemain dalam maks 3 jendela (+ jeda babak).
       if (subMinutes.indexOf(minute) >= 0) {
         sides.forEach(function (side) {
@@ -597,6 +687,12 @@
       H: hp.staminaCost + envStamina + (home.travelFitness || 0),
       A: ap.staminaCost + envStamina + (away.travelFitness || 0)
     };
+    res.liveInstructions.forEach(function (instr) {
+      if (instr.type !== 'mentality') return;
+      var extra = (MENTAL_RANK[instr.mentality] || 0) * 2 *
+        Math.max(0, 90 - instr.appliedMinute) / 90;
+      res.staminaCost[instr.side] += extra;
+    });
     // Penjelasan hasil: kenapa skornya begitu.
     res.explanation = MG.explainResult(res, home, away);
     return res;

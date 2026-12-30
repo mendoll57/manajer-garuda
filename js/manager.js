@@ -1613,10 +1613,10 @@
     return state.jobOffers;
   };
 
-  // Terima tawaran: pindah klub sekarang (atau ditandai untuk musim depan bila
-  // musim berjalan? Di sini pindah langsung dengan musim baru di klub tujuan
-  // bila seasonOver; bila tengah musim, pindah langsung dan kalender dibangun
-  // ulang untuk liga tujuan — state transition penuh via MG.switchClub).
+  // Terima tawaran: tengah musim pindah langsung (musim yang sama,
+  // kalender dibangun ulang). Akhir musim (seasonOver) WAJIB lewat
+  // MG.nextSeason agar rollover umur/kontrak/promosi-degradasi jalan
+  // sekali sebelum pindah — jalur lama mengulang musim yang sama.
   MG.acceptJobOffer = function (state, offerId) {
     MG.ensureManager(state);
     MG.licenseAutoCheck(state, 'evaluasi pindah klub');
@@ -1626,7 +1626,17 @@
     if (!MG.switchClub) return { ok: false, msg: 'Fungsi pindah klub belum tersedia.' };
     var gate = MG.canManageClub(state, MG.clubData(offer.clubId));
     if (!gate.ok) return { ok:false, msg:gate.reason };
-    var res = MG.switchClub(state, offer);
+    var seasonBefore = state.season;
+    var res;
+    if (state.seasonOver && MG.nextSeason) {
+      MG.nextSeason(state, offer);
+      res = state.userClubId === offer.clubId && state.season === seasonBefore + 1
+        ? { ok: true, msg: 'Resmi menjadi manajer ' + offer.clubName +
+            ' untuk musim ' + state.season + '!' }
+        : { ok: false, msg: 'Pindah klub akhir musim gagal diproses.' };
+    } else {
+      res = MG.switchClub(state, offer);
+    }
     if (res.ok) {
       state.jobOffers = []; state.jobOffer = null;
       MG.signManagerContract(state, { seasons:3, salary:offer.salary,

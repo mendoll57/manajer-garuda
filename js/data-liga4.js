@@ -78,6 +78,11 @@
     {id:"idn-l4-persigubin-bintang-mountains", name:"Persigubin Bintang Mountains", short:"PGB", city:"Oksibil", stadium:"Lapangan Kabiding", cap:3000, color:"#be185d", color2:"#ffffff", founded:2003, country:"ID", leagueId:"id-liga4", tier:4, island:"Papua", province:"Papua Pegunungan", group:"d", strength:56, fan:1, ticket:10000, rival:"", coef:0.42, financeScale:0.08, dataStatus:"semi-real", logoType:"wikipedia-nonfree", playerData:"generated", reserve:false, wikiTitle:"Persigubin Bintang Mountains"},
     {id:"idn-l4-persipuncak-puncak-carstensz", name:"Persipuncak Puncak Carstensz", short:"PPC", city:"Ilaga", stadium:"Lapangan Trikora", cap:4000, color:"#ca8a04", color2:"#facc15", founded:2008, country:"ID", leagueId:"id-liga4", tier:4, island:"Papua", province:"Papua Tengah", group:"d", strength:56, fan:1, ticket:10000, rival:"", coef:0.42, financeScale:0.08, dataStatus:"semi-real", logoType:"wikipedia-nonfree", playerData:"generated", reserve:false, wikiTitle:"Persipuncak Puncak"}
   ];
+  // V3.10: badge prosedural berlabel, tanpa request PNG 404
+  // (Tri Brata Rafflesia, PS Bangka, Wahana, dll).
+  CLUBS.forEach(function (c) {
+    if (c.logoType === 'procedural') c.logoFile = false;
+  });
   MG.CLUBS_L4_PLAYABLE = CLUBS;
   MG.LIGA4_GROUPS = [
     { id: 'a', name: 'Grup A — Sumatra & Banten', clubIds: ["idn-l4-tri-brata-rafflesia", "idn-l4-ps-palembang", "idn-l4-josal-piaman", "idn-l4-ps-peureulak-raya", "idn-l4-pspp-padang-panjang", "idn-l4-kmp-bumara", "idn-l4-ps-kwarta-deli-serdang", "idn-l4-persidi-idi-rayeuk", "idn-l4-harin", "idn-l4-ps-bangka", "idn-l4-psab-aceh-besar", "idn-l4-persebri-batanghari", "idn-l4-persikomet-metro", "idn-l4-victory-dairi", "idn-l4-persic-cilegon", "idn-l4-wahana"] },

@@ -1947,7 +1947,8 @@
 
   // Mainkan satu fixture timnas. Mengembalikan laporan {match,res,label}
   // yang kompatibel dengan live match UI, atau null bila tidak ada.
-  MG.playNationalFixture = function (state, fixtureId) {
+  MG.playNationalFixture = function (state, fixtureId, opts) {
+    opts = opts || {};
     var nat = MG.ensureNational(state);
     var fixture = fixtureId
       ? nat.fixtures.find(function (f) { return f.id === fixtureId && !f.played; })
@@ -2050,7 +2051,8 @@
           'Perjalanan ' + away.club.name + ': ±' + MG.fmtNum(natTravel.km) +
           ' km (' + natTravel.label + '), peluang tim tamu −' + natTravel.fatiguePct + '%.'] };
     }
-    var res = MG.simMatch(rng, home, away, { detail: true, neutral: fixture.neutral, env: natEnv });
+    var res = MG.simMatch(rng, home, away, { detail: true, neutral: fixture.neutral, env: natEnv,
+      liveInstructions: opts.liveInstructions || [] });
     if (fixture.knockout && res.homeGoals === res.awayGoals) {
       var idnWin = rng.chance(0.5 + (idnTeam.strength - oppTeam.strength) / 120);
       var homeWin = fixture.homeId === myId(state) ? idnWin : !idnWin;
@@ -2202,7 +2204,7 @@
         nat.lastWindowNews !== next.id) {
       nat.lastWindowNews = next.id;
       news(state, 'FIFA matchday dekat: ' + myTeam(state).name + ' vs ' + next.opponentName,
-        next.label + ' dimainkan setelah matchday klub ' + next.dueMd +
+        next.label + ' dimainkan setelah ' + MG.pekanLabel(next.dueMd) + ' klub' +
         '. Pastikan skuad panggilan 23-26 pemain sudah dipilih di menu Timnas.',
         'info', 'penting');
     }
