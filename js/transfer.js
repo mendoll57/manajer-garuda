@@ -599,6 +599,9 @@
     var agentFee = MG.agentFeeFor(player, fee, wageOffer);
     // Kemampuan bayar pembeli (tunai sekarang + fee agen).
     if (toId === state.userClubId) {
+      if (fee > 0 && MG.financeEmbargo && MG.financeEmbargo(state))
+        return { ok: false, msg: 'Embargo transfer: saldo klub minus, ' +
+          'dewan melarang pembelian berbayar sampai saldo positif.' };
       if (upfront + agentFee > state.balance)
         return { ok: false, msg: 'Dana tidak cukup: butuh tunai ' + MG.fmtRp(upfront) +
           ' + fee agen ' + MG.fmtRp(agentFee) + ', saldo ' + MG.fmtRp(state.balance) +

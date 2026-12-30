@@ -198,10 +198,10 @@ test('sim representatif: musim Persija selesai, ekonomi tidak meledak oleh staff
 });
 
 test('guard: cache-bust 28, SW v3-25, anti-zoom & form 16px utuh', () => {
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261230-57/);
-  assert.match(read('index.html'), /css\/style\.css\?v=20261230-57/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261230-58/);
+  assert.match(read('index.html'), /css\/style\.css\?v=20261230-58/);
   assert.ok(!/maximum-scale|user-scalable=no/.test(read('index.html')), 'pinch-zoom dibuka (panduan UI v2)');
-  assert.match(read('sw.js'), /manajer-garuda-v3-54/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-55/);
   const css = read('css/style.css');
   assert.match(css, /\.staff-grid/);
   assert.match(css, /touch-action:manipulation/);

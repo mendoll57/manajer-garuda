@@ -2350,3 +2350,6 @@ h1{font-size:27px} h2{font-size:19px} h3{font-size:16px}
   .bp-sheet{animation:none;transition:none}
   .bp-live .momentum-live i{transition:none}
 }
+/* V3.9 kartu lisensi onboarding: teks syarat tier membungkus, tidak overlap */
+.onboarding-wrap .identity-license{flex-wrap:wrap;white-space:normal;min-width:0}
+.onboarding-wrap .identity-license b,.onboarding-wrap .identity-license span{white-space:normal;overflow-wrap:anywhere;min-width:0}

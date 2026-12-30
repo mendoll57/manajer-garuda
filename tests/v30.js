@@ -21,10 +21,10 @@ function career(opts) {
     gameMode: 'normal', seed: 3001 }, opts || {}));
 }
 
-test('versi v47 / SW v3-44 / cache-bust 20261230-57', () => {
-  assert.ok(read('index.html').includes('js/ui.js?v=20261230-57'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-54'));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-57'"));
+test('versi v47 / SW v3-44 / cache-bust 20261230-58', () => {
+  assert.ok(read('index.html').includes('js/ui.js?v=20261230-58'));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-55'));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-58'"));
 });
 
 test('avatar preset + customise SVG prosedural tersimpan', () => {
@@ -57,7 +57,7 @@ test('kewarganegaraan 211 FIFA dan pemetaan Story katalog', () => {
 test('lisensi memengaruhi rating awal, klub, gaji, dan tawaran', () => {
   const low = career({ identity: { licenseTier: 'grassroots',
     nationalityCode: 'IDN', avatar: { preset: 'klasik' } } });
-  const pro = career({ identity: { licenseTier: 'pro',
+  const pro = career({ gameMode: 'sandbox', identity: { licenseTier: 'pro',
     nationalityCode: 'IDN', avatar: { preset: 'elegan' } } });
   assert.equal(low.managerProfile.rating, 45);
   assert.equal(pro.managerProfile.rating, 78);
@@ -72,7 +72,8 @@ test('lisensi memengaruhi rating awal, klub, gaji, dan tawaran', () => {
 });
 
 test('kursus lisensi berbayar, berwaktu, lalu naik tier', () => {
-  const s = career();
+  const s = career({ identity: { licenseTier: 'c',
+    nationalityCode: 'IDN', avatar: {} } });
   s.balance = 100e9;
   const before = s.balance;
   const res = MG.enrollLicenseCourse(s);
@@ -85,7 +86,8 @@ test('kursus lisensi berbayar, berwaktu, lalu naik tier', () => {
 });
 
 test('teks lisensi konsisten: rating awal vs syarat diskon kursus', () => {
-  const s = career();
+  const s = career({ identity: { licenseTier: 'c',
+    nationalityCode: 'IDN', avatar: {} } });
   s.managerProfile.rating = 55;
   s.managerProfile.trophies = 1;
   s.managerProfile.promotions = 0;
@@ -110,7 +112,7 @@ test('cutscene sambutan + tanda tangan semua mode dan keramaian diskalakan', () 
   });
   const quiet = career({ identity: { licenseTier: 'grassroots',
     nationalityCode: 'IDN', avatar: {} } });
-  const loud = career({ identity: { licenseTier: 'pro',
+  const loud = career({ gameMode: 'sandbox', identity: { licenseTier: 'pro',
     nationalityCode: 'IDN', avatar: {} } });
   loud.managerProfile.rating = 95;
   loud.managerIdentity.fameBonus = 20;
@@ -122,7 +124,7 @@ test('cutscene sambutan + tanda tangan semua mode dan keramaian diskalakan', () 
 });
 
 test('pindah klub dan perpanjang kontrak memicu cutscene tanda tangan', () => {
-  const s = career({ identity: { licenseTier: 'pro',
+  const s = career({ gameMode: 'sandbox', identity: { licenseTier: 'pro',
     nationalityCode: 'IDN', avatar: {} } });
   s.cutsceneQueue = [];
   const offer = { id: 'tes', clubId: 'persija', clubName: 'Persija Jakarta',
@@ -183,7 +185,7 @@ test('data kartu pelatih menggabungkan identitas dan achievement', () => {
   s.history = [{ season: 2026, userClubId: 'persib', position: 1 }];
   const d = MG.coachCardData(s);
   assert.equal(d.name, 'Bos Tes');
-  assert.equal(d.license.id, 'c');
+  assert.equal(d.license.id, 'b');
   assert.ok(d.achievements.length > 0);
   assert.ok(d.history.join(' ').includes('Persib Bandung'));
   const ui = read('js/ui.js');

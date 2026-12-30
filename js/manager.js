@@ -40,13 +40,30 @@
       courseWeeks:10, needRating:74, needHonours:2,
       auto:{ rating:82, honours:7, wins:160, seasons:10 } },
     { id:'pro', label:'Lisensi Pro', short:'PRO', startRating:78,
-      maxStrength:99, minDivision:1, salaryMult:1.8, courseCost:0,
-      courseWeeks:0, needRating:100, needHonours:99,
+      maxStrength:99, minDivision:1, salaryMult:1.8, courseCost:5e9,
+      courseWeeks:12, needRating:82, needHonours:4,
       auto:null }
   ];
   MG.licenseTier = function (id) {
     return MG.LICENSE_TIERS.find(function (x) { return x.id === id; }) ||
       MG.LICENSE_TIERS[1];
+  };
+  // V3.9 lisensi awal tidak lagi gratis sampai Pro: Story mulai D,
+  // Normal maks B (cukup untuk divisi teratas domestik; A/Pro diraih
+  // lewat kursus/prestasi agar kursus bermakna), Sandbox bebas.
+  MG.startLicenseCap = function (gameMode) {
+    return gameMode === 'story' ? 'grassroots'
+      : gameMode === 'sandbox' ? 'pro' : 'b';
+  };
+  MG.clampStartLicense = function (gameMode, licenseId) {
+    var cap = MG.LICENSE_TIERS.findIndex(function (x) {
+      return x.id === MG.startLicenseCap(gameMode);
+    });
+    var idx = MG.LICENSE_TIERS.findIndex(function (x) {
+      return x.id === licenseId;
+    });
+    if (idx < 0) idx = cap;
+    return MG.LICENSE_TIERS[Math.min(idx, cap)].id;
   };
   MG.AVATAR_PRESETS = [
     { id:'klasik', label:'Klasik', face:'oval', hair:'pendek', skin:'#c68863',

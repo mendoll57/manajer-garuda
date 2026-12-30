@@ -1529,6 +1529,39 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.9 (Alur & Keseimbangan)
+
+- Scope laporan playtest 2026-12-30 (saldo/lisensi/Liga 4/difficulty/
+  pekan). (1) Saldo minus Normal/Story berakibat bertahap diskala gaji
+  bulanan: L1 peringatan + embargo transfer masuk berbayar (beli/pinjam),
+  L2 ultimatum dewan deadline + kepercayaan/moral turun + pemain bergaji
+  terbesar didaftarkan jual, deadline lewat/utang ekstrem/akhir musim
+  krisis dalam = dipecat. Sandbox bebas. Minus Rp5T kini dipecat tengah
+  musim, bukan selesai utuh.
+- (2) Lisensi onboarding tidak membingungkan: Normal mulai maks Lisensi B
+  (default B, Super League terbuka, klub terpilih tidak terkunci),
+  A/Pro diraih lewat kursus berbayar (Pro 12 pekan) atau prestasi;
+  Story tetap D, Sandbox bebas Pro. Kartu lisensi menampilkan batas
+  kekuatan + tier, alasan kunci klub terlihat di kartu (bukan tooltip),
+  pilihan liga/klub otomatis klub eligible terkuat.
+- (3) Grup Liga 4 tidak menyusut: klub degradasi mengisi defisit target
+  regional A16/B17/C14/D12 dan pool save lama timpang diseimbangkan
+  ulang (migrasi + tiap musim). Terverifikasi 4 musim ukuran persis
+  target, pool tetap 59.
+- (4) Sulit benar sulit: aiBonus 1,2 -> 2,6. Bulk sim tanpa ngatur:
+  Real Madrid juara 1/6 (sebelumnya 3/3), Persib 0/6 juara (pos
+  2,9,2,4 + 2x dipecat dewan), Arsenal 2/4. Manajemen aktif tetap bisa
+  juara; tanpa ngatur tidak lagi otomatis 3 besar.
+- (5) Nomor pekan cocok laga: header Beranda/Berita/Jadwal menampilkan
+  label fixture berikutnya (mis. "Super League Pekan 1" setelah supercup
+  pembuka), progres kalender campuran dilabeli "Kalender X/N", akhir
+  musim "Super League Pekan 34" bukan "Pekan 55".
+- Berita pengumuman V3.9 sekali untuk save lama (`uxV39`) + karier
+  baru. Entry v58, SW v3-55, cache-bust 20261230-58, test `tests/v39.js`.
+- Antrean berikutnya (belum dikerjakan): duplikat juara ringkasan,
+  Sim 4 Pekan berhenti, live match pindah menu, file/logo hilang,
+  regression blueprint.
+
 ## Manajer Garuda V3.8 (Bug Kritis: Pinjaman, Kiper, Regenerasi AI)
 
 - Scope dialihkan dari regression blueprint ke 3 bug kritis laporan
@@ -2032,7 +2065,8 @@ pekerjaan bertahap:
 | V3.6 | Blueprint fase 6: redesign Akademi, Staff, Fasilitas, Jadwal, Berita, Timnas, Karier, Target Dewan, Editor, Pengaturan, Saham, Toko Aset + gap ringkasan Transfer desktop | selesai |
 | V3.7 | Blueprint fase 7: modal/bottom sheet/drawer/dialog, detail pemain/staff, negosiasi, sponsor, pencarian global, tutorial, laporan laga, live match + gap V3.6 | selesai |
 | V3.8 | Bug kritis: pinjaman kembali ke klub asal, lantai skuad/kiper + emergency squad, regenerasi youth AI tahunan | selesai |
-| V3.9+ | Berikutnya berurutan: saldo minus, lisensi onboarding, Liga 4 menyusut, difficulty, nomor pekan, duplikat juara, Sim 4 berhenti, live match pindah menu, file/logo hilang, regression blueprint | berikutnya |
+| V3.9 | Alur & keseimbangan: krisis keuangan bertahap + embargo/ultimatum/pecat, lisensi awal Normal maks B, grup Liga 4 stabil, Sulit aiBonus 2,6, label pekan cocok laga | selesai |
+| V3.10+ | Berikutnya berurutan: duplikat juara ringkasan, Sim 4 berhenti, live match pindah menu, file/logo hilang, regression blueprint | berikutnya |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
 Wikipedia dengan rating kalibrasi game; status `real/semi-real/generated`

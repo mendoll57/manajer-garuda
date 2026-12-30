@@ -802,6 +802,21 @@
         else (data.freeAgents = data.freeAgents || []).push(pl);
       });
     });
+    if (!data.uxV39) {
+      data.uxV39 = true;
+      if (MG.rebalanceLiga4Groups) MG.rebalanceLiga4Groups(data);
+      if (MG.addNews) MG.addNews(data, {
+        cat: 'klub', kind: 'info', importance: 'penting',
+        title: 'Alur & keseimbangan diperbaiki (V3.9)',
+        body: 'Saldo minus kini berakibat bertahap (peringatan, embargo ' +
+          'transfer, ultimatum dewan, pemecatan bila krisis berkepanjangan; ' +
+          'Sandbox bebas). Lisensi awal Normal maks B, A/Pro lewat ' +
+          'kursus/prestasi. Grup Liga 4 tidak lagi menyusut, tingkat ' +
+          'Sulit benar-benar sulit, dan nomor pekan mengikuti laga ' +
+          'berikutnya. Progres kariermu tidak berubah.',
+        action: { screen: 'berita', label: 'Lihat Berita' }
+      });
+    }
     if (!data.uxV38) {
       data.uxV38 = true;
       if (MG.addNews) MG.addNews(data, {

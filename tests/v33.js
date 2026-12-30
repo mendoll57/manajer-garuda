@@ -4,11 +4,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 let passed=0;function test(n,fn){fn();passed++;console.log('ok -',n);}
 const ui=read('js/ui.js'),css=read('css/style.css');
-test('versi v54 SW v3-51 cache 20261230-57',()=>{
-  assert.ok((read('index.html').match(/20261230-57/g)||[]).length>=20);
-  assert.match(read('sw.js'),/manajer-garuda-v3-54/);
-  assert.match(read('js/generate.js'),/DATA_VERSION = '20261230-57'/);
-  assert.match(ui,/Versi 3\.8/);
+test('versi v54 SW v3-51 cache 20261230-58',()=>{
+  assert.ok((read('index.html').match(/20261230-58/g)||[]).length>=20);
+  assert.match(read('sw.js'),/manajer-garuda-v3-55/);
+  assert.match(read('js/generate.js'),/DATA_VERSION = '20261230-58'/);
+  assert.match(ui,/Versi 3\.9/);
 });
 test('Beranda pola blueprint',()=>{
   ['bp-page bp-home','bp-page-head','bp-next','Detail laga','bp-summary','bp-news'].forEach(x=>assert.ok(ui.includes(x),x));
