@@ -2197,3 +2197,156 @@ h1{font-size:27px} h2{font-size:19px} h3{font-size:16px}
 .bp-settings .identity-license{white-space:normal;overflow-wrap:anywhere;min-width:0;width:100%;text-align:left}
 .bp-settings .identity-license b,.bp-settings .identity-license span{white-space:normal;overflow-wrap:anywhere;min-width:0}
 @media(max-width:380px){.bp-settings .identity-license{flex-wrap:wrap}}
+
+/* V3.7 blueprint fase 7: modal/bottom sheet/drawer/dialog, detail
+   pemain/staff, negosiasi, sponsor, pencarian global, tutorial,
+   laporan laga + live match. Adaptive dark minimal: mobile = bottom
+   sheet, desktop = dialog tengah (drawer Menu Lainnya dari kanan).
+   Markup/data-act/engine/save tidak berubah. */
+.bp-sheet-bg{align-items:flex-end;padding:0;background:rgba(4,8,6,.72)}
+.bp-sheet{width:100%;max-width:640px;max-height:92dvh;border-radius:20px 20px 0 0;
+  border-bottom:0;background:var(--bg2);box-shadow:0 12px 32px rgba(0,0,0,.5);
+  animation:mg-fade-up .22s ease both}
+.bp-sheet .modal-head{padding:8px 16px 12px;border-bottom:1px solid var(--line)}
+.bp-sheet .modal-handle{width:44px;height:4px;margin:4px auto 12px;background:var(--line)}
+.bp-sheet .modal-title{font-size:18px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.bp-sheet .modal-close{min-width:44px;min-height:44px;flex:none}
+.bp-sheet .modal-body{padding:16px;overscroll-behavior:contain}
+.bp-sheet .modal-footer{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);background:var(--bg2)}
+.bp-sheet .modal-footer .btn{flex:1 1 140px;min-height:48px;width:auto}
+.bp-sheet input,.bp-sheet select,.bp-sheet textarea{font-size:16px;min-height:48px;max-width:100%}
+.bp-sheet .btn{min-height:44px}
+.bp-sheet button:focus-visible,.bp-live button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bp-sheet .card{margin-bottom:12px}
+.bp-sheet-panel-confirm{max-width:480px}
+.bp-sheet-panel-search,.bp-sheet-panel-tutorial{max-width:640px}
+.bp-sheet-panel-player,.bp-sheet-panel-staff,.bp-sheet-panel-negotiation,
+.bp-sheet-panel-sponsor,.bp-sheet-panel-report{max-width:760px}
+@media(min-width:700px){
+  .bp-sheet-bg{align-items:center;padding:24px}
+  .bp-sheet{border-radius:20px;border-bottom:1px solid var(--line);max-height:90dvh}
+  .bp-sheet .modal-handle{display:none}
+  .bp-sheet .modal-head{padding-top:16px}
+  .bp-sheet .modal-body{padding:20px}
+  .bp-sheet .modal-footer{padding:12px 20px 20px}
+}
+@media(min-width:1024px){
+  .bp-sheet-drawer{align-items:stretch;justify-content:flex-end;padding:0}
+  .bp-sheet-panel-drawer{width:min(420px,100%);max-width:420px;height:100dvh;max-height:100dvh;
+    border-radius:20px 0 0 20px;border-right:0}
+  .bp-sheet-panel-drawer .modal-body{padding:20px}
+}
+/* Drawer/sheet menu */
+.bp-sheet .sheet-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bp-sheet .sheet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bp-sheet .sheet-item{min-height:52px;border-radius:12px;text-align:left;overflow-wrap:anywhere}
+@media(max-width:380px){.bp-sheet .sheet-grid{grid-template-columns:1fr 1fr}.bp-sheet .modal-body{padding:12px}}
+/* Detail pemain/staff */
+.bp-detail-hero{padding:4px 0 12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.bp-detail-hero p{margin:0;font-size:20px;line-height:1.3;overflow-wrap:anywhere}
+.bp-sheet-panel-player .player-facts,.bp-sheet-panel-negotiation .player-facts{display:flex;flex-wrap:wrap;gap:8px}
+.bp-sheet-panel-player .kpi,.bp-report-kpi .kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bp-detail-actions,.bp-sheet-panel-player .player-modal-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bp-detail-actions .btn,.bp-sheet-panel-player .player-modal-actions .btn{width:100%;min-height:48px;white-space:normal;overflow-wrap:anywhere}
+.bp-sheet-panel-player .attr-grid{gap:8px}
+.bp-sheet-panel-player .history-charts{display:grid;gap:12px}
+.bp-staff-detail{padding:12px 0 16px;border-bottom:1px solid var(--line)}
+.bp-staff-detail .staff-skills,.bp-staff-card .staff-skills{gap:8px 16px}
+.bp-sheet-panel-staff .staff-cost{gap:8px;padding:12px;border-radius:12px}
+@media(max-width:560px){.bp-staff-detail .staff-skills,.bp-staff-card .staff-skills{grid-template-columns:1fr}}
+@media(min-width:768px){
+  .bp-sheet-panel-player .kpi,.bp-report-kpi .kpi{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .bp-detail-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .bp-sheet-panel-player .history-charts{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* Negosiasi (transfer/kontrak) + kartu negosiasi di halaman */
+.bp-negotiation{border-radius:16px;padding:16px;min-width:0}
+.bp-negotiation .negotiation-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bp-negotiation .negotiation-actions .btn{width:100%;min-height:48px;white-space:normal;overflow-wrap:anywhere}
+.bp-sheet-panel-negotiation .grid2{gap:12px;min-width:0}
+.bp-sheet-panel-negotiation .valrect{min-height:52px;border-radius:12px}
+.bp-sheet-panel-negotiation .chiprow{gap:8px;flex-wrap:wrap}
+@media(max-width:560px){.bp-sheet-panel-negotiation .grid2{grid-template-columns:1fr}}
+/* Sponsor modal */
+.bp-sheet-panel-sponsor .sponsor-popup-list{display:grid;grid-template-columns:1fr;gap:12px}
+.bp-sheet-panel-sponsor .sponsor-incoming-card{border-radius:16px;padding:16px;min-width:0}
+.bp-sheet-panel-sponsor .sponsor-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bp-sheet-panel-sponsor .sponsor-actions{display:flex;flex-wrap:wrap;gap:8px}
+.bp-sheet-panel-sponsor .sponsor-actions .btn{flex:1 1 120px;min-height:44px;width:auto}
+@media(min-width:768px){.bp-sheet-panel-sponsor .sponsor-facts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Pencarian global + tutorial */
+.bp-sheet-panel-search .global-search-row{display:flex;gap:8px;align-items:stretch}
+.bp-sheet-panel-search .global-search-row input{flex:1 1 auto;min-width:0}
+.bp-sheet-panel-search .global-search-row .btn{flex:none;width:auto;min-height:48px}
+.bp-sheet-panel-search .global-group{margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.bp-sheet-panel-search .global-row{min-height:52px;width:100%;text-align:left;overflow-wrap:anywhere}
+.bp-sheet-panel-search .global-examples{display:flex;flex-wrap:wrap;gap:8px}
+.bp-sheet-panel-tutorial .tutorial-card{text-align:left;min-width:0}
+.bp-sheet-panel-tutorial .tutorial-ico{width:56px;height:56px;border-radius:16px}
+.bp-sheet-panel-tutorial .tutorial-dots{display:flex;flex-wrap:wrap;gap:8px}
+.bp-sheet-panel-tutorial .tutorial-dot{min-width:44px;min-height:44px}
+.bp-sheet-panel-tutorial .tutorial-actions{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.bp-sheet-panel-tutorial .tutorial-actions .btn{flex:1 1 120px;min-height:48px;width:auto}
+@media(max-width:480px){.bp-sheet-panel-search .global-search-row{flex-direction:column}.bp-sheet-panel-search .global-search-row .btn{width:100%}}
+/* Live match + laporan laga */
+.bp-live{max-width:1080px}
+.bp-live-card{padding:16px;min-width:0}
+.bp-live-hero{text-align:center;padding:8px 0 4px}
+.bp-live-meta{text-align:center;margin:0 0 4px;overflow-wrap:anywhere}
+.bp-score-row{align-items:center;gap:12px;margin-top:8px}
+.bp-score-row .grow{min-width:0;overflow-wrap:anywhere}
+.bp-live .scorebig,.bp-report .scorebig{font-size:40px;font-variant-numeric:tabular-nums}
+.bp-live-controls{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.bp-live-controls .btn{flex:1 1 140px;width:auto;min-height:48px}
+.bp-live-controls .segmented{display:flex;flex:1 1 160px}
+.bp-live-controls .segmented-btn{flex:1;min-height:48px}
+.bp-live-grid{display:grid;gap:12px}
+.bp-live-panel{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:16px;min-width:0}
+.bp-live-panel h3,.bp-live-feed h3,.bp-ratings h3{margin:0 0 12px}
+.bp-live-stats .tablewrap{max-width:100%;overflow-x:auto}
+.bp-live-feed{margin-top:16px;min-width:0}
+.bp-live-feed .live-feed{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:16px;padding:4px 16px;background:var(--surface)}
+.bp-report-feed .event,.bp-live-feed .event{align-items:flex-start;overflow-wrap:anywhere}
+.bp-ratings{margin-top:16px;min-width:0}
+.bp-ratings-grid{gap:12px;min-width:0}
+.bp-ratings .tablewrap{max-width:100%;overflow-x:auto}
+.bp-report{min-width:0}
+.bp-report .momentum{height:64px}
+@media(max-width:640px){
+  .bp-live-card{padding:12px}.bp-live .scorebig,.bp-report .scorebig{font-size:34px}
+  .bp-live-controls .btn{flex-basis:44%}.bp-live-feed .live-feed{max-height:340px;padding:4px 12px}
+  .bp-ratings-grid{grid-template-columns:1fr}
+}
+@media(min-width:768px){
+  .bp-live-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+  .bp-live-feed .live-feed{max-height:520px}
+}
+/* Gap V3.6: hero berita tidak menyisakan kolom teks kosong */
+.news-paper.news-lead .news-body{columns:1;max-width:72ch}
+@media(min-width:760px){
+  .news-columns:has(>.news-paper:nth-child(2):last-child)>.news-paper:last-child{grid-column:1/-1}
+}
+/* Gap V3.6: chart saham berlabel sumbu + tombol nonaktif jelas */
+.share-chart-wrap{margin:8px 0}
+.share-chart-cap{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-bottom:4px}
+.share-chart{width:100%;height:auto;display:block}
+.share-axis{stroke:var(--line);stroke-width:1}
+.share-axis-title{fill:var(--muted);font-size:10px;font-weight:700}
+.share-axis-label{fill:var(--muted);font-size:10px}
+.bp-shares .asset-buy:disabled{opacity:.45;cursor:not-allowed}
+.share-cant{margin-top:8px}
+/* Gap V3.6: avatar placeholder akademi (inisial, bukan kotak kosong) */
+.academy-avatar{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+  background:var(--accent-dim);border:1px solid var(--accent);color:var(--accent);
+  font-weight:800;font-size:14px;letter-spacing:.02em}
+/* Gap V3.6: Karier desktop masonry, tidak ada kolom kosong */
+@media(min-width:1024px){
+  .bp-career{display:block;columns:2;column-gap:12px}
+  .bp-career>.bp-page-head,.bp-career>.bp-stat-strip{column-span:all;margin-bottom:12px}
+  .bp-career>.card,.bp-career>details{break-inside:avoid;margin-bottom:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .bp-sheet{animation:none;transition:none}
+  .bp-live .momentum-live i{transition:none}
+}

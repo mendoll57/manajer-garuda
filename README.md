@@ -1529,6 +1529,29 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.7 (Blueprint Modal & Live Match)
+
+- Fase 7 blueprint redesign disetujui (adaptive dark minimal):
+  modal/bottom sheet/drawer/dialog satu pola — mobile bottom sheet
+  (handle, header + footer sticky, safe-area), desktop dialog tengah
+  per jenis (detail pemain/staff, negosiasi, sponsor, laporan lebih
+  lebar; konfirmasi ringkas), Menu Lainnya jadi drawer kanan di
+  desktop. Detail pemain/staff, negosiasi transfer/kontrak, modal
+  sponsor, pencarian global, dan tutorial dirapikan (hero detail,
+  aksi grid, target sentuh >=44px, input 16px anti-zoom).
+- Live match + laporan pertandingan redesign: hero skor, kontrol
+  play/pause/kecepatan segmented, panel momentum + statistik live
+  berdampingan di desktop, feed komentar/momen berbingkai, rating
+  pemain per tim. Data-act, engine, dan skema save tidak berubah.
+- Gap V3.6 ditutup: hero berita tidak lagi menyisakan kolom teks
+  kosong; tombol Beli Saham nonaktif bila saldo pribadi kurang untuk
+  porsi terpilih (berubah mengikuti pilihan porsi) + label sumbu
+  chart saham (harga 1% Rp dan pekan); baris akademi memakai avatar
+  placeholder inisial, bukan kotak nomor kosong; Karier desktop
+  masonry dua kolom tanpa kolom kosong; duplikasi heading Toko Aset
+  (judul kartu kini "Katalog & Kepemilikan").
+  Entry v56, SW v3-53, cache-bust 20261230-56, test baru `tests/v37.js`.
+
 ## Manajer Garuda V3.6 (Blueprint Halaman Lainnya)
 
 - Fase 6 blueprint redesign disetujui (adaptive): Akademi, Staff,
@@ -1981,8 +2004,8 @@ pekerjaan bertahap:
 | V3.4 | Blueprint fase 4: redesign Taktik & Kompetisi, alur negara-tier-liga-klub, sortir rating global, Perlu Perhatian bisa dibuka | selesai |
 | V3.5 | Blueprint fase 5: redesign Transfer, Scouting, Marketplace, Keuangan, Sponsor + gap V3.4 | selesai |
 | V3.6 | Blueprint fase 6: redesign Akademi, Staff, Fasilitas, Jadwal, Berita, Timnas, Karier, Target Dewan, Editor, Pengaturan, Saham, Toko Aset + gap ringkasan Transfer desktop | selesai |
-| V3.7 | Blueprint fase 7: modal, bottom sheet, live match | berikutnya |
-| V3.8+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
+| V3.7 | Blueprint fase 7: modal/bottom sheet/drawer/dialog, detail pemain/staff, negosiasi, sponsor, pencarian global, tutorial, laporan laga, live match + gap V3.6 | selesai |
+| V3.8 | Berikutnya: liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | berikutnya (40+ jam + kurasi data/legal) |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
 Wikipedia dengan rating kalibrasi game; status `real/semi-real/generated`

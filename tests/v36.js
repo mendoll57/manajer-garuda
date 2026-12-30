@@ -10,11 +10,11 @@ function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 const ui = read('js/ui.js');
 const css = read('css/style.css');
 
-test('versi v55 SW v3-52 cache 20261230-55', () => {
-  assert.ok((read('index.html').match(/20261230-55/g) || []).length >= 20);
-  assert.match(read('sw.js'), /manajer-garuda-v3-52/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-55'/);
-  assert.match(ui, /Versi 3\.6/);
+test('versi v56 SW v3-53 cache 20261230-56', () => {
+  assert.ok((read('index.html').match(/20261230-56/g) || []).length >= 20);
+  assert.match(read('sw.js'), /manajer-garuda-v3-53/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-56'/);
+  assert.match(ui, /Versi 3\.7/);
 });
 
 test('12 halaman fase 6 pola blueprint', () => {

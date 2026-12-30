@@ -92,10 +92,10 @@ test('Beranda ringkas tanpa duplikasi (panduan UI v1+v2)', () => {
   assert.match(ui, /filterNews\(state, 'semua'\)\.slice\(0, 1\)/);
 });
 
-test('versi rilis v31 / SW v3-31 / cache-bust 20261230-55', () => {
+test('versi rilis v31 / SW v3-31 / cache-bust 20261230-56', () => {
   assert.ok(!index.includes('20261228-28'), 'cache-bust lama masih ada');
-  assert.ok((index.match(/20261230-55/g) || []).length >= 20);
-  assert.match(sw, /manajer-garuda-v3-52/);
+  assert.ok((index.match(/20261230-56/g) || []).length >= 20);
+  assert.match(sw, /manajer-garuda-v3-53/);
 });
 
 console.log('\nv290: ' + passed + '/' + passed + ' lulus');
