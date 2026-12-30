@@ -1529,6 +1529,53 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.13 (Cari Pemain Gabungan & Menu Tergrup)
+
+- Transfer, Scouting, dan Marketplace gabung jadi satu halaman
+  **Cari Pemain** dengan tab **Jelajah** (negara → liga/klub →
+  pemain, breadcrumb + cari negara/klub/pemain), **Prospek**
+  (filter pemain muda umur/posisi/potensi/negara/wilayah/liga/klub
+  + tugaskan scout klub/liga/negara/region/dunia), **Pasar**
+  (filter marketplace nama/posisi/status dijual/pinjaman/bebas
+  transfer/kontrak/negara/liga/umur/rating/potensi/nilai + sortir),
+  **Negosiasi** (thread tawaran masuk/keluar, klausul & kewajiban,
+  pemain minta dijual Setujui/Tolak, riwayat transfer), dan
+  **Shortlist** (daftar pantauan + rekomendasi pemandu bakat).
+  Bid/Pinjam/Shortlist tetap dari modal detail tiap tab; jual dan
+  pinjamkan pemain sendiri tetap dari modal Skuat; bebas transfer
+  dari filter status tab Pasar. Satu header + satu strip ringkasan
+  (Dana/Pekan/Shortlist) + satu kartu jendela, tidak dobel per
+  halaman lama.
+- Baris pemain ringkas tanpa `??` dan tanpa `Scout N%` berulang:
+  rating/potensi yang belum ter-scout disembunyikan sampai
+  terungkap (rentang fog rating tetap tampil, potensi tampil
+  setelah scout level 60+); modal detail menulis "Belum di-scout" /
+  "Potensial belum terungkap" secara jujur.
+- Route lama tidak rusak: tautan/berita/tutorial/perhatian/save
+  lama ke `transfer`/`scouting`/`marketplace` mendarat di Cari
+  Pemain tab Jelajah/Prospek/Pasar (`resolveScreen`); tautan
+  internal bertab memakai `caripemain:<tab>` (negosiasi, shortlist).
+- Menu Lainnya tergrup **Klub** (Keuangan, Fasilitas, Staff),
+  **Pemain** (Cari Pemain, Akademi), **Kompetisi** (Kompetisi,
+  Jadwal, Timnas, Berita), **Karier** (Target Dewan, Karier,
+  Keuangan Pribadi, Toko Aset, Saham), **Sistem** (Editor,
+  Pengaturan) = 16 tujuan + Cari global + Tutorial = 18 aksi,
+  tanpa dobel; nav desktop memakai grup yang sama (19 tujuan
+  layar total, dari 21 sebelum gabung; Beranda/Skuat/Taktik tetap
+  nav bawah mobile).
+- Gap V3.12: Rating Tertinggi tab Statistik tidak kosong di awal
+  musim/save lama. `MG.leagueLeaders` fallback berurutan rating
+  musim ini (apps>=3, lalu >=1) → `ratingAvg` tersimpan → rating
+  musim lalu (`prevRatingAvg`, dicatat saat transisi musim sebelum
+  statistik di-reset) → OVR pemain terinstansiasi, satu tier saja
+  agar skala tidak tercampur, dilabeli jujur ("musim lalu"/"OVR").
+  `leagueIds` kosong (save sangat lama) memakai klub
+  terinstansiasi.
+- Berita pengumuman V3.13 sekali untuk save lama (`uxV313`) +
+  karier baru. Entry v62, SW v3-59, cache-bust 20261230-62, test
+  `tests/v313.js`.
+- Antrean berikutnya: regression blueprint menyeluruh.
+
 ## Manajer Garuda V3.12 (Lapangan Taktik & Live)
 
 - Scope laporan UI 390px lanjutan + gap V3.11 (gabung cari pemain
@@ -2174,7 +2221,8 @@ pekerjaan bertahap:
 | V3.10 | Fatal lanjutan: pindah klub akhir musim tidak mengulang musim, mentalitas/substitusi live nyata + balik nonton, juara Lib/Suda sekali, Sim 4 abaikan tawaran, anti-404 data/logo, lantai Editor=Skuat, slot kosong default, label Pekan | selesai |
 | V3.11 | Dedup info/header 390px: satu baris ringkasan, Berita satu judul + terbaru pertama, tab Kompetisi, Skuat 2 baris, Karier kontrak di atas + kartu/avatar lipatan, Save/bahasa di Pengaturan, Editor input angka -/+ | selesai |
 | V3.12 | Lapangan Taktik & Live: kartu pitch ramping nama belakang utuh tidak tumpuk semua formasi, cuaca/perjalanan lipatan satu baris, tab live Komentar/Statistik/Rating, statistik liga user + rating tertinggi, urutan berita digest/no-seq | selesai |
-| V3.13 | Gabung cari pemain, kelompok Menu Lainnya, regression blueprint | berikutnya |
+| V3.13 | Gabung Cari Pemain (tab Jelajah/Prospek/Pasar/Negosiasi/Shortlist, route lama redirect, baris tanpa ??/Scout%), Menu Lainnya tergrup Klub/Pemain/Kompetisi/Karier/Sistem, Rating Tertinggi fallback awal musim | selesai |
+| Berikutnya | Regression blueprint menyeluruh | berikutnya |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
 Wikipedia dengan rating kalibrasi game; status `real/semi-real/generated`

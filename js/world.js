@@ -230,9 +230,9 @@
             ? 'Ditemukan ' + cands.length + ' pemain sesuai filter. Teratas: ' +
               top.slice(0, 5).map(function (r) {
                 return r.name + ' (' + r.pos + ', ' + r.age + ' th, pot. ' + r.potential + ', ' + r.clubName + ')';
-              }).join('; ') + '. Masuk shortlist di menu Transfer.'
+              }).join('; ') + '. Masuk shortlist di Cari Pemain tab Shortlist.'
             : 'Tidak ada pemain yang cocok dengan filter di cakupan ini. Longgarkan filter atau coba region lain.',
-          action: { screen: 'transfer', label: 'Lihat Shortlist' }
+          action: { screen: 'caripemain:shortlist', label: 'Lihat Shortlist' }
         });
       }
     });
@@ -867,8 +867,6 @@
         action: { screen: 'berita', label: 'Lihat Berita' }
       });
     }
-    // V3.12 paling akhir migrasi agar seq pengumumannya paling baru
-    // dan tampil pertama walau save lama melewatkan beberapa versi.
     if (!data.uxV312) {
       data.uxV312 = true;
       if (MG.addNews) MG.addNews(data, {
@@ -887,6 +885,30 @@
           'ringkasan mingguan, selalu urutan pertama. Progres ' +
           'kariermu tidak berubah.',
         action: { screen: 'taktik', label: 'Lihat Taktik' }
+      });
+    }
+    // V3.13 paling akhir migrasi agar seq pengumumannya paling baru
+    // dan tampil pertama walau save lama melewatkan beberapa versi.
+    if (!data.uxV313) {
+      data.uxV313 = true;
+      if (MG.addNews) MG.addNews(data, {
+        cat: 'klub', kind: 'info', importance: 'penting',
+        title: 'Cari Pemain satu halaman (V3.13)',
+        body: 'Transfer, Scouting, dan Marketplace kini satu ' +
+          'halaman Cari Pemain dengan tab Jelajah (negara, liga, ' +
+          'klub, pemain), Prospek (filter muda dan tugaskan scout), ' +
+          'Pasar (dijual, pinjaman, bebas transfer), Negosiasi ' +
+          '(tawaran, klausul, minta dijual, riwayat), dan Shortlist. ' +
+          'Bid, Pinjam, dan Shortlist tetap jalan dari tiap tab; ' +
+          'tautan lama ke tiga menu itu mendarat di tab yang sesuai. ' +
+          'Baris pemain tidak lagi penuh tanda tanya dan persen ' +
+          'scout berulang: yang belum ter-scout disembunyikan sampai ' +
+          'terungkap. Menu Lainnya kini tergrup Klub, Pemain, ' +
+          'Kompetisi, Karier, dan Sistem tanpa tujuan dobel. Tab ' +
+          'Statistik Rating Tertinggi awal musim memakai rating ' +
+          'musim lalu atau OVR bila belum ada laga, tidak kosong. ' +
+          'Progres kariermu tidak berubah.',
+        action: { screen: 'caripemain', label: 'Buka Cari Pemain' }
       });
     }
     return data;
@@ -1232,11 +1254,11 @@
         'Beranda untuk maju cepat. Sim cepat berhenti bila ada tawaran, ' +
         'undangan timnas, atau kontrak kritis yang perlu keputusan.',
       actionLabel: 'Ke Beranda', screen: 'beranda' },
-    { id: 'transfer', icon: 'transfer', title: '4. Transfer & scouting',
-      body: 'Cari pemain lewat Pencarian Global, Scouting, Marketplace, ' +
-        'atau Jelajahi Negara. Bid membuka negosiasi; harga dan gaji ' +
-        'bergerak mengikuti menit bermain dan statistik.',
-      actionLabel: 'Buka Transfer', screen: 'transfer' },
+    { id: 'transfer', icon: 'transfer', title: '4. Cari Pemain',
+      body: 'Satu halaman Cari Pemain: tab Jelajah, Prospek, Pasar, ' +
+        'Negosiasi, dan Shortlist. Bid membuka negosiasi; harga dan ' +
+        'gaji bergerak mengikuti menit bermain dan statistik.',
+      actionLabel: 'Buka Cari Pemain', screen: 'caripemain' },
     { id: 'klub', icon: 'wallet', title: '5. Jaga klub tetap sehat',
       body: 'Pantau target dewan, keuangan, sponsor, dan kontrak yang ' +
         'akan habis. Autosave berjalan otomatis; status dan waktu ' +
@@ -1403,11 +1425,11 @@
       screen: 'beranda', label: 'Musim selesai — mulai musim berikutnya' });
     var negs = MG.activeNegotiations ? MG.activeNegotiations(state) : [];
     if (negs.length) blockers.push({ type: 'negotiation',
-      screen: 'transfer',
+      screen: 'caripemain:utama',
       label: negs.length + ' negosiasi/tawaran transfer menunggu (' +
         (negs[0].playerName || 'pemain') + ')' });
     else if (state.pendingOffer) blockers.push({ type: 'offer',
-      screen: 'transfer',
+      screen: 'caripemain:utama',
       label: 'Tawaran masuk untuk ' + state.pendingOffer.playerName });
     var nat = state.national || {};
     if (nat.offers && nat.offers.length) blockers.push({

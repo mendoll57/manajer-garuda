@@ -202,7 +202,7 @@ test('Scout: laporan selesai -> Berita Scout + shortlist + fog terungkap', () =>
   assert.ok(st.shortlist.length > 0, 'shortlist terisi');
   const scoutNews = MG.filterNews(st, 'scout');
   assert.ok(scoutNews.length >= 1, 'berita scout masuk inbox');
-  assert.ok(scoutNews[0].action && scoutNews[0].action.screen === 'transfer');
+  assert.ok(scoutNews[0].action && scoutNews[0].action.screen === 'caripemain:shortlist'); // V3.13
   const revealed = Object.keys(st.clubs).some(cid => cid !== st.userClubId &&
     st.clubs[cid].squad.some(p => (p.scouted || 0) >= 85));
   assert.ok(revealed, 'fog-of-war terungkap untuk kandidat');

@@ -2,7 +2,7 @@
 // Counter-offer dua arah, klausul sell-on/buy-back/cicilan/bonus,
 // agen & loyalitas, deadline day, dan transfer AI dengan anggaran nyata.
 // Semua uang berpindah antar klub (saldo user / anggaran AI), tidak
-// diciptakan dari udara. UI ada di js/ui.js (menu Transfer).
+// diciptakan dari udara. UI ada di js/ui.js (halaman Cari Pemain).
 (function (root) {
   'use strict';
   var MG = root.MG = root.MG || {};
@@ -802,7 +802,7 @@
     pushHistory(state, thread, thread.fromClubId, clubName(thread.fromClubId) + ' counter-offer', counter);
     if (MG.addNews) MG.addNews(state, { cat: 'transfer', clubId: thread.fromClubId,
       title: 'Counter-offer ' + player.name + ': ' + MG.fmtRp(counter),
-      body: thread.reason + ' Terima, balas lagi, atau mundur di menu Transfer.' });
+      body: thread.reason + ' Terima, balas lagi, atau mundur di Cari Pemain tab Negosiasi.' });
     return thread;
   }
   // User menawar pemain klub lain / bebas transfer.
@@ -822,7 +822,7 @@
         ['awaiting-user', 'counter', 'fee-agreed'].indexOf(n.status) >= 0;
     });
     if (existing) return { ok: false, thread: existing,
-      msg: 'Negosiasi ' + player.name + ' sudah berjalan di menu Transfer. Lanjutkan di sana, bos.' };
+      msg: 'Negosiasi ' + player.name + ' sudah berjalan di Cari Pemain tab Negosiasi. Lanjutkan di sana, bos.' };
     offer = normalizeOffer(offer);
     if (!offer.wage) offer.wage = MG.wageDemandFor(state, player, state.userClubId);
     var thread = newThread(state, 'out', player, sellerId, state.userClubId, offer);
@@ -834,7 +834,7 @@
     syncPendingOffer(state);
     return { ok: thread.status !== 'rejected', thread: thread,
       msg: thread.status === 'fee-agreed'
-        ? 'Fee sepakat untuk ' + player.name + '. Selesaikan syarat pribadi di menu Transfer.'
+        ? 'Fee sepakat untuk ' + player.name + '. Selesaikan syarat pribadi di Cari Pemain tab Negosiasi.'
         : thread.reason };
   };
   // User membalas counter (naik harga / ubah klausul) atau menerima counter.
@@ -945,7 +945,7 @@
     syncPendingOffer(state);
     if (MG.addNews) MG.addNews(state, { cat: 'transfer', clubId: buyer, importance: 'penting',
       title: clubName(buyer) + ' menawar ' + p.name,
-      body: thread.reason + ' Terima, tolak, atau counter di menu Transfer sebelum deadline day.' });
+      body: thread.reason + ' Terima, tolak, atau counter di Cari Pemain tab Negosiasi sebelum deadline day.' });
     return thread;
   };
   // User menerima tawaran masuk (fee saat ini / counter terakhir AI).
@@ -1208,16 +1208,16 @@
             state.matchdayIndex >= p.transferRequestCooldownMd) &&
           rng.chance(0.3)) {
         // Minta dijual = permintaan saja. TIDAK otomatis transfer-listed;
-        // manajer yang memutuskan Setujui/Tolak di menu Transfer.
+        // manajer yang memutuskan Setujui/Tolak di Cari Pemain tab Negosiasi.
         p.transferRequest = true;
         p.transferRequestMd = state.matchdayIndex;
         p.morale = clamp((p.morale || 60) - 6, 5, 99);
         if (MG.addNews) MG.addNews(state, { cat: 'transfer', clubId: state.userClubId,
           importance: 'penting', title: p.name + ' meminta dijual',
           body: p.name + ' meminta dijual. Ia BELUM masuk daftar transfer — ' +
-            'keputusan di tangan Anda: Setujui di menu Transfer untuk ' +
+            'keputusan di tangan Anda: Setujui di Cari Pemain tab Negosiasi untuk ' +
             'memasukkannya ke daftar jual, atau Tolak (moralnya turun).',
-          action: { screen: 'transfer', label: 'Putuskan' } });
+          action: { screen: 'caripemain:utama', label: 'Putuskan' } });
       }
       if (!unhappyNow && p.unhappy && (p.morale || 0) >= 62) {
         p.unhappy = false;

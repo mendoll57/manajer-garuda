@@ -2428,3 +2428,27 @@ h1{font-size:27px} h2{font-size:19px} h3{font-size:16px}
   .bp-tactics .pitch-player-name.pitch-name-long{font-size:10px;transform:scaleX(.66)}
   .bp-tactics .pitch-player-name.pitch-name-xlong{font-size:10px;transform:scaleX(.52)}
 }
+
+/* V3.13 Cari Pemain gabungan + Menu Lainnya tergrup: tab
+   Jelajah/Prospek/Pasar/Negosiasi/Shortlist membungkus rapi di
+   320px, filter prospek/pasar grid sama seperti halaman lama,
+   grup sheet berjudul tanpa dobel. */
+.bp-cari-pemain .cari-tabs{flex-wrap:wrap;grid-column:1/-1}
+.bp-cari-pemain .market-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bp-cari-pemain .market-filters label{min-width:0}
+.bp-cari-pemain select,.bp-cari-pemain input{font-size:16px;min-height:48px;max-width:100%}
+.bp-cari-pemain select{width:100%}
+.sheet-group{margin-top:12px}
+.sheet-group-title{font-size:12px;font-weight:800;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+@media(max-width:640px){
+  .bp-cari-pemain .market-filters{grid-template-columns:1fr}
+  .bp-cari-pemain .cari-tabs .chip{flex:1 1 auto;text-align:center}
+}
+@media(min-width:768px){
+  .bp-cari-pemain .market-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(min-width:1024px){
+  .bp-cari-pemain>.bp-page-head{grid-column:1/-1}
+  .bp-cari-pemain>.bp-country-grid,.bp-cari-pemain>.bp-player-list{grid-column:1/-1}
+}

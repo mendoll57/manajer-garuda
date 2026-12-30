@@ -10,20 +10,21 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 
-test('versi v47 / SW v3-44 / cache-bust 20261230-61', () => {
-  assert.ok(read('index.html').includes('20261230-61'));
+test('versi v47 / SW v3-44 / cache-bust 20261230-62', () => {
+  assert.ok(read('index.html').includes('20261230-62'));
   assert.ok(!read('index.html').includes('20261229-41'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-58'));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-61'"));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-59'));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-62'"));
 });
 
-test('Target Dewan di menu Lainnya mobile, urutan teratas', () => {
+test('Target Dewan di menu Lainnya mobile, grup Karier teratas (V3.13)', () => {
   const ui = read('js/ui.js');
   const sheet = ui.slice(ui.indexOf('function moreSheetHtml()'),
     ui.indexOf('function kpi('));
-  assert.ok(sheet.includes("'dewan'"), 'dewan ada di sheet Lainnya');
-  assert.ok(sheet.indexOf("'dewan'") < sheet.indexOf("'karier'"),
-    'Target Dewan sebelum Karier di menu Lainnya');
+  assert.ok(sheet.includes('NAV_GROUPS.map'),
+    'sheet Lainnya dibangun dari NAV_GROUPS tergrup');
+  assert.ok(ui.includes("['Karier', ['dewan', 'karier'"),
+    'Target Dewan sebelum Karier di grup Karier menu Lainnya');
   assert.ok(ui.includes("['dewan', 'target', 'Target Dewan']"),
     'label Target Dewan ada di NAV');
   assert.ok(ui.includes('dewan: viewDewan'), 'route dewan ada');

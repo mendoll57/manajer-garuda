@@ -84,19 +84,27 @@ test('marketplace tetap: filter status + paginasi 10 (panduan UI)', () => {
   assert.ok(bebas.items.every((x) => x.clubId === 'free'));
 });
 
-test('menu Scouting & Marketplace terpisah, Transfer tanpa tab marketplace', () => {
+test('V3.13 gabung Cari Pemain: satu menu, lima tab, route lama redirect', () => {
   const ui = read('js/ui.js');
-  assert.match(ui, /\['scouting', 'search', 'Scouting'\]/);
-  assert.match(ui, /\['marketplace', 'tag', 'Marketplace'\]/);
-  assert.match(ui, /\['Klub', \['transfer', 'scouting', 'marketplace', 'keuangan', 'fasilitas'\]\]/);
-  assert.match(ui, /scouting: viewScouting, marketplace: viewMarketplacePage/);
-  assert.match(ui, /function viewScouting\(\)/);
-  assert.match(ui, /function viewMarketplacePage\(\)/);
+  assert.match(ui, /\['caripemain', 'search', 'Cari Pemain'\]/);
+  assert.ok(!ui.includes("['scouting', 'search', 'Scouting']"),
+    'menu Scouting terpisah masih ada');
+  assert.ok(!ui.includes("['marketplace', 'tag', 'Marketplace']"),
+    'menu Marketplace terpisah masih ada');
+  assert.match(ui, /\['Pemain', \['skuat', 'taktik', 'caripemain', 'akademi'\]\]/);
+  assert.match(ui, /caripemain: viewCariPemain/);
+  assert.match(ui, /function viewCariPemain\(\)/);
+  assert.match(ui, /function viewProspek\(fx\)/);
   assert.match(ui, /function scoutAssignHtml\(fx\)/);
-  // Tab Transfer hanya Jelajahi + Negosiasi.
-  assert.match(ui, /\['jelajah', 'Jelajahi Negara'\],\s*\n\s*\['utama', 'Negosiasi'/);
+  // Tab Cari Pemain: Jelajah/Prospek/Pasar/Negosiasi/Shortlist.
+  ["['jelajah', 'Jelajah']", "['prospek', 'Prospek']", "['pasar', 'Pasar']",
+   "['utama', 'Negosiasi'", "['shortlist', 'Shortlist'"].forEach((s) =>
+    assert.ok(ui.includes(s), 'tab hilang: ' + s));
+  // Route lama diarahkan ke tab sesuai.
+  assert.ok(ui.includes("transfer: 'jelajah', scouting: 'prospek'"));
+  assert.ok(ui.includes("marketplace: 'pasar'"));
   assert.ok(!ui.includes("['marketplace', 'Marketplace Pemain']"),
-    'tab marketplace masih ada di Transfer');
+    'tab marketplace lama masih ada');
   assert.ok(!ui.includes('Negosiasi & Scout'), 'label tab lama masih ada');
   assert.ok(!ui.includes('Pasar Pemain Liga'), 'duplikasi pasar liga masih ada');
   // Filter scouting dropdown + aksi halaman.
@@ -120,10 +128,10 @@ test('nol form angka mentah tetap berlaku', () => {
     'input angka hanya template Editor V3.11');
 });
 
-test('versi rilis v31 / SW v3-31 / cache-bust 20261230-61', () => {
+test('versi rilis v31 / SW v3-31 / cache-bust 20261230-62', () => {
   const index = read('index.html');
-  assert.ok((index.match(/20261230-61/g) || []).length >= 20);
-  assert.match(read('sw.js'), /manajer-garuda-v3-58/);
+  assert.ok((index.match(/20261230-62/g) || []).length >= 20);
+  assert.match(read('sw.js'), /manajer-garuda-v3-59/);
   assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
 });
 

@@ -1246,7 +1246,7 @@
       youthMinutes: 0, lastReport: null, transferWindowNote: '',
       matchMode: 'key', liveSpeed: 1, setPieceTakers: null, economyV242: true, commercial: null, academy: null, national: null, media: null,
       tutorial: { seen: false, step: 0, skipped: false }, uxV299: true, uxV2910: true, uxV2911: true,
-      language: opts.language === 'en' ? 'en' : (MG.language === 'en' && !opts.language ? 'en' : 'id'), uxV2912: true, uxV38: true, uxV39: true, uxV310: true, uxV311: true, uxV312: true,
+      language: opts.language === 'en' ? 'en' : (MG.language === 'en' && !opts.language ? 'en' : 'id'), uxV2912: true, uxV38: true, uxV39: true, uxV310: true, uxV311: true, uxV312: true, uxV313: true,
       worldLeagues: [], scouting: [], aiManagers: {}, clubOverrides: {},
       // V3.0.1 Story berangkat dari Grassroots, terkunci apa pun
       // pilihan onboarding; mode lain bebas pilih tier awal.
@@ -1379,6 +1379,15 @@
         'dan rating tertinggi liga Anda. Berita terbaru, termasuk ' +
         'ringkasan mingguan, selalu urutan pertama.',
       action:{ screen:'taktik', label:'Lihat Taktik' } });
+    MG.addNews(state, { cat:'klub', kind:'info', importance:'penting',
+      title:'Cari Pemain satu halaman (V3.13)',
+      body:'Transfer, Scouting, dan Marketplace kini satu halaman ' +
+        'Cari Pemain dengan tab Jelajah, Prospek, Pasar, Negosiasi, ' +
+        'dan Shortlist; semua aksi lama tetap ada di tab terkait. ' +
+        'Baris pemain tidak lagi penuh tanda tanya dan persen scout. ' +
+        'Menu Lainnya tergrup Klub, Pemain, Kompetisi, Karier, dan ' +
+        'Sistem. Rating Tertinggi awal musim tidak kosong lagi.',
+      action:{ screen:'caripemain', label:'Buka Cari Pemain' } });
     // V3.0 semua mode: sambutan dewan/suporter lalu tanda tangan kontrak.
     if (MG.queueCutscene) {
       MG.queueCutscene(state, { type:'welcome', key:'new-career',
@@ -1585,19 +1594,41 @@
   // Statistik lama sehingga angka liga sendiri tenggelam/0). Rating
   // = rata-rata ratingSum/apps; syarat apps>=3, fallback apps>=1
   // bila belum ada yang mencapai 3 penampilan.
+  // V3.13 gap: awal musim (terutama save lama yang statistiknya
+  // sudah ter-reset) Rating Tertinggi kosong. Rantai fallback bila
+  // belum ada rating musim ini: ratingAvg tersimpan -> rating
+  // musim lalu (prevRatingAvg, dicatat saat transisi musim) ->
+  // OVR pemain terinstansiasi. ratingSource menandai asal angka
+  // agar UI melabeli jujur; tidak kosong bila ada pemain liga.
+  // leagueIds kosong (save sangat lama) -> klub terinstansiasi.
   MG.leagueLeaders = function (state) {
     var rows = [];
-    (state.leagueIds || []).forEach(function (clubId) {
-      var club = state.clubs && state.clubs[clubId];
-      if (!club) return;
+    var clubIds = (state.leagueIds || []).filter(function (clubId) {
+      return state.clubs && state.clubs[clubId];
+    });
+    if (!clubIds.length && state.clubs)
+      clubIds = Object.keys(state.clubs);
+    clubIds.forEach(function (clubId) {
+      var club = state.clubs[clubId];
       (club.squad || []).forEach(function (pl) {
         var apps = pl.apps || 0;
+        var cur = apps > 0 && pl.ratingSum > 0
+          ? Math.round((pl.ratingSum / apps) * 10) / 10 : 0;
+        var stored = Number(pl.ratingAvg) > 0 && Number(pl.ratingAvg) <= 10
+          ? Math.round(Number(pl.ratingAvg) * 10) / 10 : 0;
+        var prev = Number(pl.prevRatingAvg) > 0
+          ? Math.round(Number(pl.prevRatingAvg) * 10) / 10
+          : Number(pl.lastSeasonRatingAvg) > 0
+            ? Math.round(Number(pl.lastSeasonRatingAvg) * 10) / 10 : 0;
         rows.push({
           playerId: pl.id, name: pl.name, clubId: clubId, pos: pl.pos,
           goals: pl.goals || 0, assists: pl.assists || 0, apps: apps,
-          ratingSum: pl.ratingSum || 0,
-          ratingAvg: apps > 0 && pl.ratingSum > 0
-            ? Math.round((pl.ratingSum / apps) * 10) / 10 : 0
+          ratingSum: pl.ratingSum || 0, ovr: pl.rating || 0,
+          prevApps: pl.prevApps || 0,
+          ratingAvg: cur || stored || prev || pl.rating || 0,
+          ratingSource: cur ? 'musim-ini'
+            : stored ? 'tersimpan'
+            : prev ? 'musim-lalu' : 'ovr'
         });
       });
     });
@@ -1617,6 +1648,16 @@
       rated = rows.filter(function (r) {
         return r.apps >= 1 && r.ratingSum > 0;
       });
+    }
+    if (!rated.length) {
+      // Awal musim: pakai tier fallback tertinggi yang tersedia
+      // (satu tier saja agar skala angka tidak tercampur).
+      var tiers = ['tersimpan', 'musim-lalu', 'ovr'];
+      for (var i = 0; i < tiers.length && !rated.length; i++) {
+        rated = rows.filter(function (r) {
+          return r.ratingSource === tiers[i] && r.ratingAvg > 0;
+        });
+      }
     }
     rated.sort(function (a, b) {
       return b.ratingAvg - a.ratingAvg || b.apps - a.apps || byName(a, b);
@@ -2665,7 +2706,7 @@
     var buyer = rng.pick(state.leagueIds.filter(function (id) { return id !== state.userClubId; }));
     var fee = Math.round(p.value * rng.range(0.85, 1.35) / 50e6) * 50e6;
     state.pendingOffer = { playerId: p.id, playerName: p.name, buyerId: buyer, buyerName: MG.clubData(buyer).name, fee: fee };
-    MG.addNews(state, MG.clubData(buyer).name + ' menawar ' + p.name + ' sebesar ' + MG.fmtRp(fee) + '. Terima/tolak di menu Transfer.', 'offer');
+    MG.addNews(state, MG.clubData(buyer).name + ' menawar ' + p.name + ' sebesar ' + MG.fmtRp(fee) + '. Terima/tolak di Cari Pemain tab Negosiasi.', 'offer');
   };
 
   function generateKnockout(state, rng, comp, poolIds) {
@@ -3434,6 +3475,11 @@
       club.squad = club.squad.filter(function (p) {
         p.prevPerfFactor = MG.performanceFactor
           ? MG.performanceFactor(p, MG.teamMatchesPlayed(club.squad)) : 1;
+        // V3.13: rating rata-rata musim lalu disimpan sebelum reset
+        // agar Rating Tertinggi awal musim tidak kosong.
+        p.prevRatingAvg = p.apps > 0 && p.ratingSum > 0
+          ? Math.round((p.ratingSum / p.apps) * 10) / 10 : 0;
+        p.prevApps = p.apps || 0;
         p.age++; p.contract--; p.apps = 0; p.goals = 0; p.assists = 0; p.minutes = 0;
         p.cleanSheets = 0; p.ratingSum = 0; p.workload = 0; p.valueTrendPct = 0;
         p.yellow = 0; p.injury = 0; p.suspension = 0;

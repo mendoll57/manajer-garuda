@@ -4,14 +4,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 let passed=0;function test(n,fn){fn();passed++;console.log('ok -',n);}
 const ui=read('js/ui.js'),css=read('css/style.css'),cont=read('js/continental.js');
-test('versi v54 SW v3-51 cache 20261230-61',()=>{
-  assert.ok((read('index.html').match(/20261230-61/g)||[]).length>=20);
-  assert.match(read('sw.js'),/manajer-garuda-v3-58/);
-  assert.match(read('js/generate.js'),/DATA_VERSION = '20261230-61'/);
-  assert.match(ui,/Versi 3\.12/);
+test('versi v54 SW v3-51 cache 20261230-62',()=>{
+  assert.ok((read('index.html').match(/20261230-62/g)||[]).length>=20);
+  assert.match(read('sw.js'),/manajer-garuda-v3-59/);
+  assert.match(read('js/generate.js'),/DATA_VERSION = '20261230-62'/);
+  assert.match(ui,/Versi 3\.13/);
 });
-test('Transfer Scouting Marketplace blueprint detail dilipat',()=>{
-  ['bp-page bp-transfer','bp-page bp-scouting','bp-page bp-marketplace','Ringkasan transfer','Ringkasan scouting','Pemain Tersedia','bp-country-grid','Tugaskan Scout','Shortlist Scout','Rekomendasi Pemandu Bakat','Klausul & Kewajiban','Riwayat Transfer','data-act="transfer-tab"','data-act="scout-assign"','data-act="market-search"'].forEach(x=>assert.ok(ui.includes(x),x));
+test('Cari Pemain gabungan blueprint detail dilipat (V3.13)',()=>{
+  ['bp-page bp-transfer bp-cari-pemain','Ringkasan cari pemain','Pemain Tersedia','bp-country-grid','Tugaskan Scout','Shortlist Scout','Rekomendasi Pemandu Bakat','Klausul & Kewajiban','Riwayat Transfer','data-act="transfer-tab"','data-act="scout-assign"','data-act="market-search"'].forEach(x=>assert.ok(ui.includes(x),x));
+  assert.ok(!ui.includes('bp-page bp-scouting')&&!ui.includes('bp-page bp-marketplace'),'halaman lama masih ada');
 });
 test('Keuangan Sponsor blueprint detail dilipat',()=>{
   ['bp-page bp-finance','Ringkasan keuangan','Arus Bulanan','bp-sponsor','Tiket & Merchandise','Risiko nego','Grafik Arus Kas','data-act="keuangan-tab"','data-act="sponsor-offers"','data-act="sign-commercial"'].forEach(x=>assert.ok(ui.includes(x),x));
@@ -40,6 +41,6 @@ test('gap background tier bawah progres sejak awal',()=>{
   assert.equal(Math.ceil(frac*total),1);
 });
 test('CSS responsive fase 5',()=>{
-  ['.bp-transfer,.bp-scouting,.bp-marketplace,.bp-finance','.bp-country-grid{','.bp-finance .sponsor-grid{','@media(max-width:640px)','@media(min-width:1024px)'].forEach(x=>assert.ok(css.includes(x),x));
+  ['.bp-transfer,.bp-scouting,.bp-marketplace,.bp-finance','.bp-cari-pemain .market-filters{','.bp-country-grid{','.bp-finance .sponsor-grid{','@media(max-width:640px)','@media(min-width:1024px)'].forEach(x=>assert.ok(css.includes(x),x));
 });
 console.log('v35: '+passed+'/7 lulus');
