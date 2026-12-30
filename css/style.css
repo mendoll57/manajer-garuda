@@ -2159,3 +2159,41 @@ h1{font-size:27px} h2{font-size:19px} h3{font-size:16px}
 .bp-tactics .bp-stat-strip b{font-size:20px;white-space:nowrap}
 @media(min-width:1024px){.bp-finance>.bp-sponsor,.bp-finance>details,.bp-transfer>.bp-country-grid{grid-column:1/-1}}
 @media(max-width:430px){.bp-transfer .bp-stat-strip b,.bp-finance .bp-stat-strip b{font-size:17px}.bp-tactics .bp-stat-strip b{font-size:17px}}
+
+/* V3.6 blueprint fase 6: halaman lainnya + gap ringkasan Transfer */
+.bp-academy,.bp-staff,.bp-facilities,.bp-schedule,.bp-news-page,.bp-national,.bp-career,.bp-board,.bp-editor,.bp-settings,.bp-shares,.bp-asset-shop,.bp-personal-finance{max-width:1080px}
+.bp-academy>.card,.bp-staff>.card,.bp-facilities>.card,.bp-schedule>.card,.bp-news-page>.card,.bp-national>.card,.bp-career>.card,.bp-board>.card,.bp-editor>.card,.bp-settings>.card,.bp-shares>.card,.bp-asset-shop>.card,.bp-personal-finance>.card,.bp-academy>details,.bp-career>details,.bp-board>details,.bp-settings>details,.bp-news-page>details,.bp-facilities>details{margin-bottom:0;min-width:0}
+.bp-academy .academy-tabs,.bp-staff .chiprow,.bp-national .flex{flex-wrap:wrap}
+.bp-academy .btn,.bp-staff .btn,.bp-facilities .btn,.bp-schedule .btn,.bp-national .btn,.bp-career .btn,.bp-board .btn,.bp-editor .btn,.bp-settings .btn,.bp-shares .btn,.bp-asset-shop .btn{min-height:44px}
+.bp-editor input,.bp-editor select,.bp-settings input,.bp-settings select,.bp-national input,.bp-national select,.bp-shares select,.bp-asset-shop input,.bp-asset-shop select,.bp-news-page select,.bp-staff input,.bp-staff select{font-size:16px;min-height:48px;max-width:100%}
+.bp-editor .grid2,.bp-national .grid2{min-width:0}
+.bp-national .tablewrap,.bp-editor .tablewrap,.bp-news-page .tablewrap{max-width:100%;overflow-x:auto}
+.bp-career .identity-card,.bp-career .manager-card,.bp-board .board-target-list{min-width:0}
+.bp-shares .asset-grid,.bp-asset-shop .asset-grid,.bp-staff .staff-grid,.bp-facilities .fasilitas-grid{min-width:0}
+.bp-news-page .news-columns{min-width:0}
+.bp-schedule .schedule-card{min-width:0}
+@media(max-width:640px){
+ .bp-academy .bp-stat-strip,.bp-staff .bp-stat-strip,.bp-facilities .bp-stat-strip,.bp-career .bp-stat-strip,.bp-board .bp-stat-strip,.bp-shares .bp-stat-strip,.bp-asset-shop .bp-stat-strip,.bp-news-page .bp-stat-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .bp-academy .bp-stat-strip b,.bp-staff .bp-stat-strip b,.bp-facilities .bp-stat-strip b,.bp-career .bp-stat-strip b,.bp-board .bp-stat-strip b,.bp-shares .bp-stat-strip b,.bp-asset-shop .bp-stat-strip b,.bp-news-page .bp-stat-strip b{font-size:16px;overflow-wrap:anywhere}
+ .bp-editor .grid2{grid-template-columns:1fr}
+ .bp-career .draft-actions{grid-template-columns:1fr}
+}
+@media(min-width:768px){
+ .bp-shares .asset-grid,.bp-asset-shop .asset-grid,.bp-staff .staff-grid,.bp-facilities .fasilitas-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:1024px){
+ .bp-academy,.bp-staff,.bp-facilities,.bp-schedule,.bp-national,.bp-career,.bp-board,.bp-settings{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+ .bp-academy>.bp-page-head,.bp-academy>.bp-stat-strip,.bp-staff>.bp-page-head,.bp-staff>.bp-stat-strip,.bp-staff>.chiprow,.bp-facilities>.bp-page-head,.bp-facilities>.bp-stat-strip,.bp-facilities>.fasilitas-grid,.bp-schedule>.bp-page-head,.bp-national>.bp-page-head,.bp-career>.bp-page-head,.bp-career>.bp-stat-strip,.bp-board>.bp-page-head,.bp-board>.bp-stat-strip,.bp-settings>.bp-page-head,.bp-shares>.bp-page-head,.bp-shares>.bp-stat-strip,.bp-asset-shop>.bp-page-head,.bp-asset-shop>.bp-stat-strip,.bp-personal-finance>.bp-page-head,.bp-personal-finance>.bp-stat-strip,.bp-editor>.bp-page-head,.bp-news-page>.bp-page-head,.bp-news-page>.bp-stat-strip{grid-column:1/-1}
+ .bp-career>details,.bp-board>details,.bp-news-page>details{grid-column:1/-1}
+ /* Gap V3.5: ringkasan Transfer tidak lagi melebar penuh di desktop;
+    duduk di kolom pertama sejajar kartu jendela transfer. */
+ .bp-transfer>.bp-stat-strip{grid-column:auto;max-width:560px;width:100%}
+}
+@media(min-width:1024px) and (max-width:1279px){.bp-academy,.bp-settings{grid-template-columns:minmax(0,1fr)}}
+.bp-page button{white-space:normal;overflow-wrap:break-word}
+.bp-settings .identity-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+.bp-settings .identity-preset{min-width:0;width:100%}
+@media(min-width:768px){.bp-settings .identity-presets{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.bp-settings .identity-license{white-space:normal;overflow-wrap:anywhere;min-width:0;width:100%;text-align:left}
+.bp-settings .identity-license b,.bp-settings .identity-license span{white-space:normal;overflow-wrap:anywhere;min-width:0}
+@media(max-width:380px){.bp-settings .identity-license{flex-wrap:wrap}}

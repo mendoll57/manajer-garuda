@@ -130,9 +130,9 @@ test('Jadwal berkartu: logo, label kompetisi, status, filter, penanda user', () 
 });
 
 test('guard file V2.8.1: cache-bust 25, SW v3-22, workflow', () => {
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261230-54/);
-  assert.match(read('index.html'), /css\/style\.css\?v=20261230-54/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-51/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261230-55/);
+  assert.match(read('index.html'), /css\/style\.css\?v=20261230-55/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-52/);
   assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
   // Anti-zoom + form 16px tidak dilonggarkan.
   assert.ok(!/maximum-scale|user-scalable=no/.test(read('index.html')), 'pinch-zoom dibuka (panduan UI v2)');

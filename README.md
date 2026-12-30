@@ -1529,6 +1529,19 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.6 (Blueprint Halaman Lainnya)
+
+- Fase 6 blueprint redesign disetujui (adaptive): Akademi, Staff,
+  Fasilitas, Jadwal, Berita, Timnas, Karier, Target Dewan, Editor,
+  Pengaturan, Saham, dan Toko Aset pola UI baru dark minimal
+  mobile-first. Kepala halaman + ringkasan tampil dulu; riwayat,
+  lemari trofi, pencapaian, dunia latar, lapangan kandang, suara/getaran,
+  dan detail sekunder lain dilipat. Aksi, tab, filter, dan data tetap.
+- Gap V3.5 ditutup: kartu ringkasan Transfer di desktop tidak lagi
+  melebar penuh, duduk di kolom pertama sejajar kartu jendela transfer.
+  Engine, data, dan skema save tidak berubah.
+  Entry v55, SW v3-52, cache-bust 20261230-55, test baru `tests/v36.js`.
+
 ## Manajer Garuda V3.5 (Blueprint Transfer & Keuangan)
 
 - Fase 5 blueprint redesign disetujui (adaptive): Transfer, Scouting,
@@ -1967,7 +1980,9 @@ pekerjaan bertahap:
 | V3.3 | Blueprint fase 3: redesign Beranda & Skuat dark minimal mobile-first, pencarian/filter/sortir skuat | selesai |
 | V3.4 | Blueprint fase 4: redesign Taktik & Kompetisi, alur negara-tier-liga-klub, sortir rating global, Perlu Perhatian bisa dibuka | selesai |
 | V3.5 | Blueprint fase 5: redesign Transfer, Scouting, Marketplace, Keuangan, Sponsor + gap V3.4 | selesai |
-| V3.6+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
+| V3.6 | Blueprint fase 6: redesign Akademi, Staff, Fasilitas, Jadwal, Berita, Timnas, Karier, Target Dewan, Editor, Pengaturan, Saham, Toko Aset + gap ringkasan Transfer desktop | selesai |
+| V3.7 | Blueprint fase 7: modal, bottom sheet, live match | berikutnya |
+| V3.8+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
 Wikipedia dengan rating kalibrasi game; status `real/semi-real/generated`

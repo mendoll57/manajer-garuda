@@ -18,11 +18,11 @@ const MG = globalThis.MG;
 const ui = read('js/ui.js');
 const css = read('css/style.css');
 
-test('versi v48 / SW v3-45 / cache-bust 20261230-54', () => {
-  assert.ok(read('index.html').includes('js/ui.js?v=20261230-54'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-51'));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-54'"));
-  assert.ok(ui.includes('Versi 3.5'));
+test('versi v48 / SW v3-45 / cache-bust 20261230-55', () => {
+  assert.ok(read('index.html').includes('js/ui.js?v=20261230-55'));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-52'));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-55'"));
+  assert.ok(ui.includes('Versi 3.6'));
 });
 
 test('saldo pribadi terpisah kas klub + migrasi tabungan awal', () => {
@@ -209,10 +209,10 @@ test('gap V3.0.1: splash Lanjutkan slot+manajer+klub penuh, EN berita kartu', ()
   assert.ok(ui.includes('club(x.clubId).name'),
     'nama klub penuh bukan singkatan');
   MG.setLanguage('en');
-  const out = MG.translateText('Kartu pelatih V3.0 aktif — Versi 3.5 — ' +
+  const out = MG.translateText('Kartu pelatih V3.0 aktif — Versi 3.6 — ' +
     'Keuangan Pribadi & Aset — Saham Klub');
   assert.ok(out.includes('Coach card V3.0 is active'), out);
-  assert.ok(out.includes('Version 3.5'), out);
+  assert.ok(out.includes('Version 3.6'), out);
   assert.ok(out.includes('Personal Finance & Assets'), out);
   assert.ok(out.includes('Club Shares'), out);
   MG.setLanguage('id');

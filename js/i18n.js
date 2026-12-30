@@ -57,6 +57,7 @@
     ['Versi 3.0.1', 'Version 3.0.1'],
     ['Versi 3.1', 'Version 3.1'],
     ['Versi 3.2', 'Version 3.2'],
+    ['Versi 3.6', 'Version 3.6'],
     ['Versi 3.5', 'Version 3.5'],
     ['Versi 3.2.2', 'Version 3.2.2'],
     ['Versi 3.2.1', 'Version 3.2.1'],

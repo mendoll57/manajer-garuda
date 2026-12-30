@@ -223,11 +223,11 @@ test('guard UI: menu Penghargaan hilang, lemari di Karier, badge kondisi terpusa
   assert.ok(css.includes('.trophy-shelf') && css.includes('.career-timeline'));
 });
 
-test('versi v47 / SW v3-44 / cache-bust 20261230-54', () => {
-  assert.ok(read('index.html').includes('20261230-54'));
+test('versi v47 / SW v3-44 / cache-bust 20261230-55', () => {
+  assert.ok(read('index.html').includes('20261230-55'));
   assert.ok(!read('index.html').includes('20261229-40'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-51'));
-  assert.ok(read('js/generate.js').includes("DATA_VERSION = '20261230-54'"));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-52'));
+  assert.ok(read('js/generate.js').includes("DATA_VERSION = '20261230-55'"));
   assert.ok(read('.github/workflows/validate.yml').includes('tests/ci-run.js'));
 });
 
