@@ -1073,7 +1073,14 @@
     function need() {
       var c = MG.availableCounts(club.squad);
       if (c.GK < 1) return 'GK';
-      if (c.total < 11) {
+      // V3.14 regression: total 11 berisi 2 kiper hanya menyisakan
+      // 10 pemain lapangan, XI terisi 10 slot (bulk 6 musim Persib).
+      // Jamin pemain lapangan >=10 + komposisi minimum, bukan total.
+      var outfield = c.total - c.GK;
+      if (c.DF < 3) return 'DF';
+      if (c.MF < 3) return 'MF';
+      if (c.FW < 1) return 'FW';
+      if (outfield < 10) {
         if (c.DF < 4) return 'DF';
         if (c.MF < 4) return 'MF';
         if (c.FW < 2) return 'FW';
@@ -1246,7 +1253,7 @@
       youthMinutes: 0, lastReport: null, transferWindowNote: '',
       matchMode: 'key', liveSpeed: 1, setPieceTakers: null, economyV242: true, commercial: null, academy: null, national: null, media: null,
       tutorial: { seen: false, step: 0, skipped: false }, uxV299: true, uxV2910: true, uxV2911: true,
-      language: opts.language === 'en' ? 'en' : (MG.language === 'en' && !opts.language ? 'en' : 'id'), uxV2912: true, uxV38: true, uxV39: true, uxV310: true, uxV311: true, uxV312: true, uxV313: true,
+      language: opts.language === 'en' ? 'en' : (MG.language === 'en' && !opts.language ? 'en' : 'id'), uxV2912: true, uxV38: true, uxV39: true, uxV310: true, uxV311: true, uxV312: true, uxV313: true, uxV314: true,
       worldLeagues: [], scouting: [], aiManagers: {}, clubOverrides: {},
       // V3.0.1 Story berangkat dari Grassroots, terkunci apa pun
       // pilihan onboarding; mode lain bebas pilih tier awal.
@@ -1388,6 +1395,14 @@
         'Menu Lainnya tergrup Klub, Pemain, Kompetisi, Karier, dan ' +
         'Sistem. Rating Tertinggi awal musim tidak kosong lagi.',
       action:{ screen:'caripemain', label:'Buka Cari Pemain' } });
+    MG.addNews(state, { cat:'klub', kind:'info', importance:'penting',
+      title:'Regression blueprint final (V3.14)',
+      body:'Semua halaman, modal, dan live match diaudit ulang di ' +
+        'layar 320 sampai 1440px: tidak ada overflow atau teks ' +
+        'tertutup, tombol sentuh minimal 44px, kontras terbaca, ' +
+        'dan lapangan Taktik utuh di tablet. Save, export/import, ' +
+        'dan mode offline ikut diuji. Progres kariermu tidak berubah.',
+      action:{ screen:'beranda', label:'Lihat Beranda' } });
     // V3.0 semua mode: sambutan dewan/suporter lalu tanda tangan kontrak.
     if (MG.queueCutscene) {
       MG.queueCutscene(state, { type:'welcome', key:'new-career',

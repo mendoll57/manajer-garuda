@@ -2452,3 +2452,26 @@ h1{font-size:27px} h2{font-size:19px} h3{font-size:16px}
   .bp-cari-pemain>.bp-page-head{grid-column:1/-1}
   .bp-cari-pemain>.bp-country-grid,.bp-cari-pemain>.bp-player-list{grid-column:1/-1}
 }
+
+/* V3.14 regression blueprint final: touch target >=44 di semua
+   lebar + kontras tombol bahasa + pitch Taktik tidak sempit di
+   1024-1279 (dua kolom ditunda sampai 1280, sebelumnya kartu pitch
+   40px, nama clip, GK tumpuk LCB/RCB, ringkasan cuaca ellipsis).
+   Audit Playwright 320-1440: overflow/offender/input<16/pageerror
+   nol sebelum & sesudah; temuan kecil di bawah ini yang diperbaiki. */
+details summary,.env-fold>summary,.identity-customise summary,
+.import-details summary{min-height:44px}
+.lang-btn,.topbar .lang-btn{min-width:44px;min-height:44px}
+.lang-btn.active{color:var(--accent-ink)}
+@media(max-width:640px){
+  .header-avatar{width:44px;height:44px;min-width:44px}
+}
+@media(max-width:380px){
+  .bp-tactics .pitch-card{min-height:44px}
+}
+@media(min-width:900px){
+  .has-shell .nav-desktop button{min-height:44px}
+}
+@media(min-width:1024px) and (max-width:1279px){
+  .bp-tactics{grid-template-columns:minmax(0,1fr)}
+}

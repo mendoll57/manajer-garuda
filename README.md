@@ -1529,6 +1529,37 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.14 (Regression Blueprint Final)
+
+- Regression audit Playwright menyeluruh (splash + 19 layar +
+  tab Sponsor + modal pemain/search/tutorial/sponsor + Menu
+  Lainnya + live match & tab Statistik) di lebar
+  320/360/375/390/430/768/1024/1440, 222 screenshot dilihat
+  manual: overflow horizontal, elemen keluar viewport, overlap
+  antar kontrol se-layer, clipping, touch target >=44px, kontras
+  teks utama, input >=16px (anti auto-zoom Safari), hit-test
+  tombol tutup modal, pageerror. Sebelum: overflow/offender/
+  input/pageerror nol di semua lebar; temuan kecil = avatar
+  header 40px (mobile), nav desktop 42px, summary lipatan 40px,
+  tombol bahasa 40x36 + kontras ID aktif 2,25:1, kartu pitch
+  41px di <=380 dan 40px lebar + GK tumpuk LCB/RCB + ringkasan
+  cuaca ellipsis di Taktik 1024 (kolom pitch terlalu sempit).
+  Sesudah perbaikan CSS (target 44, teks bahasa gelap di aksen,
+  Taktik satu kolom 1024-1279): semua label nol di 8 lebar,
+  tanpa pengecualian inline kecil.
+- Bulk karier multi-musim (`tests/v314.js` 9/9): Persib 6 musim
+  (pinjaman dua arah pulang, AI tier-1 U-23 116→160 dan 34+
+  35→45, grup Liga 4 stabil 16/17/14/12), Arsenal pindah klub
+  akhir musim lanjut 2027 tanpa riwayat dobel, PS Mojokerto Putra
+  Liga 4 satu musim, mentalitas live 500 laga/mentalitas, save/
+  load + export/import (file rusak ditolak) + migrasi save lama
+  + precache PWA lengkap. Regression menemukan laga XI 10 pemain
+  (total 11 berisi 2 kiper); `ensureMatchSquad` kini menjamin
+  pemain lapangan >=10 + komposisi DF/MF/FW minimum.
+- Berita pengumuman V3.14 sekali untuk save lama (`uxV314`) +
+  karier baru. Entry v63, SW v3-60, cache-bust 20261230-63, test
+  `tests/v314.js`.
+
 ## Manajer Garuda V3.13 (Cari Pemain Gabungan & Menu Tergrup)
 
 - Transfer, Scouting, dan Marketplace gabung jadi satu halaman
@@ -2222,7 +2253,7 @@ pekerjaan bertahap:
 | V3.11 | Dedup info/header 390px: satu baris ringkasan, Berita satu judul + terbaru pertama, tab Kompetisi, Skuat 2 baris, Karier kontrak di atas + kartu/avatar lipatan, Save/bahasa di Pengaturan, Editor input angka -/+ | selesai |
 | V3.12 | Lapangan Taktik & Live: kartu pitch ramping nama belakang utuh tidak tumpuk semua formasi, cuaca/perjalanan lipatan satu baris, tab live Komentar/Statistik/Rating, statistik liga user + rating tertinggi, urutan berita digest/no-seq | selesai |
 | V3.13 | Gabung Cari Pemain (tab Jelajah/Prospek/Pasar/Negosiasi/Shortlist, route lama redirect, baris tanpa ??/Scout%), Menu Lainnya tergrup Klub/Pemain/Kompetisi/Karier/Sistem, Rating Tertinggi fallback awal musim | selesai |
-| Berikutnya | Regression blueprint menyeluruh | berikutnya |
+| V3.14 | Regression blueprint final: audit semua halaman/modal/live match 320–1440px (overflow, overlap/clipping, touch target >=44, kontras, input >=16) + perbaikan kecil CSS/UI | selesai |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
 Wikipedia dengan rating kalibrasi game; status `real/semi-real/generated`

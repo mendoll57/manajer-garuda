@@ -10,11 +10,11 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 
-test('versi v47 / SW v3-44 / cache-bust 20261230-62', () => {
-  assert.ok(read('index.html').includes('20261230-62'));
+test('versi v47 / SW v3-44 / cache-bust 20261230-63', () => {
+  assert.ok(read('index.html').includes('20261230-63'));
   assert.ok(!read('index.html').includes('20261229-41'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-59'));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-62'"));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-60'));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-63'"));
 });
 
 test('Target Dewan di menu Lainnya mobile, grup Karier teratas (V3.13)', () => {

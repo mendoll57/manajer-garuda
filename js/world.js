@@ -911,6 +911,21 @@
         action: { screen: 'caripemain', label: 'Buka Cari Pemain' }
       });
     }
+    // V3.14 paling akhir migrasi agar seq pengumumannya paling baru.
+    if (!data.uxV314) {
+      data.uxV314 = true;
+      if (MG.addNews) MG.addNews(data, {
+        cat: 'klub', kind: 'info', importance: 'penting',
+        title: 'Regression blueprint final (V3.14)',
+        body: 'Semua halaman, modal, dan live match diaudit ulang ' +
+          'di layar 320 sampai 1440px: tidak ada overflow atau ' +
+          'teks tertutup, tombol sentuh minimal 44px, kontras ' +
+          'terbaca, dan lapangan Taktik utuh di tablet. Save, ' +
+          'export/import, dan mode offline ikut diuji. ' +
+          'Progres kariermu tidak berubah.',
+        action: { screen: 'beranda', label: 'Lihat Beranda' }
+      });
+    }
     return data;
   };
 

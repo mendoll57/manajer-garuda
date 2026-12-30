@@ -237,11 +237,11 @@ test('UI: Jelajahi Negara + Pasar tab Cari Pemain (V3.13), breadcrumb, aksi Bid/
 });
 
 test('guard: cache-bust 28, SW v3-25, anti-zoom & form 16px utuh', () => {
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261230-62/);
-  assert.match(read('index.html'), /js\/world\.js\?v=20261230-62/);
-  assert.match(read('index.html'), /css\/style\.css\?v=20261230-62/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261230-63/);
+  assert.match(read('index.html'), /js\/world\.js\?v=20261230-63/);
+  assert.match(read('index.html'), /css\/style\.css\?v=20261230-63/);
   assert.ok(!/maximum-scale|user-scalable=no/.test(read('index.html')), 'pinch-zoom dibuka (panduan UI v2)');
-  assert.match(read('sw.js'), /manajer-garuda-v3-59/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-60/);
   assert.match(read('css/style.css'), /touch-action:manipulation/);
   assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
 });

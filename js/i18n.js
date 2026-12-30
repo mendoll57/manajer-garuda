@@ -57,6 +57,8 @@
     ['Versi 3.0.1', 'Version 3.0.1'],
     ['Versi 3.1', 'Version 3.1'],
     ['Versi 3.2', 'Version 3.2'],
+    ['Versi 3.14', 'Version 3.14'],
+    ['Regression blueprint final (V3.14)', 'Final blueprint regression (V3.14)'],
     ['Versi 3.13', 'Version 3.13'],
     ['Versi 3.12', 'Version 3.12'],
     ['Cari Pemain satu halaman (V3.13)', 'Player Search in one page (V3.13)'],

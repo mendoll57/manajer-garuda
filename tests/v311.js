@@ -24,14 +24,14 @@ const MG = globalThis.MG;
 const clone = x => JSON.parse(JSON.stringify(x));
 const ui = read('js/ui.js');
 
-test('versi v62 SW v3-59 cache 20261230-62 semua guard', () => {
-  assert.ok((read('index.html').match(/20261230-62/g) || []).length >= 20);
+test('versi v62 SW v3-60 cache 20261230-63 semua guard', () => {
+  assert.ok((read('index.html').match(/20261230-63/g) || []).length >= 20);
   assert.ok(!read('index.html').includes('20261230-' + '60'));
-  assert.match(read('sw.js'), /VERSION = '20261230-62'/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-59/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-62'/);
-  assert.match(ui, /Versi 3\.13/);
-  assert.match(read('js/i18n.js'), /\['Versi 3\.13', 'Version 3\.13'\]/);
+  assert.match(read('sw.js'), /VERSION = '20261230-63'/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-60/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-63'/);
+  assert.match(ui, /Versi 3\.14/);
+  assert.match(read('js/i18n.js'), /\['Versi 3\.14', 'Version 3\.14'\]/);
   fs.readdirSync(path.join(root, 'tests'))
     .filter(f => f.endsWith('.js') && f !== 'v311.js')
     .forEach(f => {
@@ -41,7 +41,7 @@ test('versi v62 SW v3-59 cache 20261230-62 semua guard', () => {
     });
   const readme = read('README.md');
   assert.ok(readme.includes('## Manajer Garuda V3.11'));
-  assert.ok(readme.includes('Entry v62, SW v3-59, cache-bust'));
+  assert.ok(readme.includes('Entry v63, SW v3-60, cache-bust'));
   assert.ok(readme.includes('| V3.11 | Dedup info/header'));
 });
 
@@ -50,9 +50,9 @@ test('berita pengumuman V3.11 sekali save lama + karier baru + terbaru pertama',
   assert.ok(read('js/state.js').includes('uxV311: true'));
   const s = MG.newCareer({ manager: 'Bos', clubId: 'persib', seed: 31190 });
   assert.equal(s.uxV311, true);
-  // V3.13: pengumuman V3.13 kini yang pertama; V3.11 tetap ada sekali.
+  // V3.14: pengumuman V3.14 kini yang pertama; V3.11 tetap ada sekali.
   assert.equal(MG.filterNews(s, 'semua')[0].title,
-    'Cari Pemain satu halaman (V3.13)', 'karier baru: V3.13 pertama');
+    'Regression blueprint final (V3.14)', 'karier baru: V3.14 pertama');
   assert.equal(s.news.filter(n =>
     n.title.includes('Info tidak dobel')).length, 1);
   delete s.uxV311;

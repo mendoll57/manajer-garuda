@@ -18,11 +18,11 @@ const MG = globalThis.MG;
 const ui = read('js/ui.js');
 const css = read('css/style.css');
 
-test('versi v48 / SW v3-45 / cache-bust 20261230-62', () => {
-  assert.ok(read('index.html').includes('js/ui.js?v=20261230-62'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-59'));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-62'"));
-  assert.ok(ui.includes('Versi 3.13'));
+test('versi v48 / SW v3-45 / cache-bust 20261230-63', () => {
+  assert.ok(read('index.html').includes('js/ui.js?v=20261230-63'));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-60'));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-63'"));
+  assert.ok(ui.includes('Versi 3.14'));
 });
 
 test('saldo pribadi terpisah kas klub + migrasi tabungan awal', () => {
