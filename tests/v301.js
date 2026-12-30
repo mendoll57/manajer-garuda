@@ -20,10 +20,10 @@ const MG = globalThis.MG;
 const ui = read('js/ui.js');
 const css = read('css/style.css');
 
-test('versi v47 / SW v3-44 / cache-bust 20261230-53', () => {
-  assert.ok(read('index.html').includes('js/ui.js?v=20261230-53'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-50'));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-53'"));
+test('versi v47 / SW v3-44 / cache-bust 20261230-54', () => {
+  assert.ok(read('index.html').includes('js/ui.js?v=20261230-54'));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-51'));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-54'"));
 });
 
 test('splashscreen terpisah: judul, versi, tagline, Mulai/Lanjutkan', () => {
@@ -33,7 +33,7 @@ test('splashscreen terpisah: judul, versi, tagline, Mulai/Lanjutkan', () => {
   const splash = ui.slice(ui.indexOf('function renderSplash('),
     ui.indexOf('function renderStart()'));
   assert.ok(splash.includes('splash-title') && splash.includes('Manajer'));
-  assert.ok(splash.includes('Versi 3.4'));
+  assert.ok(splash.includes('Versi 3.5'));
   assert.ok(splash.includes('splash-tagline'));
   assert.ok(splash.includes('splashArtHtml()'), 'visual garuda/bola prosedural');
   assert.ok(splash.includes('data-act="splash-start"'));

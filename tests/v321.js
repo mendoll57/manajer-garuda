@@ -112,14 +112,14 @@ function makeSwWorld() {
 }
 
 (async () => {
-  await test('versi v50 / SW v3-47 / cache-bust 20261230-53', () => {
+  await test('versi v50 / SW v3-47 / cache-bust 20261230-54', () => {
     const index = read('index.html');
-    assert.ok((index.match(/20261230-53/g) || []).length >= 20);
+    assert.ok((index.match(/20261230-54/g) || []).length >= 20);
     assert.ok(!index.includes('20261229-49'));
-    assert.ok(read('sw.js').includes("CACHE = 'manajer-garuda-v3-50'"));
-    assert.ok(read('sw.js').includes("VERSION = '20261230-53'"));
-    assert.equal(MG.DATA_VERSION, '20261230-53');
-    assert.ok(read('js/ui.js').includes('Versi 3.4'));
+    assert.ok(read('sw.js').includes("CACHE = 'manajer-garuda-v3-51'"));
+    assert.ok(read('sw.js').includes("VERSION = '20261230-54'"));
+    assert.equal(MG.DATA_VERSION, '20261230-54');
+    assert.ok(read('js/ui.js').includes('Versi 3.5'));
     // Semua script index ikut precache SW (tidak ada yang tertinggal).
     const sw = read('sw.js');
     [...index.matchAll(/src="(js\/[^"?]+)/g)].forEach((m) =>
@@ -135,16 +135,16 @@ function makeSwWorld() {
     const precacheFetches = w.calls.fetchOpts.filter((f) => f.cache === 'reload');
     assert.ok(precacheFetches.length >= 50,
       'precache cache:reload lewati HTTP cache: ' + precacheFetches.length);
-    assert.ok(w.stores.get('manajer-garuda-v3-50')
-      .has('https://mendoll57.github.io/manajer-garuda/js/ui.js?v=20261230-53') ||
-      [...w.stores.get('manajer-garuda-v3-50').keys()]
-        .some((k) => k.includes('js/ui.js?v=20261230-53')),
+    assert.ok(w.stores.get('manajer-garuda-v3-51')
+      .has('https://mendoll57.github.io/manajer-garuda/js/ui.js?v=20261230-54') ||
+      [...w.stores.get('manajer-garuda-v3-51').keys()]
+        .some((k) => k.includes('js/ui.js?v=20261230-54')),
       'ui.js versi baru ter-precache dengan query persis');
     await w.fire('activate', {});
     assert.deepEqual(w.calls.deleted, ['manajer-garuda-v3-46']);
     assert.equal(w.calls.claim, 1);
     assert.equal(w.calls.messages[0].type, 'SW_UPDATED');
-    assert.equal(w.calls.messages[0].version, '20261230-53');
+    assert.equal(w.calls.messages[0].version, '20261230-54');
   });
 
   await test('fetch shell network-first seversi, offline fallback cache baru', async () => {
@@ -154,7 +154,7 @@ function makeSwWorld() {
     // Online: index + ui.js selalu dari network (bukan cache lama).
     for (const [url, mode] of [
       ['https://mendoll57.github.io/manajer-garuda/', 'navigate'],
-      ['https://mendoll57.github.io/manajer-garuda/js/ui.js?v=20261230-53', 'cors'],
+      ['https://mendoll57.github.io/manajer-garuda/js/ui.js?v=20261230-54', 'cors'],
     ]) {
       let response;
       const req = new w.FakeRequest(url); req.mode = mode;
@@ -168,11 +168,11 @@ function makeSwWorld() {
     w.setOnline(false);
     let response;
     const req = new w.FakeRequest(
-      'https://mendoll57.github.io/manajer-garuda/js/ui.js?v=20261230-53');
+      'https://mendoll57.github.io/manajer-garuda/js/ui.js?v=20261230-54');
     await w.fire('fetch', { request: req,
       respondWith: (p) => { response = p; } });
     const res = await response;
-    assert.ok(res && String(res.body).includes('20261230-53'),
+    assert.ok(res && String(res.body).includes('20261230-54'),
       'offline ui.js v50: ' + (res && res.body));
   });
 

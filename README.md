@@ -1529,6 +1529,22 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.5 (Blueprint Transfer & Keuangan)
+
+- Fase 5 blueprint redesign disetujui (adaptive): Transfer, Scouting,
+  Marketplace, Keuangan, dan Sponsor pola UI baru dark minimal
+  mobile-first. Kepala halaman + ringkasan angka tampil dulu; filter,
+  penugasan scout, shortlist/rekomendasi, klausul/riwayat transfer,
+  tiket/merch, dan risiko nego sponsor dilipat sebagai detail.
+- Gap V3.4 ditutup: nama pemain pitch tampil utuh membungkus (tidak
+  surname/truncate), biaya stamina bersatuan poin/laga, bracket Piala
+  Indonesia menampilkan peserta tersisa dan pasangan fixture yang
+  sudah terbentuk, pill alur jelajah aktif mengikuti tier/kompetisi/
+  langkah klub, dan simulasi latar tier bawah bergerak sejak pekan
+  pertama (target progres dibulatkan ke atas) dengan label pekan.
+  Engine, data, dan skema save tidak berubah.
+  Entry v54, SW v3-51, cache-bust 20261230-54, test baru `tests/v35.js`.
+
 ## Manajer Garuda V3.4 (Blueprint Taktik & Kompetisi)
 
 - Fase 4 blueprint redesign disetujui (adaptive): Taktik dan Kompetisi
@@ -1950,7 +1966,8 @@ pekerjaan bertahap:
 | V3.2.2 | Onboarding compact semua langkah, kartu mode ringkas 2 baris, muat satu layar mobile | selesai |
 | V3.3 | Blueprint fase 3: redesign Beranda & Skuat dark minimal mobile-first, pencarian/filter/sortir skuat | selesai |
 | V3.4 | Blueprint fase 4: redesign Taktik & Kompetisi, alur negara-tier-liga-klub, sortir rating global, Perlu Perhatian bisa dibuka | selesai |
-| V3.5+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
+| V3.5 | Blueprint fase 5: redesign Transfer, Scouting, Marketplace, Keuangan, Sponsor + gap V3.4 | selesai |
+| V3.6+ | Liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | 40+ jam + kurasi data/legal |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
 Wikipedia dengan rating kalibrasi game; status `real/semi-real/generated`

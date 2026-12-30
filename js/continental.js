@@ -2231,7 +2231,7 @@
         .map(function (g) { return entry.groups[g].played; }).concat([0]));
       return;
     }
-    var target = Math.min(entry.total, Math.floor(frac * entry.total + 1e-9));
+    var target = Math.min(entry.total, frac > 0 ? Math.ceil(frac * entry.total - 1e-9) : 0); // tier bawah ikut progres sejak pekan pertama
     if (frac >= 1) target = entry.total;
     if (target <= entry.played) return;
     var rounds = wcRoundsFor(entry);
