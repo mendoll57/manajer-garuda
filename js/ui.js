@@ -20,6 +20,7 @@
   var editorQ = '';
   var modal = null; // {title, html}
   var live = null; // {report, mode, minute, playing, speed, timer, finished}
+  var liveTab = 'komentar'; // V3.12 tab live: komentar|statistik|rating, awet antar-rerender per menit
   var reducedMotion = false;
   try { reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var newsFilter = 'semua';
@@ -1050,7 +1051,7 @@
       '<main class="splash-main">' + splashArtHtml() +
       '<p class="splash-kicker">Simulasi Manajer Sepak Bola</p>' +
       '<h1 class="splash-title">Manajer<br>Garuda</h1>' +
-      '<p class="splash-version">Versi 3.11</p>' +
+      '<p class="splash-version">Versi 3.12</p>' +
       '<p class="splash-tagline">Simulasi manajer klub Indonesia, ASEAN, Asia, Eropa &amp; Amerika Selatan.</p>' +
       '<div class="splash-actions">' +
       (saved.length
@@ -1371,6 +1372,20 @@
           return '<button class="btn small ' + (travel.plan === key ? 'active-outline' : 'secondary') +
             '" data-act="travel-plan" data-id="' + key + '">' + esc(plan.label) + '</button>';
         }).join('') + '</div>';
+    }
+    // V3.12: di kartu Starting XI cuaca/perjalanan tidak boleh
+    // mendorong pitch ke bawah. Satu baris ringkas yang bisa dilipat;
+    // isi lipatan chips lengkap + tombol travel-plan yang sama.
+    // Pemanggil lain (Beranda) tanpa opts.fold tidak berubah.
+    if (opts.fold) {
+      var farAway = opts.travel && env.userAway && travel.km >= 300;
+      var planLabel = farAway && MG.TRAVEL_PLANS[travel.plan]
+        ? MG.TRAVEL_PLANS[travel.plan].label : '';
+      var planShort = { awal: 'Awal', normal: 'Normal', hemat: 'Hemat' }[travel.plan] || planLabel;
+      return '<details class="env-fold"><summary>' + ic(w.icon, 14) +
+        ' ' + esc(w.label) + ' ' + w.temp + '°C' +
+        (farAway ? ' · ' + ic('plane', 14) + ' ' + esc(planShort) : '') +
+        '</summary>' + html + '</details>';
     }
     return html;
   }
@@ -3462,26 +3477,53 @@
     // posisi sebenarnya); dropdown per posisi pindah ke grid di bawah
     // pitch agar card pemain tidak besar dan garis formasi tidak pecah.
     var layout = MG.formationLayout ? MG.formationLayout(t.formation) : [];
+    // V3.12: nama di kartu pitch = nama belakang saja (token
+    // terakhir; nama satu kata utuh), tidak pernah patah di tengah
+    // kata dan tanpa ellipsis. Nama lengkap tetap di title +
+    // aria-label. Kelas ukuran font menurut panjang nama belakang
+    // agar muat tanpa clip di kartu sempit 390px.
     function shortName(name) {
       var parts = String(name || '').trim().split(/\s+/);
       return parts.length > 1 ? parts[parts.length - 1] : parts[0];
     }
+    function pitchNameClass(last) {
+      return last.length <= 8 ? 'pitch-name-normal'
+        : last.length <= 11 ? 'pitch-name-mid'
+        : last.length <= 13 ? 'pitch-name-long' : 'pitch-name-xlong';
+    }
     // V2.9.6: card pemain di pitch bisa DIKLIK (panel ganti pemain +
     // ganti posisi slot) dan di-SWIPE kiri/kanan (siklus pemain fit).
+    // V3.12: kartu ramping 2 baris (rating+role, nama); Dijual jadi
+    // badge overlay absolut, posisi asli digabung ke role
+    // (mis. RB·DF), hint swipe dihapus. Koordinat semua slot
+    // dilewatkan MG.deoverlapPitchCoords agar tidak saling tumpuk.
+    var rawCoords = picked.xi.map(function (e, i) {
+      return MG.positionCoord ? MG.positionCoord(e.slot, baseSlots[i], layout[i]) : (layout[i] || [50, 50]);
+    });
+    var pitchCoords = MG.deoverlapPitchCoords
+      ? MG.deoverlapPitchCoords(rawCoords) : rawCoords;
     var chipsHtml = picked.xi.map(function (e, i) {
       var player = e.player;
-      var xy = MG.positionCoord ? MG.positionCoord(e.slot, baseSlots[i], layout[i]) : (layout[i] || [50, 50]);
+      var xy = pitchCoords[i] || [50, 50];
+      var last = shortName(player.name);
+      // Posisi asli hanya bila spesifik dan beda grup slot; label grup
+      // (ST·FW, RB·DF) redundan dan memenuhi kartu.
+      var role = player.pos !== e.slot &&
+        (!MG.positionGroup || MG.positionGroup(e.slot) !== player.pos)
+        ? e.slot + '·' + player.pos : e.slot;
       return '<div class="pitch-player" data-slot-idx="' + i +
         '" style="left:' + xy[0] + '%;top:' + xy[1] + '%">' +
         '<button type="button" class="pitch-card pitch-card-btn" data-act="pitch-slot" data-id="' + i +
-        '" data-swipe-slot="' + i + '" aria-label="Slot ' + esc(e.slot) + ': ' + esc(player.name) +
+        '" data-swipe-slot="' + i + '" title="' + esc(player.name) +
+        (player.pos !== e.slot ? ' — posisi asli ' + esc(player.pos) : '') +
+        '" aria-label="Slot ' + esc(e.slot) + ': ' + esc(player.name) +
+        (player.pos !== e.slot ? ', posisi asli ' + esc(player.pos) : '') +
         '. Klik untuk ganti pemain atau posisi, geser untuk siklus pemain">' +
-        '<span class="pitch-chip-top"><span class="pitch-rating ' + attrClass(Math.round(MG.effRating(player, e.slot))) + '">' + Math.round(MG.effRating(player, e.slot)) +
-        '</span><span class="pitch-role">' + esc(e.slot) + '</span></span>' +
-        '<span class="pitch-player-name" title="' + esc(player.name) + '">' + esc(player.name) + '</span>' +
         (player.listed ? '<span class="pitch-sale">Dijual</span>' : '') +
-        (player.pos !== e.slot ? '<span class="pitch-fit">asli ' + esc(player.pos) + '</span>' : '') +
-        '<span class="pitch-swipe-hint" aria-hidden="true">‹ ›</span>' +
+        '<span class="pitch-chip-top"><span class="pitch-rating ' + attrClass(Math.round(MG.effRating(player, e.slot))) + '">' + Math.round(MG.effRating(player, e.slot)) +
+        '</span><span class="pitch-role">' + esc(role) + '</span></span>' +
+        '<span class="pitch-player-name ' + pitchNameClass(last) +
+        '" title="' + esc(player.name) + '">' + esc(last) + '</span>' +
         '</button></div>';
     }).join('');
     function sel(id, label, options, val) {
@@ -3534,7 +3576,7 @@
       ]) + '</div>' +
       '<button class="btn secondary mt" data-act="save-tactics">Simpan</button></div>';
     var pitchCard = '<section class="card card-wide bp-pitch-card"><div class="lineup-head"><div class="grow"><h2>Starting XI — Tim ' + schemeEdit + '</h2></div><span class="badge">' + picked.xi.length + '/11</span></div>' +
-      envChipsHtml({ info: true, travel: true }) +
+      envChipsHtml({ info: true, travel: true, fold: true }) +
       '<div class="pitch pitch-editor" aria-label="Visual lapangan formasi ' + esc(t.formation) + '">' +
       '<div class="pitch-mark pitch-halfway"></div><div class="pitch-mark pitch-center"></div>' +
       '<div class="pitch-box pitch-box-top"></div><div class="pitch-box pitch-box-bottom"></div>' + chipsHtml + '</div>' +
@@ -5511,26 +5553,26 @@
           '<p class="small">' + esc(MG.continentalUserStatus(state)) + '</p></div>';
       }
     } else {
-      var scorers = [], assisters = [];
-      Object.keys(state.clubs).forEach(function (id) {
-        state.clubs[id].squad.forEach(function (pl) {
-          if (pl.goals > 0) scorers.push({ name: pl.name, clubId: id, goals: pl.goals, assists: pl.assists || 0 });
-          if ((pl.assists || 0) > 0) assisters.push({ name: pl.name, clubId: id, goals: pl.goals || 0, assists: pl.assists });
-        });
-      });
-      scorers.sort(function (a, b) { return b.goals - a.goals || b.assists - a.assists; });
-      assisters.sort(function (a, b) { return b.assists - a.assists || b.goals - a.goals; });
+      // V3.12: hanya klub liga user (MG.leagueLeaders), bukan semua
+      // klub terinstansiasi; tambah Rating Tertinggi.
+      var leaders = MG.leagueLeaders
+        ? MG.leagueLeaders(state)
+        : { scorers: [], assisters: [], rated: [] };
       function statBlock(title, rows, key, unit) {
         return '<div class="card"><h2>' + ic('ball',20) + ' ' + title + '</h2>' +
           (rows.length ? rows.slice(0, 10).map(function (sc, i) {
+            var value = key === 'ratingAvg'
+              ? sc.ratingAvg.toFixed(1) + ' · ' + sc.apps + ' main'
+              : sc[key] + ' ' + unit;
             return '<div class="group-mini-row"><span class="pos-num">' + (i + 1) + '</span>' +
               badge(sc.clubId, 26) + '<span class="grow"><b>' + esc(sc.name) + '</b> ' +
               '<span class="small muted">' + esc(club(sc.clubId).name) + '</span></span>' +
-              '<b>' + sc[key] + ' ' + unit + '</b></div>';
+              '<b>' + value + '</b></div>';
           }).join('') : '<p class="muted">Belum ada data.</p>') + '</div>';
       }
-      html += statBlock('Top Skor Liga', scorers, 'goals', 'gol') +
-        statBlock('Top Assist Liga', assisters, 'assists', 'assist');
+      html += statBlock('Top Skor Liga', leaders.scorers, 'goals', 'gol') +
+        statBlock('Top Assist Liga', leaders.assisters, 'assists', 'assist') +
+        statBlock('Rating Tertinggi', leaders.rated, 'ratingAvg', '');
     }
     return html + '</main>';
   }
@@ -6027,6 +6069,7 @@
   }
   function startLive(report, mode, session) {
     stopLiveTimer();
+    liveTab = 'komentar'; // V3.12 laga baru selalu buka Komentar dulu
     session = session || {};
     live = {
       report: report, mode: mode, minute: 0, playing: false,
@@ -6143,7 +6186,35 @@
       '</div>' +
       (reducedMotion && !live.finished && minute === 0
         ? '<p class="small muted mt">Mode gerak dikurangi aktif: tayangan dimulai dalam keadaan pause. Tekan Play untuk menjalankan.</p>' : '') +
-      '<div class="bp-live-grid"><section class="bp-live-panel"><h3>Momentum</h3><div class="momentum-live" role="img" aria-label="Momentum ' + momentum + ' (positif tuan rumah, negatif tim tamu)">' +
+      subRecommendationHtml(report, minute, stats) +
+      (!live.finished
+        ? '<div class="card mt"><h3>Penyesuaian Taktik</h3>' +
+          '<label>Mentalitas — berlaku untuk sisa laga ini mulai menit berikutnya</label>' +
+          '<div class="flex"><select id="live-mentality">' +
+          [['bertahan', 'Bertahan'], ['seimbang', 'Seimbang'], ['menyerang', 'Menyerang']].map(function (o) {
+            return '<option value="' + o[0] + '"' + ((live.currentMentality || state.tactics.mentality) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+          }).join('') + '</select>' +
+          '<button class="btn secondary" style="width:auto" data-act="live-mentality">Terapkan</button></div></div>'
+        : '') +
+      // V3.12: komentar di atas statistik. Urutan hero, kontrol,
+      // mentalitas + rekomendasi sub, lalu tab Komentar (default) /
+      // Statistik (momentum + statistik live) / Rating (rating +
+      // heatmap). liveTab variabel modul: awet melewati rerender
+      // per menit. Komentar terbaru di atas (shown sudah reverse).
+      '<div class="chiprow tab-row bp-tabs bp-live-tabs" role="tablist" aria-label="Tab live match">' +
+      [['komentar', 'Komentar'], ['statistik', 'Statistik'], ['rating', 'Rating']]
+        .map(function (t) {
+          return '<button class="chip tab-chip' + (liveTab === t[0] ? ' active' : '') +
+            '" data-act="live-tab" data-id="' + t[0] + '" role="tab" aria-selected="' +
+            (liveTab === t[0]) + '">' + t[1] + '</button>';
+        }).join('') + '</div>' +
+      (liveTab !== 'statistik' && liveTab !== 'rating'
+        ? '<section class="bp-live-feed"><h3>Komentar Pertandingan</h3><div class="live-feed" aria-live="polite">' +
+      (shown.length ? shown.map(function (e) {
+        return '<div class="event ' + e.type + '"><span class="min">' + e.minute + '’</span><span>' + esc(e.text) + '</span></div>';
+      }).join('') : '<p class="muted small">Menunggu kick-off…</p>') + '</div></section>'
+        : liveTab === 'statistik'
+          ? '<div class="bp-live-grid"><section class="bp-live-panel"><h3>Momentum</h3><div class="momentum-live" role="img" aria-label="Momentum ' + momentum + ' (positif tuan rumah, negatif tim tamu)">' +
       '<span class="momentum-center"></span><i class="' + (momentum >= 0 ? 'home' : 'away') + '" style="width:' + Math.abs(momentum) / 2 + '%"></i></div>' +
       '<div class="flex small muted"><span>' + esc(reportTeamShort(report, m.homeId)) + '</span><span class="grow" style="text-align:center">' +
       (momentum > 18 ? 'Tuan rumah menekan' : momentum < -18 ? 'Tim tamu menekan' : 'Seimbang') +
@@ -6155,23 +6226,12 @@
       statRow('xG', stats.xgH.toFixed(2), stats.xgA.toFixed(2)) +
       statRow('Pelanggaran', stats.foulsH, stats.foulsA) +
       statRow('Kartu kuning / merah', stats.yellowH + ' / ' + stats.redH, stats.yellowA + ' / ' + stats.redA) +
-      '</table></div></section></div>' +
-      subRecommendationHtml(report, minute, stats) +
-      (!live.finished
-        ? '<div class="card mt"><h3>Penyesuaian Taktik</h3>' +
-          '<label>Mentalitas — berlaku untuk sisa laga ini mulai menit berikutnya</label>' +
-          '<div class="flex"><select id="live-mentality">' +
-          [['bertahan', 'Bertahan'], ['seimbang', 'Seimbang'], ['menyerang', 'Menyerang']].map(function (o) {
-            return '<option value="' + o[0] + '"' + ((live.currentMentality || state.tactics.mentality) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
-          }).join('') + '</select>' +
-          '<button class="btn secondary" style="width:auto" data-act="live-mentality">Terapkan</button></div></div>'
-        : '') +
-      '<section class="bp-live-feed"><h3>Komentar Pertandingan</h3><div class="live-feed" aria-live="polite">' +
-      (shown.length ? shown.map(function (e) {
-        return '<div class="event ' + e.type + '"><span class="min">' + e.minute + '’</span><span>' + esc(e.text) + '</span></div>';
-      }).join('') : '<p class="muted small">Menunggu kick-off…</p>') + '</div></section>' +
-      (minute >= 15 || live.finished ? ratingsHtml(res, minute, report) : '') +
-      (heat ? heatmapHtml(heat, 'Heatmap Tim Anda') : '');
+      '</table></div></section></div>'
+          : ((minute >= 15 || live.finished)
+              ? ratingsHtml(res, minute, report) +
+                (heat ? heatmapHtml(heat, 'Heatmap Tim Anda') : '')
+              : '<p class="small muted mt">Rating pemain tersedia mulai menit 15.</p>'));
+
   }
   function viewLive() {
     if (!live) return viewBeranda();
@@ -6596,7 +6656,7 @@
       'scout-page','scout-reset','scout-search','staff-market-role',
       'staff-market-search','export','coach-card-download','coach-card-share',
       'identity-edit','press-open','toggle-sound','toggle-vibration',
-      'live-toggle','live-speed','live-skip','live-mentality',
+      'live-toggle','live-speed','live-skip','live-mentality','live-tab',
       'live-sub-accept','live-sub-ignore','live-report','live-done'];
     if (state && livePending() && screen !== 'live' &&
         LIVE_READONLY.indexOf(act) < 0) {
@@ -7085,6 +7145,14 @@
       state.matchMode = MG.MATCH_MODES[id] ? id : 'key';
       save(); render();
       toast('Mode pertandingan: ' + MG.MATCH_MODES[state.matchMode].label + '.');
+    }
+    else if (act === 'live-tab') {
+      // V3.12: tab Komentar/Statistik/Rating; pilihan awet di
+      // variabel modul liveTab melewati rerender per menit.
+      if (['komentar', 'statistik', 'rating'].indexOf(id) >= 0)
+        liveTab = id;
+      var lbTab = document.getElementById('live-body');
+      if (lbTab) lbTab.innerHTML = liveBodyHtml();
     }
     else if (act === 'live-toggle') {
       if (!live || live.finished) return;

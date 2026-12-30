@@ -193,7 +193,7 @@ test('pilih pemain dropdown: cocok diterima, tak cocok ditolak', () => {
   assert.equal(MG.setLineupPlayer(s, stIdx, keeper.id).ok, false);
 });
 
-test('nol form angka + versi rilis v31 / SW v3-31 / cache-bust 20261230-60', () => {
+test('nol form angka + versi rilis v31 / SW v3-31 / cache-bust 20261230-61', () => {
   const jsFiles = fs.readdirSync(path.join(root, 'js')).filter((f) => f.endsWith('.js'));
   jsFiles.forEach((f) => {
     if (f !== 'ui.js') assert.ok(!/type\s*=\s*["']number["']/.test(read('js/' + f)), f + ' punya input number');
@@ -201,8 +201,8 @@ test('nol form angka + versi rilis v31 / SW v3-31 / cache-bust 20261230-60', () 
   assert.equal((read('js/ui.js').match(/type="number"/g) || []).length, 1,
     'input angka hanya template Editor V3.11');
   const index = read('index.html');
-  assert.ok((index.match(/20261230-60/g) || []).length >= 20);
-  assert.match(read('sw.js'), /manajer-garuda-v3-57/);
+  assert.ok((index.match(/20261230-61/g) || []).length >= 20);
+  assert.match(read('sw.js'), /manajer-garuda-v3-58/);
   assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
 });
 

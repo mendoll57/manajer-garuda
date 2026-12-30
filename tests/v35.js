@@ -4,11 +4,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 let passed=0;function test(n,fn){fn();passed++;console.log('ok -',n);}
 const ui=read('js/ui.js'),css=read('css/style.css'),cont=read('js/continental.js');
-test('versi v54 SW v3-51 cache 20261230-60',()=>{
-  assert.ok((read('index.html').match(/20261230-60/g)||[]).length>=20);
-  assert.match(read('sw.js'),/manajer-garuda-v3-57/);
-  assert.match(read('js/generate.js'),/DATA_VERSION = '20261230-60'/);
-  assert.match(ui,/Versi 3\.11/);
+test('versi v54 SW v3-51 cache 20261230-61',()=>{
+  assert.ok((read('index.html').match(/20261230-61/g)||[]).length>=20);
+  assert.match(read('sw.js'),/manajer-garuda-v3-58/);
+  assert.match(read('js/generate.js'),/DATA_VERSION = '20261230-61'/);
+  assert.match(ui,/Versi 3\.12/);
 });
 test('Transfer Scouting Marketplace blueprint detail dilipat',()=>{
   ['bp-page bp-transfer','bp-page bp-scouting','bp-page bp-marketplace','Ringkasan transfer','Ringkasan scouting','Pemain Tersedia','bp-country-grid','Tugaskan Scout','Shortlist Scout','Rekomendasi Pemandu Bakat','Klausul & Kewajiban','Riwayat Transfer','data-act="transfer-tab"','data-act="scout-assign"','data-act="market-search"'].forEach(x=>assert.ok(ui.includes(x),x));
@@ -16,13 +16,18 @@ test('Transfer Scouting Marketplace blueprint detail dilipat',()=>{
 test('Keuangan Sponsor blueprint detail dilipat',()=>{
   ['bp-page bp-finance','Ringkasan keuangan','Arus Bulanan','bp-sponsor','Tiket & Merchandise','Risiko nego','Grafik Arus Kas','data-act="keuangan-tab"','data-act="sponsor-offers"','data-act="sign-commercial"'].forEach(x=>assert.ok(ui.includes(x),x));
 });
-test('gap pitch nama utuh stamina satuan pill jelajah',()=>{
-  assert.ok(ui.includes("esc(player.name) + '</span>'"));
-  assert.ok(!ui.includes("esc(shortName(player.name))"));
+test('gap pitch nama belakang utuh stamina satuan pill jelajah',()=>{
+  // V3.12: nama pitch = nama belakang saja, nowrap tanpa ellipsis
+  // dan tanpa patah di tengah kata; nama lengkap di title.
+  assert.ok(ui.includes('esc(last)'));
+  assert.ok(ui.includes('pitchNameClass(last)'));
+  assert.ok(ui.includes('title="\' + esc(player.name)'));
   assert.ok(ui.includes("poin/laga"));
   assert.ok(ui.includes("['2 Tier', jelajahTier !== 'semua']"));
   assert.ok(ui.includes("['4 Klub', comp.kind === 'league']"));
-  assert.ok(css.includes('.bp-tactics .pitch-player-name{display:block;white-space:normal'));
+  assert.ok(css.includes('.bp-tactics .pitch-player-name{display:block;width:100%'));
+  assert.ok(css.includes('white-space:nowrap;overflow:visible;text-overflow:clip'));
+  assert.ok(css.includes('overflow-wrap:normal;word-break:keep-all;hyphens:none'));
 });
 test('gap bracket piala peserta pasangan jelas',()=>{
   ['bp-cup-meta','peserta tersisa','Pasangan ','nextFixture.matches.map','belum dimainkan'].forEach(x=>assert.ok(ui.includes(x),x));

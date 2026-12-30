@@ -120,10 +120,10 @@ test('nol form angka mentah tetap berlaku', () => {
     'input angka hanya template Editor V3.11');
 });
 
-test('versi rilis v31 / SW v3-31 / cache-bust 20261230-60', () => {
+test('versi rilis v31 / SW v3-31 / cache-bust 20261230-61', () => {
   const index = read('index.html');
-  assert.ok((index.match(/20261230-60/g) || []).length >= 20);
-  assert.match(read('sw.js'), /manajer-garuda-v3-57/);
+  assert.ok((index.match(/20261230-61/g) || []).length >= 20);
+  assert.match(read('sw.js'), /manajer-garuda-v3-58/);
   assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
 });
 

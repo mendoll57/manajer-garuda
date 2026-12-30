@@ -235,11 +235,11 @@ test('UI: Jelajahi Negara, Marketplace halaman sendiri (V2.9.1), breadcrumb, aks
 });
 
 test('guard: cache-bust 28, SW v3-25, anti-zoom & form 16px utuh', () => {
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261230-60/);
-  assert.match(read('index.html'), /js\/world\.js\?v=20261230-60/);
-  assert.match(read('index.html'), /css\/style\.css\?v=20261230-60/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261230-61/);
+  assert.match(read('index.html'), /js\/world\.js\?v=20261230-61/);
+  assert.match(read('index.html'), /css\/style\.css\?v=20261230-61/);
   assert.ok(!/maximum-scale|user-scalable=no/.test(read('index.html')), 'pinch-zoom dibuka (panduan UI v2)');
-  assert.match(read('sw.js'), /manajer-garuda-v3-57/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-58/);
   assert.match(read('css/style.css'), /touch-action:manipulation/);
   assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
 });

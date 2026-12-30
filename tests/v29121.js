@@ -17,12 +17,12 @@ function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 ].forEach((m) => require('../js/' + m + '.js'));
 const MG = globalThis.MG;
 
-test('versi v47 / SW v3-44 / cache-bust 20261230-60', () => {
+test('versi v47 / SW v3-44 / cache-bust 20261230-61', () => {
   const index = read('index.html');
-  assert.ok(index.includes('js/ui.js?v=20261230-60'));
+  assert.ok(index.includes('js/ui.js?v=20261230-61'));
   assert.ok(!index.includes('20261229-44'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-57'));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-60'"));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-58'));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-61'"));
 });
 
 test('Skuat baris polos tanpa card, grup gradasi dan detail tetap', () => {

@@ -21,24 +21,24 @@ function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 const MG = globalThis.MG;
 const clone = x => JSON.parse(JSON.stringify(x));
 
-test('versi v60 SW v3-57 cache 20261230-60 semua guard', () => {
-  assert.ok((read('index.html').match(/20261230-60/g) || []).length >= 20);
-  assert.ok(!read('index.html').includes('20261230-' + '59'));
-  assert.match(read('sw.js'), /VERSION = '20261230-60'/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-57/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-60'/);
-  assert.match(read('js/ui.js'), /Versi 3\.11/);
-  assert.match(read('js/i18n.js'), /\['Versi 3\.11', 'Version 3\.11'\]/);
+test('versi v61 SW v3-58 cache 20261230-61 semua guard', () => {
+  assert.ok((read('index.html').match(/20261230-61/g) || []).length >= 20);
+  assert.ok(!read('index.html').includes('20261230-' + '60'));
+  assert.match(read('sw.js'), /VERSION = '20261230-61'/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-58/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-61'/);
+  assert.match(read('js/ui.js'), /Versi 3\.12/);
+  assert.match(read('js/i18n.js'), /\['Versi 3\.12', 'Version 3\.12'\]/);
   fs.readdirSync(path.join(root, 'tests'))
     .filter(f => f.endsWith('.js') && f !== 'v310.js')
     .forEach(f => {
       const body = read('tests/' + f);
-      assert.ok(!body.includes('20261230-' + '59'), f + ' cache lama');
-      assert.ok(!body.includes('manajer-garuda-v3-' + '56'), f + ' SW lama');
+      assert.ok(!body.includes('20261230-' + '60'), f + ' cache lama');
+      assert.ok(!body.includes('manajer-garuda-v3-' + '57'), f + ' SW lama');
     });
   const readme = read('README.md');
   assert.ok(readme.includes('## Manajer Garuda V3.10'));
-  assert.ok(readme.includes('Entry v60, SW v3-57, cache-bust 20261230-60'));
+  assert.ok(readme.includes('Entry v61, SW v3-58, cache-bust 20261230-61'));
   assert.ok(readme.includes('| V3.10 | Fatal lanjutan'));
   assert.ok(readme.includes('| V3.11 | Dedup info/header'));
 });

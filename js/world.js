@@ -867,6 +867,28 @@
         action: { screen: 'berita', label: 'Lihat Berita' }
       });
     }
+    // V3.12 paling akhir migrasi agar seq pengumumannya paling baru
+    // dan tampil pertama walau save lama melewatkan beberapa versi.
+    if (!data.uxV312) {
+      data.uxV312 = true;
+      if (MG.addNews) MG.addNews(data, {
+        cat: 'klub', kind: 'info', importance: 'penting',
+        title: 'Lapangan taktik & live rapi (V3.12)',
+        body: 'Kartu pemain di lapangan taktik kini ramping dan tidak ' +
+          'saling tumpuk di semua formasi, termasuk setelah ganti ' +
+          'posisi slot; nama belakang tampil utuh tanpa patah di ' +
+          'tengah kata (nama lengkap tetap di judul kartu). Cuaca dan ' +
+          'rencana perjalanan jadi satu baris lipatan, lapangan ' +
+          'langsung di bawahnya. Live match membuka tab Komentar ' +
+          'dulu; momentum/statistik dan rating/heatmap di tab ' +
+          'sebelahnya, pilihan tab awet selama laga. Tab Statistik ' +
+          'Kompetisi kini menghitung liga Anda saja: top skor, top ' +
+          'assist, dan rating tertinggi. Berita terbaru, termasuk ' +
+          'ringkasan mingguan, selalu urutan pertama. Progres ' +
+          'kariermu tidak berubah.',
+        action: { screen: 'taktik', label: 'Lihat Taktik' }
+      });
+    }
     return data;
   };
 

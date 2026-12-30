@@ -11,14 +11,14 @@ function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 const ui = read('js/ui.js');
 const css = read('css/style.css');
 
-test('versi v57 SW v3-54 cache 20261230-60 semua guard', () => {
-  assert.ok((read('index.html').match(/20261230-60/g) || []).length >= 20);
+test('versi v57 SW v3-54 cache 20261230-61 semua guard', () => {
+  assert.ok((read('index.html').match(/20261230-61/g) || []).length >= 20);
   assert.ok(!read('index.html').includes('20261230-55'));
-  assert.match(read('sw.js'), /VERSION = '20261230-60'/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-57/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-60'/);
-  assert.match(ui, /Versi 3\.11/);
-  assert.match(read('js/i18n.js'), /\['Versi 3\.11', 'Version 3\.11'\]/);
+  assert.match(read('sw.js'), /VERSION = '20261230-61'/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-58/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-61'/);
+  assert.match(ui, /Versi 3\.12/);
+  assert.match(read('js/i18n.js'), /\['Versi 3\.12', 'Version 3\.12'\]/);
   const guards = fs.readdirSync(path.join(root, 'tests'))
     .filter(f => f.endsWith('.js') && f !== 'v37.js');
   guards.forEach(f => {

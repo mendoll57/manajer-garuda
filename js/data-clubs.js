@@ -86,16 +86,16 @@
   // vertikal (y kecil = menyerang ke atas, GK di bawah). Garis formasi
   // terbaca apa adanya: 4-3-3 = 4 bek sejajar, 3 gelandang, 3 penyerang.
   MG.FORMATION_LAYOUT = {
-    '4-3-3':  [[50,91],[13,73],[38,77],[62,77],[87,73],[50,55],[29,45],[71,45],[15,17],[50,11],[85,17]],
-    '4-2-3-1':[[50,91],[13,73],[38,77],[62,77],[87,73],[36,57],[64,57],[15,31],[50,27],[85,31],[50,11]],
-    '4-4-2':  [[50,91],[13,73],[38,77],[62,77],[87,73],[13,44],[38,48],[62,48],[87,44],[36,13],[64,13]],
-    '3-5-2':  [[50,91],[26,76],[50,79],[74,76],[10,47],[36,54],[50,43],[64,54],[90,47],[36,13],[64,13]],
-    '3-4-3':  [[50,91],[26,76],[50,79],[74,76],[11,46],[38,50],[62,50],[89,46],[15,17],[50,11],[85,17]],
-    '5-3-2':  [[50,91],[9,66],[29,76],[50,79],[71,76],[91,66],[29,45],[50,50],[71,45],[36,13],[64,13]],
-    '4-1-4-1':[[50,91],[13,73],[38,77],[62,77],[87,73],[50,60],[13,38],[38,42],[62,42],[87,38],[50,11]],
-    '4-3-2-1':[[50,91],[13,73],[38,77],[62,77],[87,73],[29,50],[50,55],[71,50],[36,27],[64,27],[50,11]],
-    '4-4-1-1':[[50,91],[13,73],[38,77],[62,77],[87,73],[13,46],[38,50],[62,50],[87,46],[50,27],[50,11]],
-    '4-1-2-1-2':[[50,91],[13,73],[38,77],[62,77],[87,73],[50,61],[29,45],[71,45],[50,29],[36,12],[64,12]]
+    '4-3-3':  [[50,93],[13,73],[38,77],[62,77],[87,73],[50,55],[29,45],[71,45],[15,17],[50,9],[85,17]],
+    '4-2-3-1':[[50,93],[13,73],[38,77],[62,77],[87,73],[36,57],[64,57],[15,31],[50,27],[85,31],[50,9]],
+    '4-4-2':  [[50,93],[13,73],[38,77],[62,77],[87,73],[13,44],[38,48],[62,48],[87,44],[36,11],[64,11]],
+    '3-5-2':  [[50,93],[26,76],[50,79],[74,76],[11,47],[36,54],[50,43],[64,54],[89,47],[36,11],[64,11]],
+    '3-4-3':  [[50,93],[26,76],[50,79],[74,76],[11,46],[38,50],[62,50],[89,46],[15,17],[50,9],[85,17]],
+    '5-3-2':  [[50,93],[11,66],[29,76],[50,79],[71,76],[89,66],[29,45],[50,50],[71,45],[36,11],[64,11]],
+    '4-1-4-1':[[50,93],[13,73],[38,77],[62,77],[87,73],[50,60],[13,38],[38,42],[62,42],[87,38],[50,9]],
+    '4-3-2-1':[[50,93],[13,73],[38,77],[62,77],[87,73],[29,50],[50,55],[71,50],[36,27],[64,27],[50,9]],
+    '4-4-1-1':[[50,93],[13,73],[38,77],[62,77],[87,73],[13,46],[38,50],[62,50],[87,46],[50,27],[50,9]],
+    '4-1-2-1-2':[[50,93],[13,73],[38,77],[62,77],[87,73],[50,61],[29,45],[71,45],[50,29],[36,10],[64,10]]
   };
   MG.formationLayout = function (formation) {
     return MG.FORMATION_LAYOUT[formation] || MG.FORMATION_LAYOUT['4-3-3'];
@@ -106,10 +106,10 @@
   // RW/RWF -> SS dan DMF -> CMF. Koordinat kanonis tiap posisi di pitch
   // vertikal [x%, y%] (y kecil = menyerang ke atas).
   MG.POSITION_COORDS = {
-    GK:[50,91], LB:[13,73], LCB:[38,77], CB:[50,79], RCB:[62,77], RB:[87,73],
-    LWB:[10,58], RWB:[90,58], DMF:[50,57], CMF:[50,45], AMF:[50,29],
+    GK:[50,93], LB:[13,73], LCB:[38,77], CB:[50,79], RCB:[62,77], RB:[87,73],
+    LWB:[11,58], RWB:[89,58], DMF:[50,57], CMF:[50,45], AMF:[50,29],
     LMF:[13,42], RMF:[87,42], LW:[15,17], LWF:[15,15], RW:[85,17], RWF:[85,15],
-    SS:[50,25], CF:[50,12], ST:[50,11], DF:[50,76], MF:[50,45], FW:[50,14]
+    SS:[50,24], CF:[50,11], ST:[50,9], DF:[50,76], MF:[50,45], FW:[50,14]
   };
   MG.SLOT_POSITION_OPTIONS = {
     GK:['GK'],
@@ -137,6 +137,82 @@
     if (central && layoutXY && Math.abs(layoutXY[0] - 50) > 18)
       xy[0] = layoutXY[0] < 50 ? 38 : 62;
     return xy;
+  };
+
+  // V3.12: kartu pitch tidak boleh saling tumpuk di formasi mana pun,
+  // termasuk setelah ganti posisi slot. Rect kartu lebar ~20,5% dan
+  // tinggi ~13,5% pitch, jadi tiap pasangan wajib dx>=20,5 ATAU
+  // dy>=13,5 (target internal +0,12 agar lolos margin float).
+  // Repulsion polos macet pada 5 bek sejajar (span kartu > lebar
+  // lapangan), jadi dipakai penurunan gradien deterministik: penalti
+  // tumpang-tindih ox*oy + jangkar kuadrat ke posisi asal (formasi
+  // tetap terbaca, GK bawah FW atas) + jitter sinus kecil yang
+  // meluruh untuk memecah simetri (stagger vertikal). Tanpa acak:
+  // input sama selalu hasil sama. Koordinat ter-clamp x 11-89,
+  // y 6-94. Input tidak dimutasi.
+  MG.deoverlapPitchCoords = function (coords) {
+    var W = 20.5 + 0.12, H = 13.5 + 0.12;
+    function clampPt(p) {
+      p[0] = Math.min(89, Math.max(11, p[0]));
+      p[1] = Math.min(94, Math.max(6, p[1]));
+      return p;
+    }
+    var orig = (coords || []).map(function (c) {
+      return [Number(c && c[0]) || 50, Number(c && c[1]) || 50];
+    });
+    var pts = orig.map(function (p) { return clampPt(p.slice()); });
+    // Titik persis sama (mis. dua slot jadi posisi sama) digeser pola
+    // tetap dulu, kalau tidak gradiennya nol dan tidak pernah pisah.
+    var seen = {};
+    pts.forEach(function (p, i) {
+      var key = Math.round(p[0] * 1000) + ',' + Math.round(p[1] * 1000);
+      var k = seen[key] || 0;
+      seen[key] = k + 1;
+      if (k) {
+        p[0] += (k % 3 - 1) * 1.2;
+        p[1] += (Math.floor(k / 3) % 3 - 1) * 1.2;
+        clampPt(p);
+      }
+    });
+    var vel = pts.map(function () { return [0, 0]; });
+    var ITERS = 4000;
+    for (var it = 0; it < ITERS; it++) {
+      var grad = pts.map(function (p, i) {
+        return [0.4 * (p[0] - orig[i][0]), 0.4 * (p[1] - orig[i][1])];
+      });
+      var overlap = false;
+      for (var i = 0; i < pts.length; i++) {
+        for (var j = i + 1; j < pts.length; j++) {
+          var dx = pts[j][0] - pts[i][0];
+          var dy = pts[j][1] - pts[i][1];
+          var ox = W - Math.abs(dx);
+          var oy = H - Math.abs(dy);
+          if (ox <= 0 || oy <= 0) continue;
+          overlap = true;
+          var sx = dx > 0 ? 1 : dx < 0 ? -1 : ((i + j) % 2 ? 1 : -1);
+          var sy = dy > 0 ? 1 : dy < 0 ? -1 : ((i * 7 + j) % 2 ? 1 : -1);
+          grad[i][0] += oy * sx;
+          grad[i][1] += ox * sy;
+          grad[j][0] -= oy * sx;
+          grad[j][1] -= ox * sy;
+        }
+      }
+      if (!overlap) break;
+      var lr = 0.01 * (1 - 0.8 * it / ITERS);
+      var temp = Math.max(0, 1 - it / (ITERS * 0.6));
+      pts.forEach(function (p, idx) {
+        var jx = temp * 0.5 * Math.sin(it * 0.11 + idx * 2.399);
+        var jy = temp * 0.8 * Math.cos(it * 0.09 + idx * 1.7);
+        vel[idx][0] = 0.8 * vel[idx][0] - lr * grad[idx][0] + lr * jx;
+        vel[idx][1] = 0.8 * vel[idx][1] - lr * grad[idx][1] + lr * jy;
+        p[0] += vel[idx][0];
+        p[1] += vel[idx][1];
+        clampPt(p);
+      });
+    }
+    return pts.map(function (p) {
+      return [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100];
+    });
   };
 
   MG.STAFF_ROLES = [

@@ -24,24 +24,24 @@ const MG = globalThis.MG;
 const clone = x => JSON.parse(JSON.stringify(x));
 const ui = read('js/ui.js');
 
-test('versi v60 SW v3-57 cache 20261230-60 semua guard', () => {
-  assert.ok((read('index.html').match(/20261230-60/g) || []).length >= 20);
-  assert.ok(!read('index.html').includes('20261230-' + '59'));
-  assert.match(read('sw.js'), /VERSION = '20261230-60'/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-57/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-60'/);
-  assert.match(ui, /Versi 3\.11/);
-  assert.match(read('js/i18n.js'), /\['Versi 3\.11', 'Version 3\.11'\]/);
+test('versi v61 SW v3-58 cache 20261230-61 semua guard', () => {
+  assert.ok((read('index.html').match(/20261230-61/g) || []).length >= 20);
+  assert.ok(!read('index.html').includes('20261230-' + '60'));
+  assert.match(read('sw.js'), /VERSION = '20261230-61'/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-58/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-61'/);
+  assert.match(ui, /Versi 3\.12/);
+  assert.match(read('js/i18n.js'), /\['Versi 3\.12', 'Version 3\.12'\]/);
   fs.readdirSync(path.join(root, 'tests'))
     .filter(f => f.endsWith('.js') && f !== 'v311.js')
     .forEach(f => {
       const body = read('tests/' + f);
-      assert.ok(!body.includes('20261230-' + '59'), f + ' cache lama');
-      assert.ok(!body.includes('manajer-garuda-v3-' + '56'), f + ' SW lama');
+      assert.ok(!body.includes('20261230-' + '60'), f + ' cache lama');
+      assert.ok(!body.includes('manajer-garuda-v3-' + '57'), f + ' SW lama');
     });
   const readme = read('README.md');
   assert.ok(readme.includes('## Manajer Garuda V3.11'));
-  assert.ok(readme.includes('Entry v60, SW v3-57, cache-bust'));
+  assert.ok(readme.includes('Entry v61, SW v3-58, cache-bust'));
   assert.ok(readme.includes('| V3.11 | Dedup info/header'));
 });
 
@@ -50,13 +50,18 @@ test('berita pengumuman V3.11 sekali save lama + karier baru + terbaru pertama',
   assert.ok(read('js/state.js').includes('uxV311: true'));
   const s = MG.newCareer({ manager: 'Bos', clubId: 'persib', seed: 31190 });
   assert.equal(s.uxV311, true);
+  // V3.12: pengumuman V3.12 kini yang pertama; V3.11 tetap ada sekali.
   assert.equal(MG.filterNews(s, 'semua')[0].title,
-    'Info tidak dobel lagi (V3.11)', 'karier baru: V3.11 pertama');
+    'Lapangan taktik & live rapi (V3.12)', 'karier baru: V3.12 pertama');
+  assert.equal(s.news.filter(n =>
+    n.title.includes('Info tidak dobel')).length, 1);
   delete s.uxV311;
   s.news.forEach(n => { if (n.title.includes('Info tidak dobel')) n.title = 'Pengumuman lama (V3.10)'; });
   const migrated = MG.migrateSaveData(clone(s));
   assert.equal(migrated.news.filter(n =>
     n.title.includes('Info tidak dobel')).length, 1);
+  // Migrasi ini hanya menambahkan ulang V3.11 (uxV312 sudah true),
+  // jadi pengumuman V3.11 yang baru masuk memang urutan pertama.
   assert.equal(MG.filterNews(migrated, 'semua')[0].title,
     'Info tidak dobel lagi (V3.11)', 'migrasi: terbaru pertama');
   const again = MG.migrateSaveData(migrated);

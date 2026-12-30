@@ -1246,7 +1246,7 @@
       youthMinutes: 0, lastReport: null, transferWindowNote: '',
       matchMode: 'key', liveSpeed: 1, setPieceTakers: null, economyV242: true, commercial: null, academy: null, national: null, media: null,
       tutorial: { seen: false, step: 0, skipped: false }, uxV299: true, uxV2910: true, uxV2911: true,
-      language: opts.language === 'en' ? 'en' : (MG.language === 'en' && !opts.language ? 'en' : 'id'), uxV2912: true, uxV38: true, uxV39: true, uxV310: true, uxV311: true,
+      language: opts.language === 'en' ? 'en' : (MG.language === 'en' && !opts.language ? 'en' : 'id'), uxV2912: true, uxV38: true, uxV39: true, uxV310: true, uxV311: true, uxV312: true,
       worldLeagues: [], scouting: [], aiManagers: {}, clubOverrides: {},
       // V3.0.1 Story berangkat dari Grassroots, terkunci apa pun
       // pilihan onboarding; mode lain bebas pilih tier awal.
@@ -1368,6 +1368,17 @@
         'kontrak dan tawaran di atas Karier, Save dan bahasa di ' +
         'Pengaturan, nama klub utuh di header.',
       action:{ screen:'berita', label:'Lihat Berita' } });
+    MG.addNews(state, { cat:'klub', kind:'info', importance:'penting',
+      title:'Lapangan taktik & live rapi (V3.12)',
+      body:'Kartu pemain di lapangan taktik kini ramping dan tidak ' +
+        'saling tumpuk di semua formasi; nama belakang tampil utuh ' +
+        'tanpa patah di tengah kata. Cuaca dan perjalanan jadi satu ' +
+        'baris lipatan di atas lapangan. Live match membuka tab ' +
+        'Komentar dulu, statistik dan rating di tab sebelahnya. ' +
+        'Tab Statistik Kompetisi menampilkan top skor, top assist, ' +
+        'dan rating tertinggi liga Anda. Berita terbaru, termasuk ' +
+        'ringkasan mingguan, selalu urutan pertama.',
+      action:{ screen:'taktik', label:'Lihat Taktik' } });
     // V3.0 semua mode: sambutan dewan/suporter lalu tanda tangan kontrak.
     if (MG.queueCutscene) {
       MG.queueCutscene(state, { type:'welcome', key:'new-career',
@@ -1479,6 +1490,9 @@
       title: 'Ringkasan mingguan: ' + items.length + ' kabar rutin' +
         (label ? ' — ' + label : ''),
       body: groups.join(' '), digestItems: items, digestCats: cats,
+      // V3.12: digest wajib ber-seq (nextId yang sama dengan id-nya)
+      // agar tidak tenggelam di bawah item sepekan yang ber-seq.
+      seq: state.nextId,
       season: state.season, md: state.matchdayIndex
     }, 0);
     digest.read = false;
@@ -1532,16 +1546,20 @@
   };
   MG.filterNews = function (state, filter) {
     // V3.11: terbaru selalu pertama (musim, pekan, lalu seq masuk).
-    // Item lama tanpa seq mempertahankan urutan array (unshift =
-    // terbaru di depan) lewat indeks asal sebagai tiebreak.
+    // V3.12: seq hanya dibandingkan bila KEDUA item punya seq. Item
+    // lama tanpa seq tidak boleh tenggelam (dulu seq null dianggap
+    // -1): urutan array asal (unshift = terbaru di depan) yang
+    // menentukan bila salah satu tidak ber-seq.
     var list = (state.news || []).map(function (n, i) {
       var item = MG.normalizeNewsItem(state, n, i);
       item._ord = i;
       return item;
     }).filter(MG.newsVisible).sort(function (a, b) {
-      return (b.season - a.season) || (b.md - a.md) ||
-        (((b.seq == null ? -1 : b.seq)) - ((a.seq == null ? -1 : a.seq))) ||
-        (a._ord - b._ord);
+      var head = (b.season - a.season) || (b.md - a.md);
+      if (head) return head;
+      if (a.seq != null && b.seq != null && b.seq !== a.seq)
+        return b.seq - a.seq;
+      return a._ord - b._ord;
     });
     if (!filter || filter === 'semua') return list;
     if (filter === 'penting') return list.filter(function (n) { return n.importance === 'penting'; });
@@ -1560,6 +1578,50 @@
     (state.news || []).forEach(function (n) {
       if (MG.newsVisible(n)) n.read = true;
     });
+  };
+
+  // V3.12: pemimpin statistik liga user saja (state.leagueIds), bukan
+  // semua klub terinstansiasi (Liga 2/3/ASEAN ikut terhitung di tab
+  // Statistik lama sehingga angka liga sendiri tenggelam/0). Rating
+  // = rata-rata ratingSum/apps; syarat apps>=3, fallback apps>=1
+  // bila belum ada yang mencapai 3 penampilan.
+  MG.leagueLeaders = function (state) {
+    var rows = [];
+    (state.leagueIds || []).forEach(function (clubId) {
+      var club = state.clubs && state.clubs[clubId];
+      if (!club) return;
+      (club.squad || []).forEach(function (pl) {
+        var apps = pl.apps || 0;
+        rows.push({
+          playerId: pl.id, name: pl.name, clubId: clubId, pos: pl.pos,
+          goals: pl.goals || 0, assists: pl.assists || 0, apps: apps,
+          ratingSum: pl.ratingSum || 0,
+          ratingAvg: apps > 0 && pl.ratingSum > 0
+            ? Math.round((pl.ratingSum / apps) * 10) / 10 : 0
+        });
+      });
+    });
+    function byName(a, b) { return String(a.name).localeCompare(String(b.name)); }
+    var scorers = rows.filter(function (r) { return r.goals > 0; })
+      .sort(function (a, b) {
+        return b.goals - a.goals || b.assists - a.assists || byName(a, b);
+      });
+    var assisters = rows.filter(function (r) { return r.assists > 0; })
+      .sort(function (a, b) {
+        return b.assists - a.assists || b.goals - a.goals || byName(a, b);
+      });
+    var rated = rows.filter(function (r) {
+      return r.apps >= 3 && r.ratingSum > 0;
+    });
+    if (!rated.length) {
+      rated = rows.filter(function (r) {
+        return r.apps >= 1 && r.ratingSum > 0;
+      });
+    }
+    rated.sort(function (a, b) {
+      return b.ratingAvg - a.ratingAvg || b.apps - a.apps || byName(a, b);
+    });
+    return { scorers: scorers, assisters: assisters, rated: rated };
   };
 
   MG.monthlyWageBill = function (state, clubId) {

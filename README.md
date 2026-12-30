@@ -1529,6 +1529,42 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.12 (Lapangan Taktik & Live)
+
+- Scope laporan UI 390px lanjutan + gap V3.11 (gabung cari pemain
+  dan kelompok Menu Lainnya sengaja fase berikutnya). Kartu pemain
+  di pitch Taktik ramping 2 baris: rating + role (posisi asli
+  digabung, mis. `RB·DF`) dan nama belakang saja yang utuh
+  (`nowrap`, tanpa ellipsis, tidak patah di tengah kata; nama
+  lengkap di title/aria-label), kelas ukuran font menurut panjang
+  nama, badge **Dijual** overlay absolut, hint swipe dihapus.
+- `MG.deoverlapPitchCoords` memastikan kartu tidak saling tumpuk
+  di semua 10 formasi, termasuk setelah ganti posisi slot satu per
+  satu (rect kartu 20,5% × 13,5%, repulsion deterministik berjangkar
+  posisi asal, GK bawah FW atas). Lebar kartu proporsional
+  `min(76px,20.5%)`, pitch mobile lebih tinggi (rasio 4/5.2).
+  Klik kartu dan swipe siklus pemain tetap jalan.
+- Cuaca/perjalanan di kartu Starting XI jadi satu baris lipatan
+  (ikon + label cuaca + suhu, rencana perjalanan aktif bila tandang
+  jauh); isi lipatan chips lengkap + tombol rencana perjalanan yang
+  sama, pitch langsung di bawah ringkasan. Beranda tidak berubah.
+- Live match: urutan hero skor, kontrol, mentalitas + rekomendasi
+  substitusi, lalu tab **Komentar** (default, terbaru di atas) /
+  **Statistik** (momentum + statistik live) / **Rating** (rating
+  pemain + heatmap); pilihan tab awet melewati rerender per menit.
+- Gap statistik kompetisi: `MG.leagueLeaders` hanya menghitung
+  klub liga user; tab Statistik menampilkan Top Skor Liga, Top
+  Assist Liga, dan Rating Tertinggi (rata-rata 1 desimal + jumlah
+  main, syarat 3 penampilan dengan fallback 1).
+- Gap urutan berita: digest mingguan kini ber-`seq`, dan item lama
+  tanpa `seq` mempertahankan urutan array asal (terbaru di depan)
+  alih-alih tenggelam; berita terbaru benar-benar pertama.
+- Berita pengumuman V3.12 sekali untuk save lama (`uxV312`) +
+  karier baru. Entry v61, SW v3-58, cache-bust 20261230-61, test
+  `tests/v312.js`.
+- Antrean berikutnya: gabung halaman cari pemain, kelompokkan
+  Menu Lainnya, regression blueprint.
+
 ## Manajer Garuda V3.11 (Dedup Info & Header)
 
 - Scope UI 390px laporan 2026-12-30 (taktik pitch, gabung cari
@@ -2137,7 +2173,8 @@ pekerjaan bertahap:
 | V3.9 | Alur & keseimbangan: krisis keuangan bertahap + embargo/ultimatum/pecat, lisensi awal Normal maks B, grup Liga 4 stabil, Sulit aiBonus 2,6, label pekan cocok laga | selesai |
 | V3.10 | Fatal lanjutan: pindah klub akhir musim tidak mengulang musim, mentalitas/substitusi live nyata + balik nonton, juara Lib/Suda sekali, Sim 4 abaikan tawaran, anti-404 data/logo, lantai Editor=Skuat, slot kosong default, label Pekan | selesai |
 | V3.11 | Dedup info/header 390px: satu baris ringkasan, Berita satu judul + terbaru pertama, tab Kompetisi, Skuat 2 baris, Karier kontrak di atas + kartu/avatar lipatan, Save/bahasa di Pengaturan, Editor input angka -/+ | selesai |
-| V3.12 | Lapangan Taktik, gabung cari pemain, kelompok Menu Lainnya, komentar live di atas statistik, regression blueprint | berikutnya |
+| V3.12 | Lapangan Taktik & Live: kartu pitch ramping nama belakang utuh tidak tumpuk semua formasi, cuaca/perjalanan lipatan satu baris, tab live Komentar/Statistik/Rating, statistik liga user + rating tertinggi, urutan berita digest/no-seq | selesai |
+| V3.13 | Gabung cari pemain, kelompok Menu Lainnya, regression blueprint | berikutnya |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
 Wikipedia dengan rating kalibrasi game; status `real/semi-real/generated`

@@ -77,7 +77,12 @@ test('pitch ringkas: chip kecil berkoordinat, dropdown di bawah pitch', () => {
   assert.match(css, /\.pitch-editor\{[^}]*aspect-ratio:4\/4\.6/, 'rasio pitch wajar, tidak memanjang');
   assert.match(css, /\.pitch-editor\{[^}]*max-height:560px/, 'tinggi pitch dibatasi');
   assert.match(css, /\.pitch-player\{[^}]*position:absolute/, 'chip absolute');
-  assert.match(css, /\.pitch-player\{[^}]*width:66px/, 'card pemain kecil 66px');
+  // V3.12: lebar kartu proporsional min(76px,20.5%), pitch mobile
+  // lebih tinggi 4/5.2 agar kartu tidak saling tumpuk.
+  assert.match(css, /\.bp-tactics \.pitch-player\{width:min\(76px,20\.5%\)/,
+    'card pemain proporsional V3.12');
+  assert.match(css, /\.bp-tactics \.pitch-editor\{aspect-ratio:4\/5\.2/,
+    'pitch mobile lebih tinggi V3.12');
   assert.match(css, /orientation:landscape[^}]*\.pitch-editor\{[^}]*max-height:340px/s,
     'landscape pitch lebih pendek lagi');
 });
@@ -164,8 +169,8 @@ test('spacing Berita & global konsisten, anti-zoom utuh, guard file', () => {
   assert.match(css, /\.listrow\{padding:var\(--pad-row\) 0/, 'baris daftar standar');
   assert.match(css, /input,select,textarea\{font-size:16px\}/, 'form tetap 16px anti-zoom');
   assert.ok(!/maximum-scale|user-scalable=no/.test(read('index.html')), 'pinch-zoom dibuka (panduan UI v2)');
-  assert.match(read('index.html'), /js\/ui\.js\?v=20261230-60/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-57/);
+  assert.match(read('index.html'), /js\/ui\.js\?v=20261230-61/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-58/);
   assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
 });
 

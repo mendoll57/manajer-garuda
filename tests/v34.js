@@ -4,11 +4,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 let passed=0;function test(n,fn){fn();passed++;console.log('ok -',n);}
 const ui=read('js/ui.js'),css=read('css/style.css');
-test('versi v54 SW v3-51 cache 20261230-60',()=>{
-  assert.ok((read('index.html').match(/20261230-60/g)||[]).length>=20);
-  assert.match(read('sw.js'),/manajer-garuda-v3-57/);
-  assert.match(read('js/generate.js'),/DATA_VERSION = '20261230-60'/);
-  assert.match(ui,/Versi 3\.11/);
+test('versi v54 SW v3-51 cache 20261230-61',()=>{
+  assert.ok((read('index.html').match(/20261230-61/g)||[]).length>=20);
+  assert.match(read('sw.js'),/manajer-garuda-v3-58/);
+  assert.match(read('js/generate.js'),/DATA_VERSION = '20261230-61'/);
+  assert.match(ui,/Versi 3\.12/);
 });
 test('Taktik blueprint pitch fokus detail dilipat',()=>{
   ['bp-page bp-tactics','bp-pitch-card','Ringkasan taktik','Bangku Cadangan (','Pengaturan Formasi & Instruksi','Skema Tim A/B/C','Eksekutor Bola Mati','Fokus Latihan','data-act="pitch-slot"','data-swipe-slot','data-act="auto-xi"'].forEach(x=>assert.ok(ui.includes(x),x));

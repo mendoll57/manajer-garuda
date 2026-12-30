@@ -2384,3 +2384,47 @@ h1{font-size:27px} h2{font-size:19px} h3{font-size:16px}
 .bp-career .identity-license{white-space:normal;overflow-wrap:anywhere;min-width:0;width:100%;text-align:left}
 .bp-career .identity-license b,.bp-career .identity-license span{white-space:normal;overflow-wrap:anywhere;min-width:0}
 @media(max-width:380px){.bp-career .identity-license{flex-wrap:wrap}.bp-squad .skuat-attrs{font-size:12px}}
+
+/* V3.12 Lapangan Taktik & Live: kartu pitch ramping 2 baris tidak
+   saling tumpuk (koordinat MG.deoverlapPitchCoords, rect kartu
+   lebar 20,5% tinggi 13,5%), nama belakang utuh nowrap tanpa
+   ellipsis/patah kata, Dijual badge overlay, cuaca/perjalanan
+   satu baris lipatan, tab live Komentar/Statistik/Rating. */
+.bp-tactics .pitch-player{width:min(76px,20.5%);max-width:min(76px,20.5%);min-width:0}
+.bp-tactics .pitch-card{width:100%;max-width:none;min-width:0;min-height:44px;
+  padding:4px 2px 5px;gap:2px;position:relative;overflow:visible}
+.bp-tactics .pitch-chip-top{gap:3px;max-width:100%}
+.bp-tactics .pitch-rating{width:20px;height:20px;font-size:11px;flex:none}
+.bp-tactics .pitch-role{font-size:10px;letter-spacing:.02em;white-space:nowrap}
+.bp-tactics .pitch-player-name{display:block;width:100%;text-align:center;
+  white-space:nowrap;overflow:visible;text-overflow:clip;
+  overflow-wrap:normal;word-break:keep-all;hyphens:none;line-height:1.15}
+/* Font nama tetap >=10px (aturan V2.6.3); nama panjang dipadatkan
+   horizontal scaleX agar utuh muat kartu tanpa patah kata/ellipsis. */
+.bp-tactics .pitch-player-name.pitch-name-normal{font-size:11px}
+.bp-tactics .pitch-player-name.pitch-name-mid{font-size:10px;transform:scaleX(.86)}
+.bp-tactics .pitch-player-name.pitch-name-long{font-size:10px;transform:scaleX(.72)}
+.bp-tactics .pitch-player-name.pitch-name-xlong{font-size:10px;transform:scaleX(.58)}
+.bp-tactics .pitch-sale{position:absolute;top:-8px;right:-2px;z-index:2;
+  font-size:10px;line-height:1.5;padding:0 5px;pointer-events:none}
+@media(max-width:640px){
+  .bp-tactics .pitch-editor{aspect-ratio:4/5.2;max-height:none}
+}
+.env-fold{margin:2px 0 8px}
+.env-fold>summary{min-height:40px;display:flex;align-items:center;gap:6px;
+  cursor:pointer;font-size:12.5px;font-weight:700;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;list-style:none}
+.env-fold>summary::-webkit-details-marker{display:none}
+.env-fold>summary:after{content:"▾";margin-left:auto;color:var(--muted);flex:none}
+.env-fold[open]>summary:after{content:"▴"}
+.bp-live-tabs{margin:12px 0 4px}
+.bp-live .bp-live-feed{margin-top:8px}
+@media(max-width:380px){
+  .bp-tactics .pitch-card{min-height:40px;padding:3px 1px 4px}
+  .bp-tactics .pitch-rating{width:18px;height:18px;font-size:10px}
+  .bp-tactics .pitch-role{font-size:10px}
+  .bp-tactics .pitch-player-name.pitch-name-normal{font-size:10.5px;transform:scaleX(.94)}
+  .bp-tactics .pitch-player-name.pitch-name-mid{font-size:10px;transform:scaleX(.78)}
+  .bp-tactics .pitch-player-name.pitch-name-long{font-size:10px;transform:scaleX(.66)}
+  .bp-tactics .pitch-player-name.pitch-name-xlong{font-size:10px;transform:scaleX(.52)}
+}
