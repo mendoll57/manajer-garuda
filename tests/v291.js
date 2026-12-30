@@ -114,14 +114,16 @@ test('menu Scouting & Marketplace terpisah, Transfer tanpa tab marketplace', () 
 test('nol form angka mentah tetap berlaku', () => {
   const jsFiles = fs.readdirSync(path.join(root, 'js')).filter((f) => f.endsWith('.js'));
   jsFiles.forEach((f) => {
-    assert.ok(!/type\s*=\s*["']number["']/.test(read('js/' + f)), f + ' punya input number');
+    if (f !== 'ui.js') assert.ok(!/type\s*=\s*["']number["']/.test(read('js/' + f)), f + ' punya input number');
   });
+  assert.equal((read('js/ui.js').match(/type="number"/g) || []).length, 1,
+    'input angka hanya template Editor V3.11');
 });
 
-test('versi rilis v31 / SW v3-31 / cache-bust 20261230-59', () => {
+test('versi rilis v31 / SW v3-31 / cache-bust 20261230-60', () => {
   const index = read('index.html');
-  assert.ok((index.match(/20261230-59/g) || []).length >= 20);
-  assert.match(read('sw.js'), /manajer-garuda-v3-56/);
+  assert.ok((index.match(/20261230-60/g) || []).length >= 20);
+  assert.match(read('sw.js'), /manajer-garuda-v3-57/);
   assert.match(read('.github/workflows/validate.yml'), /tests\/ci-run\.js/);
 });
 

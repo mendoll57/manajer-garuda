@@ -2358,3 +2358,29 @@ h1{font-size:27px} h2{font-size:19px} h3{font-size:16px}
 .live-return-banner .grow{flex:0 1 auto}
 .live-return-banner .btn{min-height:44px;white-space:normal;flex:0 0 auto;text-align:center}
 @media (max-width:480px){.live-return-banner .flex{flex-direction:column;align-items:stretch}.live-return-banner .btn{width:100%}}
+
+/* V3.11 dedup info + header: nama klub utuh (ID/EN & Save pindah
+   Pengaturan), Skuat 2 baris, Fasilitas level satu baris, Editor
+   input angka -/+, tab Kompetisi. */
+.topbar .clubname{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.25}
+.bp-squad .skuat-row{min-height:52px;padding:6px 0;gap:8px}
+.bp-squad .skuat-main{gap:2px;min-width:0}
+.bp-squad .player-line1{flex-wrap:nowrap;min-width:0}
+.bp-squad .player-line1>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bp-squad .skuat-attrs{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;line-height:1.35}
+.fasilitas-level{display:inline-flex;align-items:center;gap:8px;flex:none}
+.fasilitas-level .level-pips{display:inline-flex;gap:3px}
+.bp-facilities .fasilitas-card{gap:8px}
+.editor-number-field{margin-bottom:12px}
+.editor-number-row{display:flex;gap:8px;align-items:stretch}
+.editor-number-row input{flex:1 1 auto;min-width:0;font-size:16px;min-height:48px;text-align:center}
+.editor-number-row .editor-step{flex:none;width:48px;min-height:48px;font-size:20px;padding:0}
+.bp-competition .bp-tabs{margin:0}
+.bp-news-page .news-frontpage .flex{align-items:center;justify-content:flex-end}
+.bp-settings .lang-toggle{display:inline-flex}
+.bp-career .identity-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+.bp-career .identity-preset{min-width:0;width:100%}
+@media(min-width:768px){.bp-career .identity-presets{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.bp-career .identity-license{white-space:normal;overflow-wrap:anywhere;min-width:0;width:100%;text-align:left}
+.bp-career .identity-license b,.bp-career .identity-license span{white-space:normal;overflow-wrap:anywhere;min-width:0}
+@media(max-width:380px){.bp-career .identity-license{flex-wrap:wrap}.bp-squad .skuat-attrs{font-size:12px}}

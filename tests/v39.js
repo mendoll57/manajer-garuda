@@ -20,14 +20,14 @@ function test(name, fn) { fn(); passed++; console.log('ok -', name); }
  'storage', 'feedback'].forEach(m => require('../js/' + m + '.js'));
 const MG = globalThis.MG;
 
-test('versi v58 SW v3-55 cache 20261230-59 semua guard', () => {
-  assert.ok((read('index.html').match(/20261230-59/g) || []).length >= 20);
+test('versi v58 SW v3-55 cache 20261230-60 semua guard', () => {
+  assert.ok((read('index.html').match(/20261230-60/g) || []).length >= 20);
   assert.ok(!read('index.html').includes('20261230-' + '57'));
-  assert.match(read('sw.js'), /VERSION = '20261230-59'/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-56/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-59'/);
-  assert.match(read('js/ui.js'), /Versi 3\.10/);
-  assert.match(read('js/i18n.js'), /\['Versi 3\.10', 'Version 3\.10'\]/);
+  assert.match(read('sw.js'), /VERSION = '20261230-60'/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-57/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-60'/);
+  assert.match(read('js/ui.js'), /Versi 3\.11/);
+  assert.match(read('js/i18n.js'), /\['Versi 3\.11', 'Version 3\.11'\]/);
   fs.readdirSync(path.join(root, 'tests'))
     .filter(f => f.endsWith('.js') && f !== 'v39.js')
     .forEach(f => {
@@ -37,9 +37,9 @@ test('versi v58 SW v3-55 cache 20261230-59 semua guard', () => {
     });
   const readme = read('README.md');
   assert.ok(readme.includes('## Manajer Garuda V3.9'));
-  assert.ok(readme.includes('Entry v59, SW v3-56, cache-bust 20261230-59'));
+  assert.ok(readme.includes('Entry v60, SW v3-57, cache-bust 20261230-60'));
   assert.ok(readme.includes('| V3.9 | Alur & keseimbangan'));
-  assert.ok(readme.includes('| V3.11 | Dedup UI'));
+  assert.ok(readme.includes('| V3.11 | Dedup info/header'));
 });
 
 test('berita pengumuman V3.9 sekali untuk save lama', () => {

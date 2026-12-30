@@ -21,10 +21,10 @@ function career(opts) {
     gameMode: 'normal', seed: 3001 }, opts || {}));
 }
 
-test('versi v47 / SW v3-44 / cache-bust 20261230-59', () => {
-  assert.ok(read('index.html').includes('js/ui.js?v=20261230-59'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-56'));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-59'"));
+test('versi v47 / SW v3-44 / cache-bust 20261230-60', () => {
+  assert.ok(read('index.html').includes('js/ui.js?v=20261230-60'));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-57'));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-60'"));
 });
 
 test('avatar preset + customise SVG prosedural tersimpan', () => {
@@ -205,7 +205,7 @@ test('UI onboarding 6 langkah, header, Karier, Pengaturan', () => {
   assert.ok(ui.includes('identityCardHtml()'));
   assert.ok(ui.includes("identityEditorHtml(MG.ensureManagerIdentity(state), 'state')"));
   assert.ok(ui.includes('storyDramaHtml()'));
-  assert.ok(!ui.includes('type="number"'), 'tanpa form angka mentah');
+  assert.equal((ui.match(/type="number"/g) || []).length, 1, 'input angka hanya Editor V3.11');
 });
 
 console.log('\nV3.0: ' + passed + ' tes lulus.');

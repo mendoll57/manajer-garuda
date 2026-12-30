@@ -10,11 +10,11 @@ function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 const ui = read('js/ui.js');
 const css = read('css/style.css');
 
-test('versi v57 SW v3-54 cache 20261230-59', () => {
-  assert.ok((read('index.html').match(/20261230-59/g) || []).length >= 20);
-  assert.match(read('sw.js'), /manajer-garuda-v3-56/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-59'/);
-  assert.match(ui, /Versi 3\.10/);
+test('versi v57 SW v3-54 cache 20261230-60', () => {
+  assert.ok((read('index.html').match(/20261230-60/g) || []).length >= 20);
+  assert.match(read('sw.js'), /manajer-garuda-v3-57/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-60'/);
+  assert.match(ui, /Versi 3\.11/);
 });
 
 test('12 halaman fase 6 pola blueprint', () => {
@@ -27,8 +27,8 @@ test('12 halaman fase 6 pola blueprint', () => {
 });
 
 test('ringkasan dulu detail dilipat', () => {
-  ['Ringkasan akademi', 'Ringkasan staff', 'Ringkasan fasilitas',
-    'Ringkasan berita', 'Ringkasan karier', 'Ringkasan target dewan',
+  ['Ringkasan staff', 'Ringkasan fasilitas',
+    'Ringkasan karier', 'Ringkasan target dewan',
     'Lemari Trofi & Riwayat Karier', 'Pencapaian Manajer',
     'Pergerakan Rating Terakhir', 'Riwayat Target Musim Lalu',
     'Perubahan Kepercayaan Terakhir', 'Dunia Sepak Bola (Simulasi Latar)',

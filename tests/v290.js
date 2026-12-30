@@ -17,13 +17,16 @@ const css = read('css/style.css');
 const index = read('index.html');
 const sw = read('sw.js');
 
-test('tidak ada input angka mentah di seluruh game', () => {
+test('input angka hanya Editor V3.11 dengan -/+', () => {
   const jsFiles = fs.readdirSync(path.join(root, 'js')).filter((f) => f.endsWith('.js'));
   jsFiles.forEach((f) => {
     const src = read('js/' + f);
-    assert.ok(!/type\s*=\s*["']number["']/.test(src), f + ' masih punya input number');
-    assert.ok(!/type=\\"number\\"/.test(src), f + ' masih punya input number (escaped)');
+    if (f !== 'ui.js') assert.ok(!/type\s*=\s*["']number["']/.test(src), f + ' punya input number');
   });
+  const ui = read('js/ui.js');
+  assert.equal((ui.match(/type="number"/g) || []).length, 1,
+    'satu template input angka Editor saja');
+  assert.ok(ui.includes('editor-number-row'));
   assert.ok(!/type="number"/.test(index), 'index.html punya input number');
 });
 
@@ -92,10 +95,10 @@ test('Beranda ringkas tanpa duplikasi (panduan UI v1+v2)', () => {
   assert.match(ui, /filterNews\(state, 'semua'\)\.slice\(0, 1\)/);
 });
 
-test('versi rilis v31 / SW v3-31 / cache-bust 20261230-59', () => {
+test('versi rilis v31 / SW v3-31 / cache-bust 20261230-60', () => {
   assert.ok(!index.includes('20261228-28'), 'cache-bust lama masih ada');
-  assert.ok((index.match(/20261230-59/g) || []).length >= 20);
-  assert.match(sw, /manajer-garuda-v3-56/);
+  assert.ok((index.match(/20261230-60/g) || []).length >= 20);
+  assert.match(sw, /manajer-garuda-v3-57/);
 });
 
 console.log('\nv290: ' + passed + '/' + passed + ' lulus');

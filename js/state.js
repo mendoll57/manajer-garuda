@@ -1246,7 +1246,7 @@
       youthMinutes: 0, lastReport: null, transferWindowNote: '',
       matchMode: 'key', liveSpeed: 1, setPieceTakers: null, economyV242: true, commercial: null, academy: null, national: null, media: null,
       tutorial: { seen: false, step: 0, skipped: false }, uxV299: true, uxV2910: true, uxV2911: true,
-      language: opts.language === 'en' ? 'en' : (MG.language === 'en' && !opts.language ? 'en' : 'id'), uxV2912: true, uxV38: true, uxV39: true, uxV310: true,
+      language: opts.language === 'en' ? 'en' : (MG.language === 'en' && !opts.language ? 'en' : 'id'), uxV2912: true, uxV38: true, uxV39: true, uxV310: true, uxV311: true,
       worldLeagues: [], scouting: [], aiManagers: {}, clubOverrides: {},
       // V3.0.1 Story berangkat dari Grassroots, terkunci apa pun
       // pilihan onboarding; mode lain bebas pilih tier awal.
@@ -1362,11 +1362,11 @@
     if (MG.GAME_MODES) MG.addNews(state, 'Mode karier: ' + MG.GAME_MODES[state.gameMode].label + '. Rating manajer awal ' + Math.round(state.managerProfile.rating) + ' (' + MG.managerGrade(state.managerProfile.rating) + ') — hasil bagus menaikkan rating dan kualitas tawaran klub.', 'info');
     if (state.gameMode === 'story' && MG.storyChapter(state)) MG.addNews(state, MG.storyChapter(state).title + ' — ' + MG.storyChapter(state).desc, 'info');
     MG.addNews(state, { cat:'klub', kind:'info', importance:'penting',
-      title:'Perbaikan bug kritis: pinjaman, kiper & regenerasi AI (V3.8)',
-      body:'Pemain pinjaman kembali ke klub asal di akhir musim, skuad ' +
-        'tidak bisa dilepas di bawah minimum (termasuk kiper), laga ' +
-        'tidak jalan tanpa 11 pemain/kiper, dan klub AI regenerasi ' +
-        'youth tiap musim.',
+      title:'Info tidak dobel lagi (V3.11)',
+      body:'Angka ringkasan satu baris, Berita satu judul, Kompetisi ' +
+        'bertab Klasemen/Piala/Statistik, Skuat dua baris per pemain, ' +
+        'kontrak dan tawaran di atas Karier, Save dan bahasa di ' +
+        'Pengaturan, nama klub utuh di header.',
       action:{ screen:'berita', label:'Lihat Berita' } });
     // V3.0 semua mode: sambutan dewan/suporter lalu tanda tangan kontrak.
     if (MG.queueCutscene) {
@@ -1420,7 +1420,8 @@
       digestPending: !!n.digestPending, digested: !!n.digested,
       digestId: n.digestId || null,
       digestItems: Array.isArray(n.digestItems) ? n.digestItems : null,
-      digestCats: Array.isArray(n.digestCats) ? n.digestCats : null
+      digestCats: Array.isArray(n.digestCats) ? n.digestCats : null,
+      seq: n.seq == null ? null : Number(n.seq)
     };
   };
   // V2.9.10: berita rutin tidak lagi membanjiri feed satu-satu. Item
@@ -1499,6 +1500,7 @@
       obj.clubId = state.userClubId;
     state.nextId = (state.nextId || 1) + 1;
     obj.id = obj.id || ('n' + state.nextId);
+    if (obj.seq == null) obj.seq = state.nextId; // V3.11 urutan terbaru
     var item = MG.normalizeNewsItem(state, obj, 0);
     item.read = false;
     if (!MG.newsIsImportant(item) && item.cat !== 'ringkasan') {
@@ -1516,7 +1518,10 @@
       });
       var rest = state.news.filter(function (n) { return keep.indexOf(n) < 0; });
       state.news = keep.concat(rest).slice(0, 160)
-        .sort(function (a, b) { return (b.season - a.season) || (b.md - a.md); });
+        .sort(function (a, b) {
+          return (b.season - a.season) || (b.md - a.md) ||
+            ((b.seq || 0) - (a.seq || 0));
+        });
     }
     return item;
   };
@@ -1526,9 +1531,18 @@
     }).length;
   };
   MG.filterNews = function (state, filter) {
+    // V3.11: terbaru selalu pertama (musim, pekan, lalu seq masuk).
+    // Item lama tanpa seq mempertahankan urutan array (unshift =
+    // terbaru di depan) lewat indeks asal sebagai tiebreak.
     var list = (state.news || []).map(function (n, i) {
-      return MG.normalizeNewsItem(state, n, i);
-    }).filter(MG.newsVisible);
+      var item = MG.normalizeNewsItem(state, n, i);
+      item._ord = i;
+      return item;
+    }).filter(MG.newsVisible).sort(function (a, b) {
+      return (b.season - a.season) || (b.md - a.md) ||
+        (((b.seq == null ? -1 : b.seq)) - ((a.seq == null ? -1 : a.seq))) ||
+        (a._ord - b._ord);
+    });
     if (!filter || filter === 'semua') return list;
     if (filter === 'penting') return list.filter(function (n) { return n.importance === 'penting'; });
     if (filter === 'belum') return list.filter(function (n) { return !n.read; });

@@ -18,18 +18,18 @@ function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 ].forEach((m) => require('../js/' + m + '.js'));
 const MG = globalThis.MG;
 
-test('versi v47 / SW v3-44 / cache-bust 20261230-59 + i18n dimuat', () => {
+test('versi v47 / SW v3-44 / cache-bust 20261230-60 + i18n dimuat', () => {
   const index = read('index.html');
-  assert.ok(index.includes('js/i18n.js?v=20261230-59'));
+  assert.ok(index.includes('js/i18n.js?v=20261230-60'));
   assert.ok(index.indexOf('js/i18n.js') > index.indexOf('js/utils.js'));
   assert.ok(index.indexOf('js/i18n.js') < index.indexOf('js/ui.js'));
   assert.ok(!index.includes('20261229-43'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-56'));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-57'));
   assert.ok(read('sw.js').includes("'js/i18n.js'"));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-59'"));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-60'"));
 });
 
-test('toggle ID/EN compact di header splash/onboarding/topbar (V3.0.1), aksi set-language', () => {
+test('toggle ID/EN compact splash/onboarding/Pengaturan (V3.11), aksi set-language', () => {
   const ui = read('js/ui.js');
   assert.ok(ui.includes('function languageToggleHtml()'));
   assert.ok(ui.includes("data-act=\"set-language\""));
@@ -38,11 +38,11 @@ test('toggle ID/EN compact di header splash/onboarding/topbar (V3.0.1), aksi set
   assert.ok(start.includes('languageToggleHtml()'), 'toggle di onboarding');
   const settings = ui.slice(ui.indexOf('function viewPengaturan()'),
     ui.indexOf('function managerCardHtml()'));
-  assert.ok(!settings.includes('languageToggleHtml()'),
-    'toggle besar duplikat di Pengaturan dihapus V3.0.1');
+  assert.ok(settings.includes('languageToggleHtml()'),
+    'toggle pindah Pengaturan V3.11');
   const shell = ui.slice(ui.indexOf('function renderShell'),
     ui.indexOf('function moreSheetHtml'));
-  assert.ok(shell.includes('languageToggleHtml()'), 'toggle di topbar game');
+  assert.ok(!shell.includes('languageToggleHtml()'), 'toggle keluar topbar V3.11');
   assert.ok(ui.includes("'>ID</button>") || ui.includes("'ID'"), 'label ID');
   assert.ok(ui.includes('lang-toggle'), 'segmented compact');
   assert.ok(ui.includes("act === 'set-language'"));

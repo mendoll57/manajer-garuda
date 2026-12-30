@@ -802,6 +802,25 @@
         else (data.freeAgents = data.freeAgents || []).push(pl);
       });
     });
+    if (!data.uxV311) {
+      data.uxV311 = true;
+      if (MG.addNews) MG.addNews(data, {
+        cat: 'klub', kind: 'info', importance: 'penting',
+        title: 'Info tidak dobel lagi (V3.11)',
+        body: 'Angka ringkasan Staff, Fasilitas, Akademi, Keuangan, ' +
+          'dan Target Dewan kini satu baris saja. Berita satu judul ' +
+          'dengan hitungan belum dibaca sekali, dan berita terbaru ' +
+          'selalu di urutan pertama. Kompetisi punya tab Klasemen, ' +
+          'Piala, dan Statistik. Skuat dua baris per pemain, label ' +
+          'kondisi hanya bila bermasalah. Karier menaruh kontrak dan ' +
+          'tawaran di atas, kartu pelatih dan avatar jadi lipatan. ' +
+          'Pengaturan menaruh Save di atas; tombol ID/EN dan status ' +
+          'save pindah dari header ke Pengaturan agar nama klub utuh. ' +
+          'Editor memakai input angka dengan tombol kurang/tambah. ' +
+          'Progres kariermu tidak berubah.',
+        action: { screen: 'berita', label: 'Lihat Berita' }
+      });
+    }
     if (!data.uxV310) {
       data.uxV310 = true;
       if (MG.addNews) MG.addNews(data, {

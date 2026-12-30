@@ -20,10 +20,10 @@ const MG = globalThis.MG;
 const ui = read('js/ui.js');
 const css = read('css/style.css');
 
-test('versi v47 / SW v3-44 / cache-bust 20261230-59', () => {
-  assert.ok(read('index.html').includes('js/ui.js?v=20261230-59'));
-  assert.ok(read('sw.js').includes('manajer-garuda-v3-56'));
-  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-59'"));
+test('versi v47 / SW v3-44 / cache-bust 20261230-60', () => {
+  assert.ok(read('index.html').includes('js/ui.js?v=20261230-60'));
+  assert.ok(read('sw.js').includes('manajer-garuda-v3-57'));
+  assert.ok(read('js/generate.js').includes("MG.DATA_VERSION = '20261230-60'"));
 });
 
 test('splashscreen terpisah: judul, versi, tagline, Mulai/Lanjutkan', () => {
@@ -33,7 +33,7 @@ test('splashscreen terpisah: judul, versi, tagline, Mulai/Lanjutkan', () => {
   const splash = ui.slice(ui.indexOf('function renderSplash('),
     ui.indexOf('function renderStart()'));
   assert.ok(splash.includes('splash-title') && splash.includes('Manajer'));
-  assert.ok(splash.includes('Versi 3.10'));
+  assert.ok(splash.includes('Versi 3.11'));
   assert.ok(splash.includes('splash-tagline'));
   assert.ok(splash.includes('splashArtHtml()'), 'visual garuda/bola prosedural');
   assert.ok(splash.includes('data-act="splash-start"'));
@@ -45,7 +45,7 @@ test('splashscreen terpisah: judul, versi, tagline, Mulai/Lanjutkan', () => {
   assert.ok(css.includes('.splash{') && css.includes('prefers-reduced-motion'));
 });
 
-test('bahasa button ID/EN compact di header, bukan kartu besar', () => {
+test('bahasa button ID/EN compact di Pengaturan, bukan header/kartu besar', () => {
   const fn = ui.slice(ui.indexOf('function languageToggleHtml()'),
     ui.indexOf('// V2.9.0:'));
   assert.ok(fn.includes('lang-toggle') && fn.includes("'ID'") && fn.includes("'EN'"));
@@ -53,15 +53,15 @@ test('bahasa button ID/EN compact di header, bukan kartu besar', () => {
   assert.ok(!fn.includes('language-card'), 'kartu toggle besar dihapus');
   const shell = ui.slice(ui.indexOf('function renderShell'),
     ui.indexOf('function moreSheetHtml'));
-  assert.ok(shell.includes('languageToggleHtml()'), 'topbar game');
+  assert.ok(!shell.includes('languageToggleHtml()'), 'keluar topbar V3.11');
+  const settings = ui.slice(ui.indexOf('function viewPengaturan()'), ui.indexOf('function managerCardHtml()'));
+  assert.ok(settings.includes('languageToggleHtml()'), 'di Pengaturan V3.11');
   const start = ui.slice(ui.indexOf('function renderStart()'),
     ui.indexOf('function renderShell'));
   assert.ok(start.includes('onboarding-head') &&
     start.includes('languageToggleHtml()'), 'header onboarding');
-  const settings = ui.slice(ui.indexOf('function viewPengaturan()'),
-    ui.indexOf('function managerCardHtml()'));
-  assert.ok(!settings.includes('languageToggleHtml()'),
-    'duplikat Pengaturan dihapus');
+  assert.ok(settings.includes('languageToggleHtml()'),
+    'bahasa hanya di Pengaturan V3.11');
   assert.ok(css.includes('.lang-btn.active'));
 });
 

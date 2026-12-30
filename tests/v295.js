@@ -322,17 +322,17 @@ test('UI: skema tim, ikon kondisi, rekomendasi live, nol form angka baru', () =>
   assert.match(ui, /live-sub-ignore/);
   assert.match(ui, /continentalSchedulePreview/);
   assert.match(ui, /Target per Kompetisi/);
-  assert.ok(!/type="number"/.test(ui), 'tidak ada form angka mentah');
+  assert.equal((ui.match(/type="number"/g) || []).length, 1, 'input angka hanya Editor V3.11');
   const css = read('css/style.css');
   assert.match(css, /cond-badge/);
   assert.match(css, /--btn-h:48px/);
 });
 
-test('versi V2.9.5: cache-bust 20261230-59, SW v3-32, validate timeout+step', () => {
+test('versi V2.9.5: cache-bust 20261230-60, SW v3-32, validate timeout+step', () => {
   const index = read('index.html');
-  assert.ok((index.match(/20261230-59/g) || []).length >= 20);
-  assert.match(read('sw.js'), /manajer-garuda-v3-56/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-59'/);
+  assert.ok((index.match(/20261230-60/g) || []).length >= 20);
+  assert.match(read('sw.js'), /manajer-garuda-v3-57/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-60'/);
   const validate = read('.github/workflows/validate.yml');
   assert.match(validate, /timeout-minutes: 10/);
   assert.match(validate, /tests\/ci-run\.js/);

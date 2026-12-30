@@ -1529,6 +1529,36 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.11 (Dedup Info & Header)
+
+- Scope UI 390px laporan 2026-12-30 (taktik pitch, gabung cari
+  pemain, dan kelompok menu sengaja fase berikutnya). Angka ringkasan
+  Staff, Fasilitas, Akademi, Keuangan, dan Target Dewan kini satu
+  baris saja; lapisan kartu lama yang mengulang angka yang sama
+  dihapus, info uniknya dipertahankan.
+- Berita satu judul (Garuda Football Daily), hitungan belum dibaca
+  sekali di halaman, filter + daftar langsung; berita terbaru selalu
+  urutan pertama (musim, pekan, urutan masuk). Kompetisi tab
+  Klasemen / Piala / Statistik, daftar peserta piala tampil sekali.
+- Skuat dua baris per pemain, label kondisi hanya bila bermasalah
+  (Fit/Prima tidak dilabeli). Fasilitas level satu baris per kartu
+  (badge + pip), tanpa chip level berulang.
+- Karier: kontrak dewan dan tawaran kerja di atas; kartu pelatih dan
+  editor avatar (pindah dari Pengaturan) dalam lipatan. Pengaturan:
+  Save paling atas, bahasa ID/EN dan status save pindah dari header
+  ke Pengaturan agar nama klub utuh di header.
+- Editor memakai input angka dengan tombol kurang/tambah, bukan
+  tombol -5/-1/+1/+5. Berita pengumuman V3.11 sekali untuk save lama
+  (`uxV311`) + karier baru. Entry v60, SW v3-57, cache-bust 20261230-60, test `tests/v311.js`.
+- Tinggi 390px sebelum -> sesudah (demo Persija): Staff 2,85 -> 2,69
+  layar, Fasilitas 2,56 -> 1,89, Akademi 3,90 -> 3,73, Keuangan
+  1,31 -> 1,16, Target Dewan 2,35 -> 2,21, Berita 2,14 -> 1,94,
+  Kompetisi 4,87 -> 1,63, Skuat 4,90 -> 3,48, Karier 4,07 -> 2,64,
+  Pengaturan 2,81 -> 1,01, Editor 4,65 -> 4,06.
+- Antrean berikutnya: lapangan Taktik, gabung halaman cari pemain,
+  kelompokkan Menu Lainnya, komentar live di atas statistik,
+  regression blueprint.
+
 ## Manajer Garuda V3.10 (Fatal Lanjutan)
 
 - Scope laporan playtest 2026-12-30 lanjutan (dedup UI tetap V3.11).
@@ -2106,7 +2136,8 @@ pekerjaan bertahap:
 | V3.8 | Bug kritis: pinjaman kembali ke klub asal, lantai skuad/kiper + emergency squad, regenerasi youth AI tahunan | selesai |
 | V3.9 | Alur & keseimbangan: krisis keuangan bertahap + embargo/ultimatum/pecat, lisensi awal Normal maks B, grup Liga 4 stabil, Sulit aiBonus 2,6, label pekan cocok laga | selesai |
 | V3.10 | Fatal lanjutan: pindah klub akhir musim tidak mengulang musim, mentalitas/substitusi live nyata + balik nonton, juara Lib/Suda sekali, Sim 4 abaikan tawaran, anti-404 data/logo, lantai Editor=Skuat, slot kosong default, label Pekan | selesai |
-| V3.11 | Dedup UI/header 390px: satu baris ringkasan, Berita/Kompetisi/Skuat ringkas, menu berkelompok, komentar live di atas statistik | berikutnya |
+| V3.11 | Dedup info/header 390px: satu baris ringkasan, Berita satu judul + terbaru pertama, tab Kompetisi, Skuat 2 baris, Karier kontrak di atas + kartu/avatar lipatan, Save/bahasa di Pengaturan, Editor input angka -/+ | selesai |
+| V3.12 | Lapangan Taktik, gabung cari pemain, kelompok Menu Lainnya, komentar live di atas statistik, regression blueprint | berikutnya |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
 Wikipedia dengan rating kalibrasi game; status `real/semi-real/generated`
