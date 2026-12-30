@@ -819,6 +819,218 @@
     });
     return state.clubs[clubId];
   };
+  // ---- V3.8 bug kritis: guard skuad minimum + emergency + pinjaman ----
+  // Lantai skuad senior yang tidak boleh ditembus aksi lepas/jual/
+  // pinjamkan/demosi: total 16, GK 2, DF 4, MF 4, FW 2. Di bawah itu
+  // laga mustahil realistis (bug: sisa 6 tanpa kiper tetap menang).
+  MG.SQUAD_MIN = { total: 16, GK: 2, DF: 4, MF: 4, FW: 2 };
+  MG.squadCounts = function (squad) {
+    var c = { total: 0, GK: 0, DF: 0, MF: 0, FW: 0 };
+    (squad || []).forEach(function (p) {
+      c.total++;
+      var g = MG.positionGroup ? MG.positionGroup(p.pos) : p.pos;
+      if (c[g] != null) c[g]++;
+    });
+    return c;
+  };
+  // Bolehkan pemain ini keluar dari skuad klub? {ok,msg,counts}
+  MG.canPlayerLeave = function (state, clubId, playerId) {
+    var club = state && state.clubs && state.clubs[clubId];
+    if (!club) return { ok: false, msg: 'Klub tidak ditemukan.' };
+    var p = (club.squad || []).find(function (x) { return x.id === playerId; });
+    if (!p) return { ok: false, msg: 'Pemain tidak ditemukan.' };
+    if (p.loanFrom) return { ok: false, msg: p.name +
+      ' pemain pinjaman, tidak bisa dilepas/dijual permanen oleh klub peminjam.' };
+    var after = MG.squadCounts(club.squad.filter(function (x) {
+      return x.id !== playerId;
+    }));
+    var min = MG.SQUAD_MIN;
+    var labels = { total: 'total skuad', GK: 'kiper', DF: 'bek',
+      MF: 'gelandang', FW: 'penyerang' };
+    var keys = ['total', 'GK', 'DF', 'MF', 'FW'];
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (after[k] < min[k]) return { ok: false, counts: after,
+        msg: 'Tidak bisa melepas ' + p.name + ': ' + labels[k] +
+          ' tinggal ' + after[k] + ' (minimum ' + min[k] +
+          '). Datangkan/promosikan pengganti dulu.' };
+    }
+    return { ok: true, counts: after };
+  };
+  MG.releasePlayer = function (state, playerId) {
+    var club = state.clubs[state.userClubId];
+    var p = club && club.squad.find(function (x) { return x.id === playerId; });
+    if (!p) return { ok: false, msg: 'Pemain tidak ditemukan.' };
+    var guard = MG.canPlayerLeave(state, state.userClubId, playerId);
+    if (!guard.ok) return guard;
+    var severance = (p.wage || 0) * 3;
+    state.balance -= severance;
+    if (MG.logFinance) MG.logFinance(state, 'Pesangon pelepasan ' + p.name, -severance);
+    club.squad = club.squad.filter(function (x) { return x.id !== playerId; });
+    p.listed = false;
+    (state.freeAgents = state.freeAgents || []).push(p);
+    return { ok: true, msg: p.name + ' dilepas.' };
+  };
+  // Pemain tersedia untuk laga (tidak cedera/skorsing).
+  MG.availableCounts = function (squad) {
+    return MG.squadCounts((squad || []).filter(function (p) {
+      return p.injury <= 0 && p.suspension <= 0;
+    }));
+  };
+  // Jamin klub bisa menurunkan 11 pemain + kiper asli sebelum laga.
+  // Urutan: promosi akademi (user) -> rekrut bebas transfer seposisi
+  // -> prospek darurat akademi klub (youth generated berlabel).
+  // Tidak pernah soft-lock: selalu berhasil selama katalog klub ada.
+  MG.ensureMatchSquad = function (state, rng, clubId) {
+    var club = state.clubs[clubId] ||
+      MG.ensureClubInstantiated(state, rng, clubId);
+    if (!club) return { ok: false, added: [] };
+    var added = [];
+    var nextId = nextIdFactory(state);
+    var cd = MG.clubData(clubId) || { strength: 65, country: state.countryId };
+    function need() {
+      var c = MG.availableCounts(club.squad);
+      if (c.GK < 1) return 'GK';
+      if (c.total < 11) {
+        if (c.DF < 4) return 'DF';
+        if (c.MF < 4) return 'MF';
+        if (c.FW < 2) return 'FW';
+        return rng.pick(['DF', 'MF', 'MF', 'FW']);
+      }
+      return null;
+    }
+    var guard = 0;
+    while (need() && guard++ < 20) {
+      var pos = need();
+      var promoted = null;
+      if (clubId === state.userClubId && state.academy) {
+        ['u23', 'u19'].forEach(function (level) {
+          if (promoted) return;
+          var list = state.academy[level] || [];
+          var idx = list.findIndex(function (p) {
+            return !p.loanOutClubId && p.injury <= 0 &&
+              (MG.positionGroup(p.pos) === pos);
+          });
+          if (idx >= 0) promoted = list.splice(idx, 1)[0];
+        });
+      }
+      if (promoted) {
+        promoted.youth = false;
+        club.squad.push(promoted);
+        added.push(promoted.name + ' (promosi akademi)');
+        continue;
+      }
+      var faIdx = (state.freeAgents || []).findIndex(function (p) {
+        return MG.positionGroup(p.pos) === pos && p.injury <= 0;
+      });
+      if (faIdx >= 0) {
+        var fa = state.freeAgents.splice(faIdx, 1)[0];
+        fa.contract = Math.max(1, fa.contract || 1);
+        fa.listed = false;
+        club.squad.push(fa);
+        added.push(fa.name + ' (bebas transfer darurat)');
+        continue;
+      }
+      var youth = MG.makePlayer(rng, { id: nextId('p'),
+        name: MG.playerName(rng, null, cd.country), pos: pos,
+        role: 'youth', strength: cd.strength, homegrown: true });
+      youth.age = rng.int(17, 20);
+      youth.contract = 2;
+      youth.emergencyYouth = true;
+      if (MG.scaleSquadFinance) MG.scaleSquadFinance([youth], cd);
+      club.squad.push(youth);
+      added.push(youth.name + ' (prospek darurat)');
+    }
+    if (added.length && clubId === state.userClubId && MG.addNews)
+      MG.addNews(state, { cat: 'klub', kind: 'warn', importance: 'penting',
+        title: 'Skuad darurat sebelum laga',
+        body: 'Skuad di bawah minimum laga; klub memanggil: ' +
+          added.join(', ') + '. Perpanjang kontrak kiper dan jaga ' +
+          'kedalaman skuad agar tidak terulang.' });
+    return { ok: !need(), added: added };
+  };
+  // Kembalikan semua pemain pinjaman ke klub asal (akhir musim).
+  // Save lama: pemain yang loanFrom-nya masih tercatat di klub
+  // peminjam ikut pulih; yang sudah terhapus permanen tidak bisa
+  // direkonstruksi (data hilang) — dicegah mulai sekarang.
+  MG.returnLoans = function (state, rng) {
+    var returned = [];
+    Object.keys(state.clubs || {}).forEach(function (borrowerId) {
+      var borrower = state.clubs[borrowerId];
+      (borrower.squad || []).slice().forEach(function (p) {
+        if (!p.loanFrom || p.loanFrom === borrowerId) return;
+        var originId = p.loanFrom;
+        borrower.squad = borrower.squad.filter(function (x) {
+          return x.id !== p.id;
+        });
+        p.loanFrom = null; p.loanOption = 0;
+        var origin = state.clubs[originId] ||
+          MG.ensureClubInstantiated(state, rng, originId);
+        if (origin) {
+          if (!origin.squad.some(function (x) { return x.id === p.id; }))
+            origin.squad.push(p);
+        } else {
+          (state.freeAgents = state.freeAgents || []).push(p);
+        }
+        returned.push({ name: p.name, from: borrowerId, to: originId });
+        if (MG.recordPlayerHistory)
+          MG.recordPlayerHistory(state, p, 'pinjaman-kembali');
+      });
+    });
+    return returned;
+  };
+  // Regenerasi AI tahunan: intake youth + pelepasan surplus tua +
+  // jaminan kedalaman posisi. Dipanggil di nextSeason untuk klub AI.
+  MG.aiRegenerateClub = function (state, rng, clubId) {
+    var club = state.clubs[clubId];
+    var cd = MG.clubData(clubId);
+    if (!club || !cd) return null;
+    var nextId = nextIdFactory(state);
+    var intake = [];
+    var counts = MG.squadCounts(club.squad);
+    var plan = [];
+    if (counts.GK < 3) plan.push('GK');
+    // Intake dasar 3-4 prospek/musim: distribusi umur stabil.
+    var base = rng.int(1, 2);
+    for (var i = 0; i < base; i++)
+      plan.push(rng.pick(['DF', 'DF', 'MF', 'MF', 'MF', 'FW', 'FW', 'GK']));
+    if (counts.DF < 6) plan.push('DF');
+    if (counts.MF < 6) plan.push('MF');
+    if (counts.FW < 3) plan.push('FW');
+    plan.forEach(function (pos) {
+      var y = MG.makePlayer(rng, { id: nextId('p'),
+        name: MG.playerName(rng, null, cd.country), pos: pos,
+        role: 'youth', strength: cd.strength, homegrown: true });
+      y.age = rng.int(16, 20);
+      y.contract = rng.int(2, 4);
+      y.scouted = 30;
+      if (MG.scaleSquadFinance) MG.scaleSquadFinance([y], cd);
+      club.squad.push(y);
+      intake.push(y);
+    });
+    // Lepas surplus: skuad >28, yang tertua/terlemah age>=29 keluar
+    // ke bebas transfer (bukan hilang). Jaga minimum posisi.
+    var released = [];
+    var sorted = club.squad.slice().sort(function (a, b) {
+      return (b.age - a.age) || (a.rating - b.rating);
+    });
+    sorted.forEach(function (p) {
+      if (club.squad.length <= 30) return;
+      if (p.loanFrom) return;
+      if (p.age < 31 && club.squad.length <= 32) return;
+      if (p.age < 27) return;
+      var c = MG.squadCounts(club.squad);
+      var g = MG.positionGroup(p.pos);
+      if (c[g] <= MG.SQUAD_MIN[g] + 1) return;
+      club.squad = club.squad.filter(function (x) { return x.id !== p.id; });
+      p.listed = false;
+      (state.freeAgents = state.freeAgents || []).push(p);
+      released.push(p);
+    });
+    if ((state.freeAgents || []).length > 120)
+      state.freeAgents = state.freeAgents.slice(-120);
+    return { intake: intake.length, released: released.length };
+  };
   // Spot promosi dari tier -> tier-1 (Indonesia): 3,3,4 (Liga 4: juara 4 grup).
   MG.promotionSpots = function (division) { return division === 4 ? 4 : 3; };
 
@@ -852,7 +1064,7 @@
       youthMinutes: 0, lastReport: null, transferWindowNote: '',
       matchMode: 'key', liveSpeed: 1, setPieceTakers: null, economyV242: true, commercial: null, academy: null, national: null, media: null,
       tutorial: { seen: false, step: 0, skipped: false }, uxV299: true, uxV2910: true, uxV2911: true,
-      language: opts.language === 'en' ? 'en' : (MG.language === 'en' && !opts.language ? 'en' : 'id'), uxV2912: true,
+      language: opts.language === 'en' ? 'en' : (MG.language === 'en' && !opts.language ? 'en' : 'id'), uxV2912: true, uxV38: true,
       worldLeagues: [], scouting: [], aiManagers: {}, clubOverrides: {},
       // V3.0.1 Story berangkat dari Grassroots, terkunci apa pun
       // pilihan onboarding; mode lain bebas pilih tier awal.
@@ -963,6 +1175,13 @@
     MG.addNews(state, 'Belum ada sponsor utama. Direktur Komersial akan mencari penawaran; manajer dapat menegosiasikan kontrak melalui menu Komersial. Hak siar liga cair bertahap.');
     if (MG.GAME_MODES) MG.addNews(state, 'Mode karier: ' + MG.GAME_MODES[state.gameMode].label + '. Rating manajer awal ' + Math.round(state.managerProfile.rating) + ' (' + MG.managerGrade(state.managerProfile.rating) + ') — hasil bagus menaikkan rating dan kualitas tawaran klub.', 'info');
     if (state.gameMode === 'story' && MG.storyChapter(state)) MG.addNews(state, MG.storyChapter(state).title + ' — ' + MG.storyChapter(state).desc, 'info');
+    MG.addNews(state, { cat:'klub', kind:'info', importance:'penting',
+      title:'Perbaikan bug kritis: pinjaman, kiper & regenerasi AI (V3.8)',
+      body:'Pemain pinjaman kembali ke klub asal di akhir musim, skuad ' +
+        'tidak bisa dilepas di bawah minimum (termasuk kiper), laga ' +
+        'tidak jalan tanpa 11 pemain/kiper, dan klub AI regenerasi ' +
+        'youth tiap musim.',
+      action:{ screen:'berita', label:'Lihat Berita' } });
     // V3.0 semua mode: sambutan dewan/suporter lalu tanda tangan kontrak.
     if (MG.queueCutscene) {
       MG.queueCutscene(state, { type:'welcome', key:'new-career',
@@ -2242,6 +2461,15 @@
       md.generated = true;
     }
 
+    // V3.8: tidak ada laga <11 pemain / tanpa kiper. Klub yang di
+    // bawah minimum memanggil akademi/bebas transfer/prospek darurat
+    // dulu (user + AI); laga tidak pernah soft-lock.
+    md.matches.forEach(function (match) {
+      if (match.background) return;
+      [match.homeId, match.awayId].forEach(function (cid) {
+        if (cid && state.clubs[cid]) MG.ensureMatchSquad(state, rng, cid);
+      });
+    });
     var userReport = null;
     var winners = [];
     md.matches.forEach(function (match) {
@@ -2741,6 +2969,14 @@
     var userPromoted = promoted.indexOf(state.userClubId) >= 0;
     var userRelegated = relegated.indexOf(state.userClubId) >= 0;
 
+    // V3.8: semua pinjaman kembali ke klub asal sebelum aging/kontrak
+    // (jalur lama menghapus loan-in user & menahan loan-in AI permanen).
+    var returnedLoans = MG.returnLoans(state, rng);
+    returnedLoans.forEach(function (r) {
+      if (r.from === state.userClubId || r.to === state.userClubId)
+        MG.addNews(state, 'Masa pinjaman ' + r.name + ' selesai, ia kembali ke ' +
+          (MG.clubData(r.to) ? MG.clubData(r.to).name : r.to) + '.', 'info');
+    });
     if (acceptJobOffer && (state.jobOffer || (state.jobOffers && state.jobOffers[0]))) {
       var offer = state.jobOffer || state.jobOffers[0];
       state.season++;
@@ -2934,10 +3170,16 @@
           return false;
         }
         if (p.contract <= 0) {
-          if (clubId === state.userClubId) { MG.addNews(state, 'Kontrak ' + p.name + ' habis dan ia pergi gratis. Perpanjang kontrak lebih awal musim ini.', 'warn'); return false; }
+          if (clubId === state.userClubId) { MG.addNews(state, 'Kontrak ' + p.name + ' habis dan ia pergi gratis. Perpanjang kontrak lebih awal musim ini.', 'warn'); (state.freeAgents = state.freeAgents || []).push(p); return false; }
+          // V3.8 regenerasi: AI tidak memperpanjang semua kontrak;
+          // pemain tua/lemah dilepas ke bebas transfer, inti diperpanjang.
+          if ((p.age >= 34 && rng.chance(0.5)) ||
+              (p.age >= 31 && p.rating < (MG.clubData(clubId) || {}).strength - 6 && rng.chance(0.35))) {
+            (state.freeAgents = state.freeAgents || []).push(p);
+            return false;
+          }
           p.contract = rng.int(1, 3);
         }
-        if (p.loanFrom) { p.loanFrom = null; p.loanOption = 0; if (clubId === state.userClubId) MG.addNews(state, 'Masa pinjaman ' + p.name + ' selesai, ia kembali ke klub asalnya.', 'info'); return clubId !== state.userClubId; }
         p.wage = MG.wageFor(p.rating, p.age); p.value = MG.valueFor(p);
         var clubDataForWage = MG.clubData(clubId);
         if (clubDataForWage) MG.scaleSquadFinance([p], clubDataForWage);
@@ -2952,13 +3194,9 @@
         else MG.ensurePlayerHistory(state, p, 'awal-musim');
         return true;
       });
-      // Isi ulang skuat AI yang menipis.
-      var data = MG.clubData(clubId);
-      while (club.squad.length < 22) {
-        var refill = MG.makePlayer(rng, { id: nextId('p'), name: MG.playerName(rng, null, data.country), pos: rng.pick(['GK','DF','MF','FW']), role: 'squad', strength: data.strength });
-        MG.scaleSquadFinance([refill], data);
-        club.squad.push(refill);
-      }
+      // V3.8 regenerasi AI: intake youth tahunan + lepas surplus tua
+      // (jalur lama hanya refill umur 19-34 bila skuad <22).
+      if (clubId !== state.userClubId) MG.aiRegenerateClub(state, rng, clubId);
     });
     // Akademi U19/U23 (V2.5.0): menua, lulus, intake baru. Fallback
     // lama hanya bila modul akademi tidak dimuat (tes lama).
@@ -3004,6 +3242,9 @@
     };
     state.youthMinutes = 0; state.warnings = 0; state.seasonSummary = null; state.pendingOffer = null;
     state.subInstruction = null;
+    // V3.8: musim baru tidak mulai tanpa kiper/11 pemain (kontrak
+    // kiper habis -> akademi/bebas transfer/prospek darurat).
+    MG.ensureMatchSquad(state, rng, state.userClubId);
     MG.buildSeason(state, rng);
     MG.ensureTeamSchemes(state);
     state.board.targets = MG.computeBoardTargets(state, prevSummary);
@@ -3175,6 +3416,9 @@
     if (p.notForSale) return { ok: false, notForSale: true,
       msg: MG.clubData(clubId).name + ' menolak meminjamkan ' + p.name +
         ': ' + (p.notForSaleReason || 'pemain inti tidak dilepas') + '.' };
+    var leaveGuard = MG.canPlayerLeave(state, clubId, playerId);
+    if (!leaveGuard.ok) return { ok: false, msg: MG.clubData(clubId).name +
+      ' menolak meminjamkan: ' + leaveGuard.msg };
     if (MG.canRegisterPlayer) {
       var regLoan = MG.canRegisterPlayer(state, state.userClubId, p);
       if (!regLoan.ok) return { ok: false, msg: regLoan.msg, counts: regLoan.counts, warnings: regLoan.warnings };
@@ -3183,7 +3427,7 @@
     if (fee > state.balance) return { ok: false, msg: 'Dana tidak cukup untuk biaya pinjaman.' };
     state.clubs[clubId].squad = state.clubs[clubId].squad.filter(function (x) { return x.id !== playerId; });
     state.balance -= fee;
-    p.loanFrom = clubId; p.loanOption = Math.round(p.value * 1.1);
+    p.loanFrom = clubId; p.loanOption = Math.round(p.value * 1.1); p.loanSeason = state.season;
     state.clubs[state.userClubId].squad.push(p);
     (state.transferLog = state.transferLog || []).unshift({ dir:'in', name:p.name, note:'dipinjam dari ' + MG.clubData(clubId).name, fee:fee, season:state.season });
     MG.logFinance(state, 'Pinjaman masuk ' + p.name + ' (opsi beli ' + MG.fmtRp(p.loanOption) + ')', -fee);
@@ -3197,6 +3441,8 @@
     if (!offer) return { ok: false, msg: 'Tidak ada tawaran.' };
     var p = state.clubs[state.userClubId].squad.find(function (x) { return x.id === offer.playerId; });
     if (!p) { state.pendingOffer = null; return { ok: false, msg: 'Pemain sudah tidak ada.' }; }
+    var sellGuard = MG.canPlayerLeave(state, state.userClubId, p.id);
+    if (!sellGuard.ok) return { ok: false, msg: sellGuard.msg };
     state.clubs[state.userClubId].squad = state.clubs[state.userClubId].squad.filter(function (x) { return x.id !== p.id; });
     p.listed = false;
     state.clubs[offer.buyerId].squad.push(p);

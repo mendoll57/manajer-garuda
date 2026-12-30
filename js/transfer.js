@@ -586,14 +586,11 @@
       if (!reg.ok) return { ok: false, msg: reg.msg, counts: reg.counts,
         warnings: reg.warnings, violations: reg.violations };
     }
-    // Skuat penjual tidak boleh kosong posisi kunci.
-    if (fromId !== 'free' && !opts.force) {
-      var sellerSquad = state.clubs[fromId].squad;
-      var posLeft = positionCount(state, fromId, player.pos) - 1;
-      if (sellerSquad.length <= 18)
-        return { ok: false, msg: clubName(fromId) + ' menolak: skuat mereka tinggal ' + sellerSquad.length + ' pemain.' };
-      if (posLeft < (POS_MIN[player.pos] || 3) && !player.listed && !player.transferRequest)
-        return { ok: false, msg: clubName(fromId) + ' menolak: posisi ' + player.pos + ' mereka akan kekurangan pemain.' };
+    // V3.8: lantai skuad minimum penjual (total/GK/DF/MF/FW) mutlak,
+    // termasuk pemain listed/minta dijual dan penjualan dari user.
+    if (fromId !== 'free' && MG.canPlayerLeave) {
+      var leave = MG.canPlayerLeave(state, fromId, player.id);
+      if (!leave.ok) return { ok: false, msg: leave.msg };
     }
     var wageOffer = offer.wage || player.wage;
     var fee = offer.fee;

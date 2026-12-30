@@ -1529,6 +1529,32 @@ auto zoom".
   sekali. Cache-bust `20261229-41`, cache SW `manajer-garuda-v3-38`,
   test baru `tests/v2911.js`.
 
+## Manajer Garuda V3.8 (Bug Kritis: Pinjaman, Kiper, Regenerasi AI)
+
+- Scope dialihkan dari regression blueprint ke 3 bug kritis laporan
+  playtest multi-karier. (1) Pemain pinjaman kembali ke klub asal di
+  akhir musim (loan-in user, loan-out ke AI, klub asal belum
+  terinstansiasi, pindah klub); pinjaman kedaluwarsa save lama yang
+  datanya masih ada dipulihkan saat migrasi. Pemain yang sudah
+  terhapus permanen di save lama tidak bisa direkonstruksi.
+- (2) Lantai skuad minimum total 16/GK 2/DF 4/MF 4/FW 2 untuk
+  lepas/jual/terima tawaran/pinjamkan/demosi/editor/transfer AI;
+  peringatan kontrak kiper di Perlu Perhatian; sebelum laga klub di
+  bawah 11 pemain/kiper memanggil promosi akademi, bebas transfer,
+  atau prospek darurat (user + AI, tanpa soft-lock); slot GK XI
+  hanya kiper asli.
+- (3) Regenerasi AI tahunan: intake youth 16-20 th nama/negara klub,
+  kontrak AI tua/lemah tidak diperpanjang semua, surplus skuad >30
+  dilepas ke bebas transfer, kedalaman GK/DF/MF/FW dijaga. Bulk sim
+  6 musim liga Indonesia: U-23 AI 114 -> 160, usia 34+ 35 -> 46
+  (sebelumnya runtuh 114 -> 6 dan 35 -> 143).
+- Berita pengumuman V3.8 sekali untuk save lama (`uxV38`) + karier
+  baru. Entry v57, SW v3-54, cache-bust 20261230-57, test `tests/v38.js`.
+- Antrean berikutnya (belum dikerjakan): saldo minus tanpa konsekuensi,
+  lisensi onboarding, Liga 4 menyusut, difficulty terlalu mudah,
+  nomor pekan, duplikat juara ringkasan, Sim 4 Pekan berhenti,
+  live match pindah menu, file/logo hilang, regression blueprint.
+
 ## Manajer Garuda V3.7 (Blueprint Modal & Live Match)
 
 - Fase 7 blueprint redesign disetujui (adaptive dark minimal):
@@ -2005,7 +2031,8 @@ pekerjaan bertahap:
 | V3.5 | Blueprint fase 5: redesign Transfer, Scouting, Marketplace, Keuangan, Sponsor + gap V3.4 | selesai |
 | V3.6 | Blueprint fase 6: redesign Akademi, Staff, Fasilitas, Jadwal, Berita, Timnas, Karier, Target Dewan, Editor, Pengaturan, Saham, Toko Aset + gap ringkasan Transfer desktop | selesai |
 | V3.7 | Blueprint fase 7: modal/bottom sheet/drawer/dialog, detail pemain/staff, negosiasi, sponsor, pencarian global, tutorial, laporan laga, live match + gap V3.6 | selesai |
-| V3.8 | Berikutnya: liga Eropa/Asia playable penuh per divisi, database Liga 4 nasional, logo berlisensi | berikutnya (40+ jam + kurasi data/legal) |
+| V3.8 | Bug kritis: pinjaman kembali ke klub asal, lantai skuad/kiper + emergency squad, regenerasi youth AI tahunan | selesai |
+| V3.9+ | Berikutnya berurutan: saldo minus, lisensi onboarding, Liga 4 menyusut, difficulty, nomor pekan, duplikat juara, Sim 4 berhenti, live match pindah menu, file/logo hilang, regression blueprint | berikutnya |
 
 Catatan data: nama klub/stadion nyata (snapshot), sebagian skuat asli dari
 Wikipedia dengan rating kalibrasi game; status `real/semi-real/generated`

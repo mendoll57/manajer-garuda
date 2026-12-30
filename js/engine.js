@@ -152,6 +152,9 @@
       var best = null, bestScore = -1e9;
       avail.forEach(function (p) {
         if (used[p.id]) return;
+        // V3.8: slot GK hanya kiper asli; pemain lapangan tidak
+        // pernah jadi kiper darurat di XI.
+        if ((slots[idx] === 'GK') !== (p.pos === 'GK')) return;
         // Pemain yang memang bermain di posisi slot selalu didahulukan;
         // pemain tak cocok hanya darurat bila tidak ada yang cocok.
         var sc = MG.effRating(p, slots[idx]) + (MG.playerFitsSlot(p, slots[idx]) ? 0 : -1000);

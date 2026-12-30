@@ -997,7 +997,7 @@
       '<main class="splash-main">' + splashArtHtml() +
       '<p class="splash-kicker">Simulasi Manajer Sepak Bola</p>' +
       '<h1 class="splash-title">Manajer<br>Garuda</h1>' +
-      '<p class="splash-version">Versi 3.7</p>' +
+      '<p class="splash-version">Versi 3.8</p>' +
       '<p class="splash-tagline">Simulasi manajer klub Indonesia, ASEAN, Asia, Eropa &amp; Amerika Selatan.</p>' +
       '<div class="splash-actions">' +
       (saved.length
@@ -1350,6 +1350,16 @@
 
   function attentionHtml() {
     var items = [];
+    // V3.8: peringatan kiper/skuat minimum paling atas.
+    var gkSquad = state.clubs[state.userClubId].squad;
+    var gkList = gkSquad.filter(function (pl) { return pl.pos === 'GK'; });
+    var gkExpiring = gkList.filter(function (pl) { return pl.contract <= 1; });
+    if (!gkList.length) items.push(['alert', 'TIDAK ADA KIPER di skuad — datangkan kiper sekarang', 'skuat']);
+    else if (gkList.length < 2) items.push(['alert', 'Kiper tinggal 1 (' + gkList[0].name + ') — siapkan cadangan', 'skuat']);
+    if (gkExpiring.length) items.push(['scroll', 'Kontrak kiper habis musim ini: ' +
+      gkExpiring.map(function (pl) { return pl.name; }).join(', ') + ' — perpanjang sekarang', 'skuat']);
+    if (MG.squadCounts && MG.squadCounts(gkSquad).total < MG.SQUAD_MIN.total)
+      items.push(['alert', 'Skuad di bawah minimum ' + MG.SQUAD_MIN.total + ' pemain', 'skuat']);
     var offers = state.jobOffers || [];
     if (offers.length) items.push(['briefcase', offers.length + ' tawaran kerja menunggu', 'karier']);
     if (MG.ensureTransferState) {
@@ -7111,12 +7121,13 @@
       if (p3) { p3.listed = !p3.listed; save(); playerModal(p3); render(); }
     } else if (act === 'release') {
       var p4 = state.clubs[state.userClubId].squad.find(function (x) { return x.id === id; });
-      if (p4 && confirm('Lepas ' + p4.name + ' gratis? Pesangon ' + MG.fmtRp(p4.wage * 3) + '.')) {
-        state.balance -= p4.wage * 3;
-        MG.logFinance(state, 'Pesangon pelepasan ' + p4.name, -p4.wage * 3);
-        state.clubs[state.userClubId].squad = state.clubs[state.userClubId].squad.filter(function (x) { return x.id !== id; });
-        p4.listed = false; state.freeAgents.push(p4);
-        modal = null; save(); render(); toast(p4.name + ' dilepas.');
+      var relGuard = p4 && MG.canPlayerLeave
+        ? MG.canPlayerLeave(state, state.userClubId, id) : null;
+      if (p4 && relGuard && !relGuard.ok) { toast(relGuard.msg, true); }
+      else if (p4 && confirm('Lepas ' + p4.name + ' gratis? Pesangon ' + MG.fmtRp(p4.wage * 3) + '.')) {
+        var rel = MG.releasePlayer(state, id);
+        if (rel.ok) { modal = null; save(); }
+        render(); toast(rel.msg, !rel.ok);
       }
     } else if (act === 'buy-loan') {
       var p5 = state.clubs[state.userClubId].squad.find(function (x) { return x.id === id; });

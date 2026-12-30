@@ -11,20 +11,20 @@ function test(name, fn) { fn(); passed++; console.log('ok -', name); }
 const ui = read('js/ui.js');
 const css = read('css/style.css');
 
-test('versi v56 SW v3-53 cache 20261230-56 semua guard', () => {
-  assert.ok((read('index.html').match(/20261230-56/g) || []).length >= 20);
+test('versi v57 SW v3-54 cache 20261230-57 semua guard', () => {
+  assert.ok((read('index.html').match(/20261230-57/g) || []).length >= 20);
   assert.ok(!read('index.html').includes('20261230-55'));
-  assert.match(read('sw.js'), /VERSION = '20261230-56'/);
-  assert.match(read('sw.js'), /manajer-garuda-v3-53/);
-  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-56'/);
-  assert.match(ui, /Versi 3\.7/);
-  assert.match(read('js/i18n.js'), /\['Versi 3\.7', 'Version 3\.7'\]/);
+  assert.match(read('sw.js'), /VERSION = '20261230-57'/);
+  assert.match(read('sw.js'), /manajer-garuda-v3-54/);
+  assert.match(read('js/generate.js'), /DATA_VERSION = '20261230-57'/);
+  assert.match(ui, /Versi 3\.8/);
+  assert.match(read('js/i18n.js'), /\['Versi 3\.8', 'Version 3\.8'\]/);
   const guards = fs.readdirSync(path.join(root, 'tests'))
     .filter(f => f.endsWith('.js') && f !== 'v37.js');
   guards.forEach(f => {
     const body = read('tests/' + f);
-    assert.ok(!body.includes('20261230-55'), f + ' cache lama');
-    assert.ok(!body.includes('manajer-garuda-v3-52'), f + ' SW lama');
+    assert.ok(!body.includes('20261230-56'), f + ' cache lama');
+    assert.ok(!body.includes('manajer-garuda-v3-53'), f + ' SW lama');
   });
 });
 
@@ -112,12 +112,12 @@ test('gap Karier kolom kosong + heading Toko Aset', () => {
   assert.ok(!ui.includes("' ' + titles[mode] + '</h2>'"));
 });
 
-test('README V3.7 + roadmap V3.8 berikutnya', () => {
+test('README V3.7 + roadmap V3.8 selesai', () => {
   const readme = read('README.md');
   assert.ok(readme.includes('## Manajer Garuda V3.7'));
   assert.ok(readme.includes('Entry v56, SW v3-53, cache-bust 20261230-56'));
   assert.ok(readme.includes('| V3.7 |'));
-  assert.ok(readme.includes('| V3.8 | Berikutnya:'));
+  assert.ok(readme.includes('| V3.8 |'));
 });
 
 console.log('v37: ' + passed + '/10 lulus');

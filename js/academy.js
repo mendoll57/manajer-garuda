@@ -333,7 +333,10 @@
     if (!p) return { ok: false, msg: 'Pemain tim utama tidak ditemukan.' };
     if (p.age > 23) return { ok: false, msg: p.name + ' sudah ' + p.age + ' tahun, tidak layak U23 lagi.' };
     if (p.loanFrom) return { ok: false, msg: 'Pemain pinjaman tidak bisa diturunkan ke akademi.' };
-    if (squad.length <= 18) return { ok: false, msg: 'Skuat tim utama terlalu tipis untuk menurunkan pemain.' };
+    if (MG.canPlayerLeave) {
+      var demoteGuard = MG.canPlayerLeave(state, state.userClubId, playerId);
+      if (!demoteGuard.ok) return demoteGuard;
+    } else if (squad.length <= 18) return { ok: false, msg: 'Skuat tim utama terlalu tipis untuk menurunkan pemain.' };
     var level = p.age <= 19 ? 'u19' : 'u23';
     state.clubs[state.userClubId].squad = squad.filter(function (x) { return x.id !== playerId; });
     normalizeYouth(state, p, level);

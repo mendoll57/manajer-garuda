@@ -268,6 +268,7 @@
       // Kebijakan berbeda: klub kuat mengejar bintang, klub lemah cari murah/muda.
       var buyerStrength = MG.clubData(buyerId).strength;
       var targets = sellerSquad.filter(function (p) {
+        if (MG.canPlayerLeave && !MG.canPlayerLeave(state, sellerId, p.id).ok) return false;
         if (sellerSquad.length <= 18) return false;
         return buyerStrength >= 73 ? p.rating >= 70 : (p.age <= 24 || p.value <= 4e9);
       });
@@ -785,6 +786,35 @@
       data.squadRuleWarnings = ruleStatus.warnings.concat(ruleStatus.violations);
     }
     data.backendV32 = true;
+    // V3.8: pulihkan pinjaman kedaluwarsa save lama + pengumuman sekali
+    // save lama; progres, dana, dan arsip berita tidak disentuh.
+    // Pinjaman yang musimnya sudah lewat tapi masih nyangkut di klub
+    // peminjam (save lama) dikembalikan ke klub asal sekarang.
+    Object.keys(data.clubs || {}).forEach(function (borrowerId) {
+      var borrower = data.clubs[borrowerId];
+      (borrower.squad || []).slice().forEach(function (pl) {
+        if (!pl.loanFrom || pl.loanFrom === borrowerId) return;
+        if (pl.loanSeason == null || pl.loanSeason >= (data.season || 2026)) return;
+        borrower.squad = borrower.squad.filter(function (x) { return x.id !== pl.id; });
+        var originId = pl.loanFrom;
+        pl.loanFrom = null; pl.loanOption = 0;
+        if (data.clubs[originId]) data.clubs[originId].squad.push(pl);
+        else (data.freeAgents = data.freeAgents || []).push(pl);
+      });
+    });
+    if (!data.uxV38) {
+      data.uxV38 = true;
+      if (MG.addNews) MG.addNews(data, {
+        cat: 'klub', kind: 'info', importance: 'penting',
+        title: 'Perbaikan bug kritis: pinjaman, kiper & regenerasi AI (V3.8)',
+        body: 'Pemain pinjaman kini kembali ke klub asal di akhir musim, ' +
+          'skuad tidak bisa dilepas di bawah minimum (termasuk kiper), ' +
+          'laga tidak jalan tanpa 11 pemain/kiper (akademi/bebas ' +
+          'transfer darurat dipanggil), dan klub AI regenerasi youth ' +
+          'tiap musim. Progres kariermu tidak berubah.',
+        action: { screen: 'berita', label: 'Lihat Berita' }
+      });
+    }
     return data;
   };
 

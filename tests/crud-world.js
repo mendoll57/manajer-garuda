@@ -55,10 +55,14 @@ test('CRUD pemain: create/read/update/delete + validasi + safeguard', () => {
   assert.equal(MG.crud.findPlayer(s, good.entity.id).clubId, 'persib');
   assert.equal(MG.crud.remove(s, 'players', good.entity.id).ok, true);
   assert.equal(MG.crud.read(s, 'players', good.entity.id), null);
-  // Safeguard skuat minimal
-  while (s.clubs[s.userClubId].squad.length > 14) {
-    assert.equal(MG.crud.remove(s, 'players', s.clubs[s.userClubId].squad[0].id).ok, true);
+  // Safeguard lantai skuad V3.8: total 16/GK2/DF4/MF4/FW2.
+  while (s.clubs[s.userClubId].squad.length > 16) {
+    const removable = s.clubs[s.userClubId].squad.find(pl =>
+      MG.canPlayerLeave(s, s.userClubId, pl.id).ok);
+    assert.ok(removable, 'masih ada pemain yang boleh dihapus di atas lantai');
+    assert.equal(MG.crud.remove(s, 'players', removable.id).ok, true);
   }
+  assert.equal(s.clubs[s.userClubId].squad.length, 16);
   assert.equal(MG.crud.remove(s, 'players', s.clubs[s.userClubId].squad[0].id).ok, false);
 });
 

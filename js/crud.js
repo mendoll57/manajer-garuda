@@ -255,8 +255,9 @@
       if (coll === 'players') {
         var fp = findPlayer(state, id);
         if (!fp) return { ok: false, errors: ['Pemain tidak ditemukan'] };
-        if (fp.clubId === state.userClubId && fp.squad.length <= 14) {
-          return { ok: false, errors: ['Skuat utama minimal 14 pemain'] };
+        if (fp.clubId && MG.canPlayerLeave) {
+          var delGuard = MG.canPlayerLeave(state, fp.clubId, id);
+          if (!delGuard.ok) return { ok: false, errors: [delGuard.msg] };
         }
         fp.squad.splice(fp.index, 1);
         if (state.lineupOverride) {
